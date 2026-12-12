@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -22,23 +21,42 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('coupons', function (Blueprint $table): void {
-            $table->string('kol_nama', 120)->nullable()->after('code');
-            $table->string('kol_slug', 120)->nullable()->after('kol_nama');
-            $table->string('kol_kontak', 120)->nullable()->after('kol_slug');
-        });
+        if (! Schema::hasColumn('coupons', 'kol_nama')) {
+            Schema::table('coupons', function (Blueprint $table): void {
+                $table->string('kol_nama', 120)->nullable()->after('code');
+                $table->string('kol_slug', 120)->nullable()->after('kol_nama');
+                $table->string('kol_kontak', 120)->nullable()->after('kol_slug');
+            });
+        }
 
-        // Slug unik hanya untuk baris yang punya slug. Dua kupon tanpa pemilik
-        // sama-sama NULL, dan indeks unik pada SQLite memperlakukan NULL sebagai
-        // bukan duplikat — jadi keduanya boleh hidup berdampingan.
-        DB::statement('CREATE UNIQUE INDEX coupons_kol_slug_unique ON coupons (kol_slug) WHERE kol_slug IS NOT NULL');
+        // Slug unik hanya untuk baris yang punya slug. MySQL/MariaDB tidak
+        // mendukung indeks parsial, tetapi indeks unik biasa sudah memperlakukan
+        // NULL sebagai nilai berbeda — jadi baris tanpa pemilik tetap boleh
+        // banyak dan semantiknya sama di SQLite maupun MariaDB.
+        $sudahAda = collect(Schema::getIndexes('coupons'))
+            ->contains(fn (array $indeks): bool => $indeks['name'] === 'coupons_kol_slug_unique');
+
+        if (! $sudahAda) {
+            Schema::table('coupons', function (Blueprint $table): void {
+                $table->unique('kol_slug', 'coupons_kol_slug_unique');
+            });
+        }
     }
 
     public function down(): void
     {
-        DB::statement('DROP INDEX IF EXISTS coupons_kol_slug_unique');
+        if (! Schema::hasColumn('coupons', 'kol_nama')) {
+            return;
+        }
 
-        Schema::table('coupons', function (Blueprint $table): void {
+        $punyaIndeks = collect(Schema::getIndexes('coupons'))
+            ->contains(fn (array $indeks): bool => $indeks['name'] === 'coupons_kol_slug_unique');
+
+        Schema::table('coupons', function (Blueprint $table) use ($punyaIndeks): void {
+            if ($punyaIndeks) {
+                $table->dropUnique('coupons_kol_slug_unique');
+            }
+
             $table->dropColumn(['kol_nama', 'kol_slug', 'kol_kontak']);
         });
     }
