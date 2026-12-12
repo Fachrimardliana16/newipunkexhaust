@@ -1,0 +1,38 @@
+{
+  "resources/css/admin.css": {
+    "file": "assets/admin-B72Yu0kl.css",
+    "src": "resources/css/admin.css",
+    "isEntry": true,
+    "name": "admin",
+    "names": [
+      "admin.css"
+    ]
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-BVV9yG0T.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/admin.js": {
+    "file": "assets/admin-e5zwRcZG.js",
+    "name": "admin",
+    "src": "resources/js/admin.js",
+    "isEntry": true
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-wkuku2Z9.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/bar-aksi.js": {
+    "file": "assets/bar-aksi-fhrLu3XB.js",
+    "name": "bar-aksi",
+    "src": "resources/js/bar-aksi.js",
+    "isEntry": true
+  }
+}
