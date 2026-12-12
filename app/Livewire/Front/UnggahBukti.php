@@ -78,6 +78,12 @@ class UnggahBukti extends Component
 
         $pesanan = $this->pesanan();
 
+        if ($pesanan->shipping_is_intl && $pesanan->shipping_quoted_at === null) {
+            throw ValidationException::withMessages([
+                'bukti' => 'Wait for the international shipping quote before uploading a payment receipt.',
+            ]);
+        }
+
         try {
             $hasil = $manual->unggahBukti(
                 $pesanan,
@@ -126,7 +132,9 @@ class UnggahBukti extends Component
             'rekeningLengkap' => $manual->rekeningLengkap(),
             'sudahLunas' => $pesanan->payment_status === StatusPembayaran::Paid,
             'menunggu' => $pesanan->payment_status === StatusPembayaran::Pending,
-        ])->title('Unggah bukti transfer · '.$toko->teks('site_name', 'Bites Exhaust'))
+            'menungguOngkir' => $pesanan->shipping_is_intl && $pesanan->shipping_quoted_at === null,
+            'metodeManual' => $pesanan->payment_method?->value === 'manual',
+        ])->title(__('site.proof.title').' · '.$toko->teks('site_name', __('site.brand.fallback_name')))
             // Halaman ini dibuka lewat ULID pesanan; tautannya setara token
             // akses pesanan dan tidak boleh masuk indeks.
             ->layoutData(['tanpaIndeks' => true]);

@@ -41,10 +41,10 @@ class Faq extends Model
 
     /** Kelompok yang dikenal. Dipakai admin dan beranda, satu sumber. */
     public const KELOMPOK = [
-        'umum' => 'Umum',
-        'pembayaran' => 'Pembayaran',
-        'pengiriman' => 'Pengiriman',
-        'produk' => 'Produk & pemasangan',
+        'umum' => 'General',
+        'pembayaran' => 'Payment',
+        'pengiriman' => 'Shipping',
+        'produk' => 'Product & fitment',
     ];
 
     // ULID dan nama rute publik disediakan trait PunyaUlid; tidak diulang di sini.
@@ -81,7 +81,13 @@ class Faq extends Model
 
     public function labelKelompok(): string
     {
-        return self::KELOMPOK[$this->group_key] ?? ucfirst($this->group_key);
+        return match ($this->group_key) {
+            'umum' => __('site.faq.group_general'),
+            'pembayaran' => __('site.faq.group_payment'),
+            'pengiriman' => __('site.faq.group_shipping'),
+            'produk' => __('site.faq.group_product'),
+            default => ucfirst((string) $this->group_key),
+        };
     }
 
     /**

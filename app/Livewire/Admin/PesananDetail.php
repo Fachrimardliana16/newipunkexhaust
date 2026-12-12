@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Services\Pembayaran\PembayaranManual;
 use App\Services\StatusPesananService;
 use App\Support\Galat;
+use App\Support\SakelarNotifikasi;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Livewire\Attributes\Layout;
@@ -201,11 +202,24 @@ class PesananDetail extends KomponenAdmin
                 + $ongkir,
         ), 2);
 
+        $sebelumnya = $order->shipping_quoted_at;
+
         $order->update([
             'shipping_cost' => $ongkir,
             'grand_total' => $total,
             'shipping_quoted_at' => now(),
         ]);
+
+        // Pembeli tidak dapat membayar pesanan internasional sebelum ongkir
+        // ada. Setelah admin mengisinya, beri tahu pembeli sekali saja —
+        // perubahan ongkir berikutnya tidak boleh mengirim email berulang.
+        if ($sebelumnya === null && SakelarNotifikasi::kirimAktif('kirim_saat_ongkir')) {
+            KirimNotifikasiPesanan::dispatch(
+                $order->id,
+                KirimNotifikasiPesanan::KEJADIAN_ONGKIR,
+                'Shipping cost: '.dolar($ongkir).'. New total: '.dolar($total).'.',
+            );
+        }
 
         session()->flash('pesan-admin', 'Shipping cost updated. The order total is now '.dolar($total).'.');
     }

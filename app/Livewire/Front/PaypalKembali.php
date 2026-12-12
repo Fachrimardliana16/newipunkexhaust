@@ -8,6 +8,7 @@ use App\Enums\StatusPesanan;
 use App\Models\Order;
 use App\Services\Pembayaran\PaypalGateway;
 use App\Support\CatatanAktivitas;
+use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Layout;
@@ -140,9 +141,11 @@ class PaypalKembali extends Component
 
     public function render(): View
     {
+        $toko = Pengaturan::instance();
+
         return view('livewire.front.paypal-kembali', [
             'pesanan' => $this->pesanan(),
-        ])->title(__('site.checkout.title').' · BITESExhaust')
+        ])->title(__('site.checkout.title').' · '.$toko->teks('site_name', __('site.brand.fallback_name')))
             ->layoutData(['tanpaIndeks' => true]);
     }
 }

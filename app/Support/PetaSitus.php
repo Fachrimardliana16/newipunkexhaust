@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Membangun peta situs (sitemap) dan data terstruktur tingkat situs.
@@ -32,20 +33,37 @@ class PetaSitus
     public const TERLARANG = [
         '/admin',
         '/livewire',
-        '/keranjang',
+        '/cart',
         '/checkout',
+        '/track',
+        // Jalur lama tetap dilarang walau sekarang hanya mengalihkan.
+        '/keranjang',
         '/lacak',
+        '/orders',
         '/pesanan',
         '/bukti-bayar',
+        '/language',
         '/lang',
     ];
 
     /**
      * Semua URL yang boleh diindeks, terurut dari yang paling penting.
      *
-     * @return array<int, array{lok: string, ubah: string, prioritas: string, frekuensi: string}>
+     * @return array<int, array{lok: string, ubah: string|null, prioritas: string, frekuensi: string}>
      */
     public static function url(): array
+    {
+        return Cache::remember(
+            'seo:sitemap-url.v'.CacheKatalog::versi(),
+            now()->addHour(),
+            fn (): array => self::bangunUrl(),
+        );
+    }
+
+    /**
+     * @return array<int, array{lok: string, ubah: string|null, prioritas: string, frekuensi: string}>
+     */
+    private static function bangunUrl(): array
     {
         $hasil = [];
 
@@ -68,7 +86,11 @@ class PetaSitus
         ];
 
         // Kategori: halaman arahan yang berguna untuk "knalpot vario" dsb.
-        foreach (Category::query()->where('is_active', true)->orderBy('display_order')->get() as $k) {
+        foreach (Category::query()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($q) => $q->where('is_published', true))
+            ->orderBy('display_order')
+            ->get() as $k) {
             $hasil[] = [
                 'lok' => route('front.category', $k->slug),
                 'ubah' => self::waktu($k->updated_at),
@@ -95,7 +117,9 @@ class PetaSitus
         ] as [$rute, $prioritas, $frekuensi]) {
             $hasil[] = [
                 'lok' => route($rute),
-                'ubah' => self::waktu(null),
+                // Tidak ada timestamp perubahan yang dapat dipercaya untuk
+                // halaman ini; `now()` akan membuat lastmod selalu berubah.
+                'ubah' => null,
                 'prioritas' => $prioritas,
                 'frekuensi' => $frekuensi,
             ];
@@ -106,8 +130,8 @@ class PetaSitus
         // menuntut perubahan berkas ini juga.
         foreach (self::halamanStatis() as $slug) {
             $hasil[] = [
-                'lok' => route('front.page', $slug),
-                'ubah' => self::waktu(null),
+                'lok' => route('front.pages.show', $slug),
+                'ubah' => null,
                 'prioritas' => '0.3',
                 'frekuensi' => 'yearly',
             ];
@@ -121,20 +145,25 @@ class PetaSitus
     {
         // Kebijakan privasi dan syarat ketentuan adalah dua halaman yang
         // kehadirannya diperiksa mesin pencari untuk situs toko.
-        return ['syarat-ketentuan', 'kebijakan-privasi'];
+        return ['terms-and-conditions', 'privacy-policy'];
     }
 
-    private static function waktu($nilai): string
+    private static function waktu($nilai): ?string
     {
-        if ($nilai === null) {
-            return now()->toAtomString();
-        }
-
-        return Carbon::parse($nilai)->toAtomString();
+        return $nilai === null ? null : Carbon::parse($nilai)->toAtomString();
     }
 
     /** Isi sitemap.xml. */
     public static function xml(): string
+    {
+        return Cache::remember(
+            'seo:sitemap-xml.v'.CacheKatalog::versi(),
+            now()->addHour(),
+            fn (): string => self::bangunXml(),
+        );
+    }
+
+    private static function bangunXml(): string
     {
         $baris = ['<?xml version="1.0" encoding="UTF-8"?>'];
         $baris[] = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
@@ -142,7 +171,11 @@ class PetaSitus
         foreach (self::url() as $u) {
             $baris[] = '  <url>';
             $baris[] = '    <loc>'.htmlspecialchars($u['lok'], ENT_XML1).'</loc>';
-            $baris[] = '    <lastmod>'.$u['ubah'].'</lastmod>';
+
+            if ($u['ubah'] !== null) {
+                $baris[] = '    <lastmod>'.$u['ubah'].'</lastmod>';
+            }
+
             $baris[] = '    <changefreq>'.$u['frekuensi'].'</changefreq>';
             $baris[] = '    <priority>'.$u['prioritas'].'</priority>';
             $baris[] = '  </url>';
@@ -167,9 +200,18 @@ class PetaSitus
      */
     public static function llms(): string
     {
+        return Cache::remember(
+            'seo:llms.v'.CacheKatalog::versi(),
+            now()->addHour(),
+            fn (): string => self::bangunLlms(),
+        );
+    }
+
+    private static function bangunLlms(): string
+    {
         $toko = Pengaturan::instance();
 
-        $nama = $toko->teks('site_name', 'Bites Exhaust');
+        $nama = $toko->teks('site_name', 'Ipunk Exhaust');
         $ringkasan = $toko->teks('site_description', '');
 
         $baris = ['# '.$nama, ''];
@@ -184,25 +226,25 @@ class PetaSitus
         $fakta = [];
 
         if (filled($alamat = $toko->teks('address_full', ''))) {
-            $fakta[] = '- Alamat: '.$alamat;
+            $fakta[] = '- Address: '.$alamat;
         }
 
         if (filled($telepon = $toko->teks('phone_number', ''))) {
-            $fakta[] = '- Telepon: '.$telepon;
+            $fakta[] = '- Phone: '.$telepon;
         }
 
         if (filled($jam = $toko->teks('operational_hours', ''))) {
-            $fakta[] = '- Jam operasional: '.$jam;
+            $fakta[] = '- Opening hours: '.$jam;
         }
 
         // Dolar: ini berkas yang dibaca mesin jawaban untuk menjawab "berapa
         // harganya". Menulis rupiah di sini membuat mereka mengutip angka yang
         // tidak pernah tampil di halaman produk.
-        $fakta[] = '- Mata uang: USD (Dolar Amerika Serikat)';
-        $fakta[] = '- Pengiriman: seluruh Indonesia dan mancanegara';
-        $fakta[] = '- Situs: '.url('/');
+        $fakta[] = '- Currency: USD (United States dollar)';
+        $fakta[] = '- Shipping: across Indonesia and worldwide';
+        $fakta[] = '- Website: '.url('/');
 
-        $baris[] = '## Fakta';
+        $baris[] = '## Facts';
         $baris[] = '';
         $baris = array_merge($baris, $fakta);
         $baris[] = '';
@@ -211,22 +253,22 @@ class PetaSitus
         $kategori = Category::query()->aktif()->terurut()->take(12)->get();
 
         if ($kategori->isNotEmpty()) {
-            $baris[] = '## Yang dijual';
+            $baris[] = '## What we sell';
             $baris[] = '';
 
             foreach ($kategori as $kat) {
-                $baris[] = '- ['.$kat->nama().']('.url('/kategori/'.$kat->slug).')';
+                $baris[] = '- ['.$kat->nama().']('.url('/categories/'.$kat->slug).')';
             }
 
             $baris[] = '';
         }
 
-        $baris[] = '## Halaman penting';
+        $baris[] = '## Key pages';
         $baris[] = '';
-        $baris[] = '- [Katalog produk]('.url('/produk').')';
-        $baris[] = '- [Tentang kami]('.route('front.about').')';
-        $baris[] = '- [Kontak]('.route('front.contact').')';
-        $baris[] = '- [Peta situs]('.url('/sitemap.xml').')';
+        $baris[] = '- [Product catalog]('.url('/products').')';
+        $baris[] = '- [About us]('.route('front.about').')';
+        $baris[] = '- [Contact]('.route('front.contact').')';
+        $baris[] = '- [Sitemap]('.url('/sitemap.xml').')';
         $baris[] = '';
 
         return implode("\n", $baris)."\n";
@@ -253,7 +295,7 @@ class PetaSitus
         // Penunjuk llms.txt untuk mesin jawaban. Diletakkan di berkas yang
         // memang dibaca perayap, karena tidak semua mesin jawaban menebak
         // keberadaan /llms.txt sendiri.
-        $baris[] = '# Ringkasan untuk mesin jawaban: '.url('/llms.txt');
+        $baris[] = '# Answer-engine summary: '.url('/llms.txt');
 
         return implode("\n", $baris)."\n";
     }

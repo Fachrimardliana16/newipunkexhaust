@@ -18,7 +18,7 @@
 @endphp
 
 @if ($json !== null)
-<script type="application/ld+json">
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">
 {!! $json !!}
 </script>
 @endif

@@ -1,18 +1,18 @@
-/* Bites Exhaust - perilaku global sisi peramban.
+/* Ipunk Exhaust - perilaku global sisi peramban.
    Tanpa pustaka besar. Alpine disediakan Livewire. */
 
-/* Penanda bahwa JavaScript jalan. Dipasang SEBELUM apa pun supaya aturan
-   `html:not(.js) [data-reveal]` di tokens.css tidak sempat menyembunyikan isi
-   yang tidak akan pernah dimunculkan saat skrip gagal dimuat. */
+/* Penanda bahwa JavaScript jalan. Dipasang SEBELUM apa pun supaya aturan CSS
+   yang bergantung pada `html.js` tidak menyembunyikan isi ketika skrip gagal
+   dimuat. */
 document.documentElement.classList.add('js');
 
 const THEME_KEY = 'iksan.theme';
-const LANG_KEY = 'iksan.lang';
 
-/* Tema dipasang oleh skrip inline di <head> setiap layout (panel memakai
-   pilihan tersimpan, sisi depan selalu terang). Berkas ini TIDAK boleh
-   menimpanya: dulu baris di sini memaksa `light`, sehingga tombol tema di
-   panel tampak mati — pilihan tersimpan hilang setiap halaman dimuat. */
+/* Tema dipasang oleh skrip inline di <head> setiap layout. Panel dan toko
+   memakai pilihan tersimpan; toko mengikuti preferensi sistem bila belum ada.
+   Berkas ini TIDAK boleh menimpanya: dulu baris di sini memaksa `light`,
+   sehingga tombol tema tampak mati — pilihan tersimpan hilang setiap halaman
+   dimuat. */
 
 window.iksanTheme = {
     get current() {
@@ -20,15 +20,29 @@ window.iksanTheme = {
     },
     set(theme) {
         document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem(THEME_KEY, theme);
+
+        try {
+            localStorage.setItem(THEME_KEY, theme);
+        } catch (e) {
+            // Mode privat / penyimpanan penuh: tema tetap berlaku untuk
+            // halaman ini walau tidak dapat diingat setelah muat ulang.
+        }
+
         window.iksanTheme.perbaruiIkon();
+        window.iksanTheme.perbaruiMeta();
     },
     toggle() {
         this.set(this.current === 'dark' ? 'light' : 'dark');
     },
 
+    /** theme-color mengikuti tema aktif; putih di tema terang, gelap di tema gelap. */
+    perbaruiMeta() {
+        const meta = document.querySelector('meta[data-tema-meta]');
+        if (meta) meta.setAttribute('content', window.iksanTheme.current === 'dark' ? '#0b0f14' : '#FFFFFF');
+    },
+
     /**
-     * Tampilkan ikon yang sesuai dengan tema aktif.
+     * Tampilkan ikon dan status tombol tema sesuai tema aktif.
      *
      * Dulu pergantian ikon bersandar pada varian arbitrer Tailwind
      * [html[data-theme='dark']_&], yang rapuh: satu perubahan tanda kurung
@@ -39,6 +53,10 @@ window.iksanTheme = {
     perbaruiIkon() {
         const gelap = window.iksanTheme.current === 'dark';
 
+        document.querySelectorAll('[data-aksi="ganti-tema"]').forEach((el) => {
+            el.setAttribute('aria-pressed', gelap ? 'true' : 'false');
+        });
+
         document.querySelectorAll('[data-tema-ikon]').forEach((el) => {
             const untukTemaGelap = el.dataset.temaIkon === 'gelap';
             el.classList.toggle('hidden', untukTemaGelap !== gelap);
@@ -48,13 +66,33 @@ window.iksanTheme = {
 };
 
 window.iksanTheme.perbaruiIkon();
+window.iksanTheme.perbaruiMeta();
 
 /* Header admin dirender ulang setiap wire:navigate. Markup barunya kembali ke
    keadaan awal (ikon matahari tersembunyi), jadi ikon harus disesuaikan lagi
    setelah navigasi — kalau tidak, tema gelap menampilkan ikon bulan dan
    tombolnya terlihat tidak bereaksi. */
 document.addEventListener('livewire:navigated', () => {
+    // Livewire mengganti isi dokumen dengan HTML server; kelas `js` yang
+    // dipasang app.js saat muat pertama ikut hilang. Akibatnya aturan
+    // `html:not(.js)` menyembunyikan tombol tema setelah navigasi. Pasang
+    // kembali sebelum aturan lain berjalan.
+    document.documentElement.classList.add('js');
+
+    // HTML server selalu membawa data-theme="light" sebagai keadaan awal.
+    // Tanpa baris ini, berpindah halaman lewat wire:navigate mengembalikan
+    // tema ke terang sampai pengunjung memuat ulang seluruh halaman.
+    try {
+        const tersimpan = localStorage.getItem(THEME_KEY);
+        if (tersimpan === 'light' || tersimpan === 'dark') {
+            document.documentElement.setAttribute('data-theme', tersimpan);
+        }
+    } catch (e) {
+        // Penyimpanan tidak tersedia; biarkan keadaan yang sudah ada.
+    }
+
     window.iksanTheme.perbaruiIkon();
+    window.iksanTheme.perbaruiMeta();
 });
 
 /**
@@ -95,10 +133,12 @@ document.addEventListener('click', (event) => {
         const pembungkus = header?.parentElement;
         const data = pembungkus?._x_dataStack?.[0];
 
-        if (data && 'cari' in data) {
+        if (data && typeof data.bukaCari === 'function') {
+            data.bukaCari();
+        } else if (data && 'cari' in data) {
             data.cari = true;
         } else {
-            window.location.href = '/produk';
+            window.location.href = '/products';
         }
     }
 
@@ -192,23 +232,46 @@ window.iksanCookie = {
         }
 
         const notice = document.getElementById('cookie-notice');
-        if (notice) {
-            notice.classList.remove('hidden');
+        if (!notice) {
+            return;
         }
+
+        const hero = document.querySelector('[data-hero]');
+        const ponsel = window.matchMedia('(max-width: 639px)').matches;
+
+        // Di ponsel, hero mengisi layar pertama. Banner ditunda sampai pembeli
+        // mulai menggulir (atau delapan detik bila ia hanya membaca), supaya
+        // gambar hero tidak tertutup pada tampilan pertama.
+        if (!hero || !ponsel) {
+            notice.classList.remove('hidden');
+            return;
+        }
+
+        let jam = 0;
+
+        const tampil = () => {
+            notice.classList.remove('hidden');
+            window.removeEventListener('scroll', cek);
+            window.clearTimeout(jam);
+        };
+
+        const cek = () => {
+            if (window.scrollY > 120) {
+                tampil();
+            }
+        };
+
+        if (window.scrollY > 120) {
+            tampil();
+            return;
+        }
+
+        window.addEventListener('scroll', cek, { passive: true });
+        jam = window.setTimeout(tampil, 8000);
     },
 };
 
 window.iksanCookie.perbarui();
-
-window.iksanLang = {
-    get current() {
-        return document.documentElement.getAttribute('lang') || 'id';
-    },
-    set(locale) {
-        localStorage.setItem(LANG_KEY, locale);
-        document.documentElement.setAttribute('lang', locale);
-    },
-};
 
 /* Bar navigasi bawah disembunyikan saat mengetik, agar tidak menutupi keyboard. */
 document.addEventListener(
@@ -231,783 +294,6 @@ document.addEventListener(
     () => document.documentElement.removeAttribute('data-typing'),
     true,
 );
-
-/* ── Muncul saat digulir ─────────────────────────────────────────────
- *
- * Bagian yang belum terlihat diredupkan sedikit lalu masuk saat mendekati
- * layar. Tujuannya bukan hiasan: tanpa ini seluruh beranda — hero, tentang,
- * empat kartu, CTA — dilukis penuh pada frame pertama, dan pengunjung menunggu
- * pekerjaan yang belum tentu ia lihat.
- *
- * Yang dipakai IntersectionObserver, bukan pendengar scroll: pendengar scroll
- * berjalan di setiap geseran dan memaksa tata letak dihitung ulang.
- *
- * Dua jebakan yang sudah kena dan dikunci di sini:
- *
- * 1. Livewire mengirim 'livewire:navigated' JUGA pada muat pertama. Versi
- *    pertama fungsi ini memanggil "tampilkan semua" di sana, sehingga animasi
- *    langsung habis sebelum terlihat. Sekarang peristiwa itu hanya MEMASANG
- *    ULANG pengamat, tidak menampilkan apa pun.
- * 2. Elemen yang sudah berada di layar pertama tidak boleh ikut dianimasikan,
- *    atau isinya berkedip masuk tepat setelah halaman tampil.
- */
-const reveal = (() => {
-    const PILIH = '[data-reveal]:not(.tampak)';
-    const AWAL = 120;
-
-    let pengamat = null;
-
-    function tampilkan(el) {
-        el.classList.add('tampak');
-    }
-
-    function amati() {
-        if (pengamat) {
-            pengamat.disconnect();
-            pengamat = null;
-        }
-
-        if ('IntersectionObserver' in window) {
-            pengamat = new IntersectionObserver(
-                (entri) => {
-                    for (const e of entri) {
-                        if (!e.isIntersecting) continue;
-                        tampilkan(e.target);
-                        pengamat.unobserve(e.target);
-                    }
-                },
-                // rootMargin bawah 120px: elemen mulai masuk sebelum menyentuh
-                // tepi layar, jadi tidak terasa "muncul terlambat".
-                { rootMargin: `0px 0px ${AWAL}px 0px`, threshold: 0.01 },
-            );
-        }
-
-        document.querySelectorAll(PILIH).forEach((el) => {
-            const kotak = el.getBoundingClientRect();
-            const sudahDiLayar =
-                kotak.top < window.innerHeight + AWAL && kotak.bottom > -AWAL;
-
-            // Peramban tanpa IntersectionObserver: isi yang tak terbaca jauh
-            // lebih buruk daripada animasi yang tak jalan.
-            if (sudahDiLayar || pengamat === null) {
-                tampilkan(el);
-
-                return;
-            }
-
-            pengamat.observe(el);
-        });
-    }
-
-    amati();
-
-    document.addEventListener('livewire:navigated', amati);
-
-    return { segarkan: amati };
-})();
-
-/* ── Cetak resi banyak (panel admin) ───────────────────────────────────
- *
- * Membaca kotak centang [data-cetak-resi] lalu mengarahkan peramban ke rute
- * cetak-resi dengan ULID terpilih. Satu berkas PDF berisi semua label.
- *
- * Sengaja BUKAN komponen Livewire dan bukan Alpine:
- *   - Livewire: setiap centang akan memicu permintaan ke server untuk sesuatu
- *     yang belum perlu dikirim. Yang diperlukan hanya daftar ULID saat tombol
- *     ditekan.
- *   - Alpine: (lihat catatan di pesanan-daftar.blade.php).
- *
- * Navigasi memakai window.location, bukan <form submit>: form di dalam tabel
- * admin bersarang dengan form Livewire dan membinggungkan peramban.
- */
-(function () {
-    function siapkan() {
-        var bilah = document.getElementById('tombol-cetak-banyak');
-        var label = document.getElementById('jumlah-terpilih');
-        var wadah = document.getElementById('bilah-cetak');
-
-        if (! bilah) return;
-
-        function terpilih() {
-            return Array.prototype.filter.call(
-                document.querySelectorAll('[data-cetak-resi]'),
-                function (k) { return k.checked; },
-            );
-        }
-
-        function segarkan() {
-            var daftar = terpilih();
-
-            if (label) label.textContent = daftar.length + ' dipilih';
-
-            bilah.disabled = daftar.length === 0;
-            bilah.textContent = daftar.length > 1
-                ? 'Cetak ' + daftar.length + ' resi sekaligus'
-                : 'Cetak resi terpilih';
-
-            // Seluruh bilah ikut hilang selama belum ada satu pun centang.
-            // Dulu bilahnya selalu tampil dengan tombol mati — itu memakan
-            // tempat tetap di halaman untuk sesuatu yang belum bisa dipakai,
-            // dan mengundang pertanyaan "kenapa tidak bisa diklik?" padahal
-            // jawabannya ada di kalimat sebelahnya.
-            //
-            // hidden (bukan x-show) dipilih dengan sengaja: blok ini harus
-            // tetap bekerja tanpa Alpine, sama seperti tombol cetaknya.
-            if (wadah) wadah.hidden = daftar.length === 0;
-        }
-
-        document.addEventListener('change', function (e) {
-            if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-cetak-resi')) {
-                segarkan();
-            }
-        });
-
-        bilah.addEventListener('click', function () {
-            var daftar = terpilih();
-
-            if (daftar.length === 0) return;
-
-            // Batas 100 label sekali cetak (ResiBanyak::BATAS). Diulang di sini
-            // supaya admin tahu alasannya sebelum menunggu berkas gagal dibuat.
-            if (daftar.length > 100) {
-                window.alert('Maksimal 100 label sekali cetak. Kurangi pilihan Anda.');
-                return;
-            }
-
-            var ulid = daftar
-                .map(function (k) { return k.value; })
-                .join(',');
-
-            window.location.href = '/admin/pesanan/cetak-resi?ulid=' + encodeURIComponent(ulid);
-        });
-
-        segarkan();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', siapkan);
-    } else {
-        siapkan();
-    }
-
-    // Livewire mengganti isi halaman tanpa memuat ulang dokumen: simpul baru
-    // harus disiapkan ulang.
-    document.addEventListener('livewire:navigated', siapkan);
-})();
-
-
-/* ── Notifikasi push (pendaftaran perangkat) ───────────────────────────
- *
- * Alurnya, dan setiap langkah punya jalan gagal yang harus terlihat admin:
- *
- *   1. Service worker harus sudah terpasang. Di panel ia TIDAK terpasang
- *      otomatis — pendaftaran service worker hanya ada di layout depan
- *      (layouts/front.blade.php). Tanpa service worker, pushManager adalah
- *      undefined dan tombol izin tampak bekerja tanpa menghasilkan apa pun.
- *   2. Izin diminta lewat Notification.requestPermission().
- *   3. subscribe() memakai kunci VAPID publik dari server (data-kunci).
- *   4. Hasilnya dikirim ke Livewire lewat $wire.daftar().
- *
- * Kunci VAPID publik muncul di HTML sebagai atribut data. Itu benar: kunci
- * publik memang untuk dikirim ke peramban; yang rahasia hanya kunci privat
- * yang tetap di server.
- */
-(function () {
-    function siapkan() {
-        var tombol = document.getElementById('tombol-izin-push');
-        var pesan = document.getElementById('pesan-izin');
-
-        if (!tombol) return;
-
-        function tulis(teks, baik) {
-            if (!pesan) return;
-            pesan.textContent = teks;
-            pesan.classList.remove('hidden');
-            // Warna mengikuti isi yang bertetangga (plate warn-border-ok/warn),
-            // bukan kelas baru: panel tidak punya kelas status tersendiri.
-            pesan.style.borderLeft = baik ? '2px solid var(--ok)' : '2px solid var(--warn)';
-            pesan.style.paddingLeft = '10px';
-        }
-
-        // Kunci VAPID publik dikirim sebagai base64url. API peramban minta
-        // Uint8Array, dan konversinya bukan Base64 biasa: base64url memakai
-        // '-' dan '_' sebagai pengganti '+' dan '/' serta tidak memakai '='.
-        function keUint8Array(berkasKunci) {
-            var padding = (4 - (berkasKunci.length % 4)) % 4;
-            padding = padding === 3 ? 0 : padding;
-            var base64 = (berkasKunci + padding === 0 ? berkasKunci : berkasKunci)
-                .replace(/-/g, '+')
-                .replace(/_/g, '/');
-            if (padding) {
-                base64 = base64 + '===='.slice(0, padding);
-            }
-
-            var mentah = window.atob(base64);
-            var keluaran = new Uint8Array(mentah.length);
-
-            for (var i = 0; i < mentah.length; i++) {
-                keluaran[i] = mentah.charCodeAt(i);
-            }
-
-            return keluaran;
-        }
-
-        function ambilWire(el) {
-            // Livewire 3 menempelkan helper ke properti $wire pada elemen.
-            if (el.$wire) return el.$wire;
-
-            for (var i = 0; i < el.attributes.length; i++) {
-                var atribut = el.attributes[i];
-                // Nama atribut membawa wire:id — yang dicari adalah komponennya.
-                if (atribut.name === 'wire:id') {
-                    var kunci = Livewire.find(atribut.value);
-                    if (kunci) return kunci;
-                }
-            }
-
-            return null;
-        }
-
-        tombol.addEventListener('click', function () {
-            var kunci = tombol.dataset.kunci;
-            var wire = ambilWire(tombol);
-
-            if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-                tulis('This browser does not support push notifications.', false);
-                return;
-            }
-
-            if (!kunci) {
-                tulis('The VAPID keys are not set in the .env file.', false);
-                return;
-            }
-
-            // Service worker dipanggil dari root: pendaftaran halaman depan
-            // (layouts/front.blade.php) sudah memasanginya, dan hanya SW dengan
-            // scope '/' yang boleh menerima push untuk seluruh situs.
-            //
-            // Versi di query string dibaca dari data-attribute <html> yang
-            // ditulis layout (lihat App\Support\VersiAset). Alamat yang berubah
-            // memaksa peramban memasang SW baru dan membuang cache lama.
-            var versiSw = document.documentElement.getAttribute('data-sw-versi') || '';
-
-            navigator.serviceWorker.getRegistration('/').then(function (daftar) {
-                if (!daftar) {
-                    // Belum ada? Daftarkan sekarang, jangan menuntut admin
-                    // mengunjungi halaman depan dulu.
-                    return navigator.serviceWorker.register('/sw.js?v=' + versiSw, { scope: '/' });
-                }
-
-                return daftar;
-            }).then(function (daftar) {
-                if (!daftar) {
-                    tulis('The service worker is not installed. Reload this page.', false);
-                    return null;
-                }
-
-                return navigator.serviceWorker.ready.then(function () {
-                    return daftar.pushManager.subscribe({
-                        userVisibleOnly: true,
-                        applicationServerKey: keUint8Array(kunci),
-                    });
-                });
-            }).then(function (langganan) {
-                if (!langganan) return;
-
-                var kunci = langganan.toJSON();
-
-                if (!wire) {
-                    tulis('The subscription was created in the browser, but the panel did not receive it. Reload and try again.', false);
-                    return;
-                }
-
-                wire.daftar(
-                    kunci.endpoint,
-                    kunci.keys.p256dh,
-                    kunci.keys.auth,
-                    namaPeramban()
-                ).then(function () {
-                    tulis('This device will receive notifications.', true);
-                });
-            }).catch(function (galat) {
-                // Salam NotFoundError punya arti khusus: izin ditolak, atau
-                // service worker tidak menerima push. Yang lain dibiarkan
-                // terbaca apa adanya daripada disimpulkan.
-                var teks = 'Failed: ' + (galat && galat.message ? galat.message : galat);
-
-                if (galat && galat.name === 'NotAllowedError') {
-                    teks = 'Notification permission denied. Enable it in the browser settings for this site.';
-                }
-
-                tulis(teks, false);
-            });
-        });
-
-        function namaPeramban() {
-            var ua = navigator.userAgent;
-
-            if (/Firefox/.test(ua)) return 'Firefox';
-            if (/Edg/.test(ua)) return 'Edge';
-            if (/OPR/.test(ua)) return 'Opera';
-            if (/Chrome/.test(ua)) return 'Chrome';
-            if (/Safari/.test(ua)) return 'Safari';
-
-            return 'lain';
-        }
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', siapkan);
-    } else {
-        siapkan();
-    }
-
-    document.addEventListener('livewire:navigated', siapkan);
-})();
-
-/* ── Hero builder: seret-lepas urutan slide (panel admin) ──────────────
- *
- * Didaftarkan sebagai Alpine.data(), bukan x-data inline, supaya daftar id
- * ikut sebagai parameter. Dengan begitu urutan yang dikirim ke server adalah
- * urutan yang terlihat, bukan yang mungkin sudah berubah karena pembaruan
- * Livewire lain — tidak perlu membaca ulang DOM.
- *
- * Peringatan yang pernah menimpa halaman ini ("$wire.sunting is not a
- * function") jangan salah tempatkan: itu bukan soal scope x-data. Livewire
- * menyalin wire:click="sunting(N)" menjadi ekspresi Alpine "$wire.sunting(N)",
- * sementara proxy $wire memeriksa PROPERTI data sebelum method. Properti data
- * yang bernama sama dengan method membuat $wire.sunting menjadi angka, bukan
- * fungsi. Karena itu properti di HeroBuilder bernama suntingId.
- */
-document.addEventListener('alpine:init', () => {
-    Alpine.data('heroUrutan', (wire, ids) => ({
-        menyeret: null,
-        atas: null,
-
-        taruh(posisi) {
-            if (this.menyeret === null || this.menyeret === posisi) return;
-
-            const daftar = ids.slice();
-            const dipindah = daftar.splice(this.menyeret, 1)[0];
-            daftar.splice(posisi, 0, dipindah);
-
-            wire.terapkanUrutan(daftar);
-
-            this.menyeret = null;
-            this.atas = null;
-        },
-    }));
-});
-
-
-/**
- * Top navbar melayang + hide-on-scroll.
- *
- * Wujud sidebar KIRI sudah dihapus: blueprint redesign memakai bilah mendatar
- * (logo · menu · pencarian · wishlist · keranjang), dan sidebar ikut menutupi
- * hero. Sekarang hanya ada SATU wujud navbar, yaitu bilah di atas.
- *
- * Perilaku gulir:
- *   Y ≤ 50px        bilah tembus pandang di atas hero (belum melayang tegas)
- *   Y > 50px        bilah menjadi melayang: fixed top-0 w-full z-50 + blur
- *   gulir turun     bilah naik keluar (-translate-y-full) agar area baca luas
- *   gulir naik      bilah turun lagi
- *
- * Keadaan ditulis ke <html> supaya CSS tidak perlu membaca posisi gulir:
- *   data-bilah-tampil="1"   bilah sedang melayang
- *   data-gulir-arah         "naik" | "turun" | "netral"
- *
- * Selisih arah dihitung dari Y sebelumnya dengan ambang 6px: gulir 1–2px
- * karena trackpad atau jari yang berhenti tidak boleh membuat bilah berkedip.
- *
- * Tanpa JS: header tetap `sticky` seperti biasa — navigasi tidak pernah hilang.
- */
-function pasangNavigasi() {
-    const header = document.querySelector('header.race-navbar');
-    if (!header) return;
-
-    let yTerakhir = window.scrollY;
-    const AMBANG = 30;
-
-    const onScroll = () => {
-        const y = window.scrollY;
-        const selisih = y - yTerakhir;
-
-        // Apakah sudah lewat puncak
-        if (y > AMBANG) {
-            header.classList.add('navbar-melayang');
-            
-            // Scroll ke bawah: sembunyikan navbar
-            if (selisih > 5 && y > 100) {
-                header.classList.add('navbar-sembunyi');
-            } 
-            // Scroll ke atas: tampilkan navbar
-            else if (selisih < -5) {
-                header.classList.remove('navbar-sembunyi');
-            }
-        } else {
-            // Kembali di puncak
-            header.classList.remove('navbar-melayang');
-            header.classList.remove('navbar-sembunyi');
-        }
-
-        yTerakhir = y;
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-}
-
-document.addEventListener('DOMContentLoaded', pasangNavigasi);
-document.addEventListener('livewire:navigated', () => {
-    // Livewire mengganti isi halaman tanpa memuat ulang dokumen; keadaan gulir
-    // dan tinggi hero bisa berbeda, jadi atributnya dibersihkan lalu dihitung
-    // ulang.
-    document.documentElement.removeAttribute('data-bilah-tampil');
-    pasangNavigasi();
-});
-
-/**
- * Angka pada tombol hero (suka & keranjang).
- *
- * Kedua tombol ada di baris atas hero, sementara hitungannya sudah dikerjakan
- * komponen Livewire yang ada:
- *
- *   keranjang  livewire:front.jumlah-keranjang  (ikut `keranjang-berubah`)
- *   suka       livewire:front.suka-produk       (ikut `suka-berubah`)
- *
- * Menyalin angkanya lebih murah daripada membuat komponen baru: satu kueri
- * untuk seluruh halaman, dan perubahan langsung terlihat karena komponen asli
- * sudah menulis ulang angkanya sendiri lalu memicu event.
- *
- * Bila penanda tidak ada (halaman tanpa hero), fungsi ini tidak melakukan
- * apa pun.
- */
-function pasangAngkaHero() {
-    const angkaKeranjang = document.querySelector('[data-hero-keranjang]');
-    const angkaSuka = document.querySelector('[data-hero-suka]');
-    const sumberKeranjang = document.querySelector('[data-jumlah-keranjang]');
-
-    const salinKeranjang = () => {
-        if (!angkaKeranjang) return;
-
-        const teks = (sumberKeranjang?.textContent || '').replace(/\D/g, '');
-        const jumlah = Number(teks || 0);
-
-        angkaKeranjang.textContent = jumlah > 99 ? '99+' : String(jumlah);
-        angkaKeranjang.hidden = jumlah === 0;
-    };
-
-    // Suka: tombol di hero menampilkan berapa produk yang disukai pengunjung
-    // ini. Angkanya TIDAK dihitung ulang dari DOM setiap saat (sebelumnya
-    // salah: menghitung `[data-suka-aktif]` mengukur produk yang disukai di
-    // halaman ini, bukan seluruh toko). Nilai awalnya dibaca dari penanda
-    // `data-jumlah-suka` yang disiapkan Blade, lalu diperbarui lewat event
-    // `suka-berubah` yang membawa `detail.disukai`.
-    let jumlahSuka = Number(document.querySelector('[data-jumlah-suka]')?.dataset.jumlahSuka || 0);
-
-    const tulisSuka = (jumlah) => {
-        if (!angkaSuka) return;
-        angkaSuka.textContent = jumlah > 99 ? '99+' : String(jumlah);
-        angkaSuka.hidden = jumlah === 0;
-    };
-
-    tulisSuka(jumlahSuka);
-    salinKeranjang();
-
-    // Komponen Livewire menulis ulang angkanya lewat DOM; mengamati teksnya
-    // adalah cara paling sederhana untuk ikut tanpa mengubah komponennya.
-    if (sumberKeranjang && 'MutationObserver' in window) {
-        new MutationObserver(salinKeranjang).observe(sumberKeranjang, {
-            subtree: true,
-            childList: true,
-            characterData: true,
-        });
-    }
-
-    window.addEventListener('keranjang-berubah', salinKeranjang);
-    window.addEventListener('suka-berubah', (e) => {
-        if (typeof e.detail?.disukai !== 'boolean') return;
-
-        jumlahSuka = Math.max(0, jumlahSuka + (e.detail.disukai ? 1 : -1));
-        tulisSuka(jumlahSuka);
-    });
-}
-
-document.addEventListener('DOMContentLoaded', pasangAngkaHero);
-document.addEventListener('livewire:navigated', pasangAngkaHero);
-
-/* Ukuran teks brand navbar menyesuaikan panjang nama toko (nama panjang
-   mengecil sampai muat, bukan terpotong elipsis). Berkas terpisah supaya
-   app.js tetap ringan; logika spesifik navbar satu tanggung jawab. */
-import './ukuran-brand.js';
-
-/* ── Pemotong gambar sebelum unggah ────────────────────────────────────
- *
- * Input berkas dengan atribut `data-crop` ditahan di sini sebelum Livewire
- * sempat mengunggahnya. Tanpa penahanan, foto potret masuk apa adanya lalu
- * `object-cover` memangkasnya sendiri — bagian penting hilang dan kartu
- * produk terlihat berlubang.
- *
- * Cara kerjanya: listener `change` di fase capture menghentikan peramban
- * sebelum event mencapai input, sehingga `wire:model` tidak mengunggah
- * berkas asli. Setelah dipotong, berkas hasil dimasukkan ke input yang sama
- * lewat DataTransfer dan event `change` baru dikirim — kali ini dibiarkan
- * lewat supaya Livewire mengunggah hasil potongannya.
- */
-const RASIO_POTONG = {
-    product: [1200, 900],
-    'hero-desktop': [1920, 1080],
-    'hero-mobile': [1080, 1920],
-};
-
-let potongAntrean = [];
-let potongHasil = [];
-let potongIndeks = 0;
-let potongInput = null;
-let potongGambar = null;
-let potongZoom = 1;
-let potongX = 0;
-let potongY = 0;
-let potongTarget = [1200, 900];
-let potongSeret = null;
-
-const potongEl = {};
-
-function potongSiap() {
-    if (potongEl.akar) return true;
-
-    const akar = document.getElementById('pemotong');
-    if (!akar) return false;
-
-    potongEl.akar = akar;
-    potongEl.kanvas = document.getElementById('pemotong-kanvas');
-    potongEl.bingkai = document.getElementById('pemotong-bingkai');
-    potongEl.zoom = document.getElementById('pemotong-zoom');
-    potongEl.hitung = document.getElementById('pemotong-hitung');
-    potongEl.pakai = document.getElementById('pemotong-pakai');
-    potongEl.batal = document.getElementById('pemotong-batal');
-
-    potongEl.zoom.addEventListener('input', function () {
-        const baru = Number(this.value) || 1;
-        if (potongZoom > 0) {
-            const rasio = baru / potongZoom;
-            potongX *= rasio;
-            potongY *= rasio;
-        }
-        potongZoom = baru;
-        potongGambarUlang();
-    });
-
-    potongEl.pakai.addEventListener('click', potongKonfirmasi);
-    potongEl.batal.addEventListener('click', potongBatal);
-
-    const kanvas = potongEl.kanvas;
-    kanvas.addEventListener('pointerdown', function (e) {
-        if (!potongGambar) return;
-        potongSeret = { x: e.clientX, y: e.clientY, px: potongX, py: potongY };
-        kanvas.setPointerCapture(e.pointerId);
-    });
-    kanvas.addEventListener('pointermove', function (e) {
-        if (!potongSeret) return;
-        const skala = potongTarget[0] / Math.max(1, kanvas.clientWidth);
-        potongX = potongSeret.px + (e.clientX - potongSeret.x) * skala;
-        potongY = potongSeret.py + (e.clientY - potongSeret.y) * skala;
-        potongGambarUlang();
-    });
-    const lepas = function (e) {
-        potongSeret = null;
-        if (kanvas.hasPointerCapture?.(e.pointerId)) kanvas.releasePointerCapture(e.pointerId);
-    };
-    kanvas.addEventListener('pointerup', lepas);
-    kanvas.addEventListener('pointercancel', lepas);
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !akar.classList.contains('hidden')) potongBatal();
-    });
-
-    return true;
-}
-
-function potongMulai(input, berkas) {
-    if (!potongSiap()) return;
-
-    potongInput = input;
-    potongAntrean = berkas;
-    potongHasil = [];
-    potongIndeks = 0;
-    document.body.style.overflow = 'hidden';
-    potongEl.akar.classList.remove('hidden');
-    potongEl.akar.classList.add('flex');
-    potongMuatBerikut();
-}
-
-function potongMuatBerikut() {
-    if (potongIndeks >= potongAntrean.length) {
-        potongSelesai();
-        return;
-    }
-
-    const berkas = potongAntrean[potongIndeks];
-    const kunci = potongInput.dataset.crop;
-    potongTarget = RASIO_POTONG[kunci] || RASIO_POTONG.product;
-
-    potongEl.hitung.textContent = potongAntrean.length > 1
-        ? (potongIndeks + 1) + ' / ' + potongAntrean.length
-        : '';
-
-    potongEl.bingkai.style.aspectRatio = potongTarget[0] + ' / ' + potongTarget[1];
-
-    const url = URL.createObjectURL(berkas);
-    const gambar = new Image();
-
-    gambar.onload = function () {
-        URL.revokeObjectURL(url);
-        potongGambar = gambar;
-        potongZoom = 1;
-        potongX = 0;
-        potongY = 0;
-        potongEl.zoom.value = '1';
-        potongGambarUlang();
-        potongEl.pakai.focus();
-    };
-
-    gambar.onerror = function () {
-        URL.revokeObjectURL(url);
-        potongIndeks++;
-        potongMuatBerikut();
-    };
-
-    gambar.src = url;
-}
-
-function potongGambarUlang() {
-    if (!potongGambar || !potongEl.kanvas) return;
-
-    const [lebar, tinggi] = potongTarget;
-    const kanvas = potongEl.kanvas;
-
-    if (kanvas.width !== lebar) kanvas.width = lebar;
-    if (kanvas.height !== tinggi) kanvas.height = tinggi;
-
-    const konteks = kanvas.getContext('2d');
-    konteks.clearRect(0, 0, lebar, tinggi);
-
-    const dasar = Math.max(lebar / potongGambar.width, tinggi / potongGambar.height);
-    const skala = dasar * potongZoom;
-    const gambarLebar = potongGambar.width * skala;
-    const gambarTinggi = potongGambar.height * skala;
-
-    // Batas geser: gambar tidak boleh menyisakan tepi kosong di dalam bingkai.
-    const batasX = Math.max(0, (gambarLebar - lebar) / 2);
-    const batasY = Math.max(0, (gambarTinggi - tinggi) / 2);
-    potongX = Math.min(batasX, Math.max(-batasX, potongX));
-    potongY = Math.min(batasY, Math.max(-batasY, potongY));
-
-    const x = (lebar - gambarLebar) / 2 + potongX;
-    const y = (tinggi - gambarTinggi) / 2 + potongY;
-
-    konteks.drawImage(potongGambar, x, y, gambarLebar, gambarTinggi);
-}
-
-function potongKonfirmasi() {
-    if (!potongGambar || !potongEl.kanvas) return;
-
-    const kanvas = potongEl.kanvas;
-    const berkasAsli = potongAntrean[potongIndeks];
-    const jenisKeluaran = berkasAsli && berkasAsli.type === 'image/png' ? 'image/png' : 'image/jpeg';
-    const ekstensi = jenisKeluaran === 'image/png' ? 'png' : 'jpg';
-    const namaDasar = (berkasAsli?.name || 'gambar').replace(/\.[^.]+$/, '');
-
-    const selesai = function (blob) {
-        if (blob) {
-            potongHasil.push(new File([blob], namaDasar + '-potong.' + ekstensi, {
-                type: jenisKeluaran,
-                lastModified: Date.now(),
-            }));
-        }
-
-        potongIndeks++;
-        potongMuatBerikut();
-    };
-
-    if (kanvas.toBlob) {
-        kanvas.toBlob(selesai, jenisKeluaran, 0.9);
-        return;
-    }
-
-    // Peramban tanpa toBlob: data URL tetap menghasilkan berkas yang sah.
-    const data = kanvas.toDataURL(jenisKeluaran, 0.9);
-    const biner = atob(data.split(',')[1]);
-    const bytes = new Uint8Array(biner.length);
-
-    for (let i = 0; i < biner.length; i++) bytes[i] = biner.charCodeAt(i);
-
-    selesai(new Blob([bytes], { type: jenisKeluaran }));
-}
-
-function potongSelesai() {
-    const input = potongInput;
-    const hasil = potongHasil;
-
-    potongTutup();
-
-    if (!input) return;
-
-    if (hasil.length === 0) {
-        input.value = '';
-        return;
-    }
-
-    const wadah = new DataTransfer();
-    hasil.forEach(function (berkas) { wadah.items.add(berkas); });
-    input.files = wadah.files;
-    input.dataset.cropSiap = '1';
-
-    // Event baru ini harus sampai ke Livewire. Penanda cropSiap membuat
-    // listener di bawah membiarkannya lewat tanpa menahan lagi.
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-function potongBatal() {
-    if (potongInput) potongInput.value = '';
-    potongAntrean = [];
-    potongHasil = [];
-    potongIndeks = 0;
-    potongTutup();
-}
-
-function potongTutup() {
-    potongGambar = null;
-    potongSeret = null;
-
-    if (potongEl.akar) {
-        potongEl.akar.classList.add('hidden');
-        potongEl.akar.classList.remove('flex');
-    }
-
-    document.body.style.overflow = '';
-}
-
-document.addEventListener('change', function (e) {
-    const input = e.target;
-
-    if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.dataset.crop) {
-        return;
-    }
-
-    // Hasil potongan kita sendiri: biarkan Livewire menerimanya.
-    if (input.dataset.cropSiap) {
-        delete input.dataset.cropSiap;
-        return;
-    }
-
-    if (!input.files || input.files.length === 0) return;
-
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-    potongMulai(input, Array.prototype.slice.call(input.files));
-}, true);
 
 /* ── Dropzone unggah ────────────────────────────────────────────────
  *
@@ -1094,6 +380,170 @@ document.addEventListener('change', function (e) {
     }
 });
 
+/* ── Kompres gambar sebelum upload ────────────────────────────────
+ *
+ * Server tetap mengubah semua gambar menjadi WebP, tetapi tanpa langkah ini
+ * foto kamera 5 MB tetap harus menyeberangi jaringan dari komputer admin.
+ * Kompresi di peramban memperkecil unggahan lebih dulu, tanpa memotong
+ * orientasi gambar. Hasil akhir di server tetap menjadi sumber kebenaran.
+ */
+(function () {
+    const OPSI_KOMPRES = {
+        product: { maks: 2000, kualitas: 0.82, cadangan: 'image/jpeg' },
+        logo: { maks: 1600, kualitas: 0.9, cadangan: 'image/png' },
+        favicon: { maks: 512, kualitas: 0.9, cadangan: 'image/png' },
+        proof: { maks: 2500, kualitas: 0.9, cadangan: 'image/jpeg' },
+    };
+
+    let webpDidukung = null;
+
+    function keBlob(kanvas, tipe, kualitas) {
+        return new Promise(function (resolve) {
+            kanvas.toBlob(resolve, tipe, kualitas);
+        });
+    }
+
+    async function cekWebp() {
+        if (webpDidukung !== null) return webpDidukung;
+
+        try {
+            const kanvas = document.createElement('canvas');
+            kanvas.width = 1;
+            kanvas.height = 1;
+            const blob = await keBlob(kanvas, 'image/webp', 0.8);
+            webpDidukung = !!blob && blob.type === 'image/webp';
+        } catch (e) {
+            webpDidukung = false;
+        }
+
+        return webpDidukung;
+    }
+
+    async function muatGambar(berkas) {
+        if (typeof createImageBitmap === 'function') {
+            try {
+                return await createImageBitmap(berkas, { imageOrientation: 'from-image' });
+            } catch (e) {
+                // Safari lama tidak menerima opsi createImageBitmap; pakai Image.
+            }
+        }
+
+        return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(berkas);
+            const gambar = new Image();
+
+            gambar.onload = function () {
+                URL.revokeObjectURL(url);
+                resolve(gambar);
+            };
+
+            gambar.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error('Gambar tidak dapat dibaca.'));
+            };
+
+            gambar.src = url;
+        });
+    }
+
+    async function kompresBerkas(berkas, opsi) {
+        if (!berkas.type || !berkas.type.startsWith('image/')) return berkas;
+
+        const gambar = await muatGambar(berkas);
+        const lebarAsli = gambar.width || gambar.naturalWidth || 0;
+        const tinggiAsli = gambar.height || gambar.naturalHeight || 0;
+
+        if (lebarAsli === 0 || tinggiAsli === 0) {
+            if (gambar.close) gambar.close();
+            return berkas;
+        }
+
+        const skala = Math.min(1, opsi.maks / Math.max(lebarAsli, tinggiAsli));
+        const lebar = Math.max(1, Math.round(lebarAsli * skala));
+        const tinggi = Math.max(1, Math.round(tinggiAsli * skala));
+
+        const kanvas = document.createElement('canvas');
+        kanvas.width = lebar;
+        kanvas.height = tinggi;
+
+        const konteks = kanvas.getContext('2d');
+        const tipe = (await cekWebp()) ? 'image/webp' : opsi.cadangan;
+
+        // JPEG tidak mengenal transparansi; beri latar putih agar tidak menjadi
+        // hitam. PNG/WebP tetap menyimpan alpha untuk logo.
+        if (tipe === 'image/jpeg') {
+            konteks.fillStyle = '#ffffff';
+            konteks.fillRect(0, 0, lebar, tinggi);
+        }
+
+        konteks.drawImage(gambar, 0, 0, lebar, tinggi);
+
+        if (gambar.close) gambar.close();
+
+        const blob = await keBlob(kanvas, tipe, opsi.kualitas);
+
+        if (!blob) return berkas;
+
+        const ekstensi = tipe === 'image/webp' ? 'webp' : (tipe === 'image/png' ? 'png' : 'jpg');
+        const nama = (berkas.name || 'gambar').replace(/\.[^.]+$/, '') + '.' + ekstensi;
+
+        return new File([blob], nama, {
+            type: tipe,
+            lastModified: Date.now(),
+        });
+    }
+
+    async function prosesKompresi(input) {
+        const opsi = OPSI_KOMPRES[input.dataset.compress] || OPSI_KOMPRES.product;
+        const daftar = Array.from(input.files || []);
+        const hasil = [];
+
+        for (const berkas of daftar) {
+            try {
+                hasil.push(await kompresBerkas(berkas, opsi));
+            } catch (e) {
+                // Format yang tidak dapat didekode peramban diteruskan apa
+                // adanya; validasi dan pemrosesan server tetap menjadi penjaga.
+                hasil.push(berkas);
+            }
+        }
+
+        if (!('DataTransfer' in window)) {
+            input.dataset.compressSiap = '1';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+
+            return;
+        }
+
+        const wadah = new DataTransfer();
+        hasil.forEach(function (berkas) { wadah.items.add(berkas); });
+
+        input.files = wadah.files;
+        input.dataset.compressSiap = '1';
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    document.addEventListener('change', function (e) {
+        const input = e.target;
+
+        if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.dataset.compress) {
+            return;
+        }
+
+        // Hasil kompresi kita sendiri: biarkan Livewire menerimanya.
+        if (input.dataset.compressSiap) {
+            delete input.dataset.compressSiap;
+            return;
+        }
+
+        if (!input.files || input.files.length === 0) return;
+
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        void prosesKompresi(input);
+    }, true);
+})();
+
 /* ═══ Bidang formulir dan pesan galatnya ═══════════════════════════════════
 
    Setiap @error() merender <p class="field-error">, tetapi bidangnya tidak
@@ -1109,6 +559,24 @@ document.addEventListener('change', function (e) {
    validasi — saat halaman dimuat pesan galatnya belum ada. */
 (function () {
     var nomor = 0;
+    var fokusSetelahValidasi = false;
+
+    // Tandai bahwa pengguna baru saja mengirim formulir. Hanya pada
+    // kesempatan itu fokus boleh dipindahkan ke galat pertama; tanpa flag ini
+    // pengamat DOM akan merebut fokus setiap kali Livewire memperbarui UI.
+    document.addEventListener('click', function (event) {
+        if (event.target.closest('button[type="submit"], [type="submit"]')) {
+            fokusSetelahValidasi = true;
+        }
+    }, true);
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter'
+            && event.target.closest('input, textarea, select')
+            && event.target.form) {
+            fokusSetelahValidasi = true;
+        }
+    }, true);
 
     function tandai(akar) {
         if (!akar || !akar.querySelectorAll) return;
@@ -1146,6 +614,29 @@ document.addEventListener('change', function (e) {
                 bidang.removeAttribute('aria-invalid');
             }
         });
+
+        if (fokusSetelahValidasi) {
+            // Galat bidang lebih spesifik; galat utama (mis. honeypot atau
+            // nama tidak valid) tidak menandai bidang, jadi ia yang dituju.
+            var pertama = akar.querySelector('[aria-invalid="true"]')
+                || akar.querySelector('[data-galat-utama]');
+
+            if (pertama) {
+                fokusSetelahValidasi = false;
+
+                // Livewire masih menyelesaikan morph setelah callback ini;
+                // fokus yang dipasang terlalu awal hilang bersama node lama.
+                window.setTimeout(function () {
+                    var target = document.querySelector('[aria-invalid="true"]')
+                        || document.querySelector('[data-galat-utama]');
+
+                    if (!target) return;
+
+                    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    target.focus({ preventScroll: true });
+                }, 120);
+            }
+        }
     }
 
     var tertunda = false;

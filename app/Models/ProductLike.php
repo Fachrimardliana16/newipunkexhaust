@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 
 /**
@@ -58,7 +59,12 @@ class ProductLike extends Model
             return false;
         }
 
-        static::query()->create($kunci);
+        try {
+            static::query()->create($kunci);
+        } catch (UniqueConstraintViolationException) {
+            // Request paralel sudah membuat baris yang sama. Keadaan akhirnya
+            // tetap "disukai"; jangan biarkan unique index berubah menjadi 500.
+        }
 
         return true;
     }

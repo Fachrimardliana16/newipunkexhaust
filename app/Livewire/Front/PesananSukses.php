@@ -3,7 +3,7 @@
 namespace App\Livewire\Front;
 
 use App\Models\Order;
-use App\Models\Setting;
+use App\Services\Pembayaran\PembayaranManual;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -24,7 +24,7 @@ class PesananSukses extends Component
         return view('livewire.front.pesanan-sukses', [
             'rekening' => $toko->teks('payment_mode') === 'paypal'
                 ? []
-                : (Setting::query()->where('key', 'manual_bank_accounts')->first()?->larik() ?? []),
+                : app(PembayaranManual::class)->daftarRekening(),
         ])->title(__('site.order.success_title').' · '.$toko->teks('site_name'))
             // Halaman ini memuat nomor pesanan dan data pembeli. Tidak boleh
             // masuk indeks mesin pencari.

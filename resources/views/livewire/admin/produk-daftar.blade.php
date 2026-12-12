@@ -207,11 +207,12 @@
 
                         {{-- Gambar: seluruh permukaannya membuka penyuntingan. --}}
                         <a href="{{ route('admin.products.edit', $produk->ulid) }}"
-                           class="relative block aspect-square bg-sunken" aria-label="{{ __('site.admin.produk_daftar.sunting') }} {{ $produk->judul() }}">
+                           class="relative block aspect-square bg-sunken p-2" aria-label="{{ __('site.admin.produk_daftar.sunting') }} {{ $produk->judul() }}">
                             @if ($gmbr)
                                 <img src="{{ $gmbr->url('thumb') }}" alt=""
-                                     width="220" height="220" loading="lazy" decoding="async"
-                                     class="h-full w-full object-cover">
+                                     width="{{ $gmbr->width ?: 220 }}" height="{{ $gmbr->height ?: 220 }}"
+                                     loading="lazy" decoding="async"
+                                     class="h-full w-full object-contain">
                             @else
                                 <div class="flex h-full w-full items-center justify-center text-dim">
                                     <x-ikon name="image" :size="22" />
@@ -224,11 +225,16 @@
                                 </span>
                             @endif
 
-                            <span class="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 shadow-sm">
-                                <input type="checkbox" value="{{ $produk->id }}" wire:model.live="terpilih"
-                                       class="h-3.5 w-3.5" aria-label="Select {{ $produk->judul() }}">
-                            </span>
                         </a>
+
+                        {{-- Kotak centang di LUAR <a>: input di dalam tautan
+                             membuat klik pada centang ikut membuka halaman
+                             sunting, sehingga pilihan massal tidak pernah
+                             terbentuk. --}}
+                        <span class="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 shadow-sm">
+                            <input type="checkbox" value="{{ $produk->id }}" wire:model.live="terpilih"
+                                   class="h-3.5 w-3.5" aria-label="Select {{ $produk->judul() }}">
+                        </span>
 
                         <div class="flex flex-1 flex-col gap-2 p-3">
                             <div class="min-w-0">
@@ -328,7 +334,7 @@
 
                 <button type="button"
                         wire:click="hapusMassal"
-                        wire:confirm="Delete {{ count($terpilih) }} selected products with their images?"
+                        wire:confirm="Delete {{ count($terpilih) }} selected products with their images? Order history will be kept."
                         class="btn btn-danger btn-sm">
                     <x-ikon name="trash" :size="14" />
                     {{ __('site.admin.produk_daftar.hapus') }}

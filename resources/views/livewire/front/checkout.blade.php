@@ -2,11 +2,14 @@
     <div class="container-page py-8 lg:py-12">
 
         <span class="part-no">01 / {{ __('site.checkout.title') }}</span>
-        <h1 class="mt-3 text-3xl font-semibold sm:text-4xl">{{ __('site.checkout.title') }}</h1>
+        <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{{ __('site.checkout.title') }}</h1>
         <p class="mt-2 text-sm text-muted">{{ __('site.checkout.guest_note') }}</p>
 
         @if ($galat)
-            <div class="plate mt-6 border-l-2 border-l-danger p-4 text-sm text-danger">
+            <div class="plate mt-6 border-l-2 border-l-danger p-4 text-sm text-danger"
+                 role="alert" tabindex="-1" data-galat-utama
+                 x-data
+                 x-init="$nextTick(() => { $el.scrollIntoView({ block: 'center', behavior: 'smooth' }); $el.focus({ preventScroll: true }); })">
                 {{ $galat }}
             </div>
         @endif
@@ -23,14 +26,11 @@
              Menjaga keduanya tetap tersembunyi: jangan pernah memberi tahu bot
              bahwa field ini ada, dan jangan membalas galatnya dengan bahasa
              natural — itu berarti memberi tahu bot cara memperbaiki diri. --}}
-        <input type="text" wire:model="situs" tabindex="-1" autocomplete="off"
-               aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0">
-
         <input type="hidden" wire:model="segel">
 
-        <form wire:submit="buatPesanan" class="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
+        <form wire:submit="buatPesanan" class="mt-6 grid gap-5 lg:mt-8 lg:grid-cols-[1fr_22rem] lg:gap-8">
 
-            <div class="space-y-8">
+            <div class="space-y-5 lg:space-y-8">
 
                 <section class="plate p-4 lg:p-6">
                     <p class="part-no">02 / {{ __('site.checkout.contact') }}</p>
@@ -38,21 +38,21 @@
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">
                         <div>
                             <label class="label" for="nama">{{ __('site.checkout.name') }}</label>
-                            <input id="nama" type="text" class="field" wire:model="nama" autocomplete="name"
+                            <input id="nama" type="text" class="field" wire:model="nama" required aria-required="true" autocomplete="name"
                                    @error('nama') aria-invalid="true" aria-describedby="galat-nama" @enderror>
                             @error('nama') <p id="galat-nama" class="field-error">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
                             <label class="label" for="email">{{ __('site.checkout.email') }}</label>
-                            <input id="email" type="email" class="field" wire:model="email" autocomplete="email"
+                            <input id="email" type="email" class="field" wire:model="email" required aria-required="true" autocomplete="email"
                                    @error('email') aria-invalid="true" aria-describedby="galat-email" @enderror>
                             @error('email') <p id="galat-email" class="field-error">{{ $message }}</p> @enderror
                         </div>
 
                         <div class="sm:col-span-2">
                             <label class="label" for="telepon">{{ __('site.checkout.phone') }}</label>
-                            <input id="telepon" type="tel" inputmode="tel" class="field" wire:model="telepon"
+                            <input id="telepon" type="tel" inputmode="tel" class="field" wire:model="telepon" required aria-required="true"
                                    autocomplete="tel" placeholder="62812xxxxxxx"
                                    @error('telepon') aria-invalid="true" aria-describedby="galat-telepon" @enderror>
                             @error('telepon') <p id="galat-telepon" class="field-error">{{ $message }}</p> @enderror
@@ -66,7 +66,7 @@
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
                             <label class="label" for="alamat1">{{ __('site.checkout.address_1') }}</label>
-                            <textarea id="alamat1" class="field" wire:model="alamat1" rows="2"
+                            <textarea id="alamat1" class="field" wire:model="alamat1" rows="2" required aria-required="true"
                                       @error('alamat1') aria-invalid="true" aria-describedby="galat-alamat1" @enderror></textarea>
                             @error('alamat1') <p id="galat-alamat1" class="field-error">{{ $message }}</p> @enderror
                         </div>
@@ -78,28 +78,28 @@
 
                         <div>
                             <label class="label" for="kota">{{ __('site.checkout.city') }}</label>
-                            <input id="kota" type="text" class="field" wire:model="kota"
+                            <input id="kota" type="text" class="field" wire:model="kota" required aria-required="true"
                                    @error('kota') aria-invalid="true" aria-describedby="galat-kota" @enderror>
                             @error('kota') <p id="galat-kota" class="field-error">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
                             <label class="label" for="provinsi">{{ __('site.checkout.province') }}</label>
-                            <input id="provinsi" type="text" class="field" wire:model="provinsi"
+                            <input id="provinsi" type="text" class="field" wire:model="provinsi" @required($negara === 'ID') aria-required="{{ $negara === 'ID' ? 'true' : 'false' }}"
                                    @error('provinsi') aria-invalid="true" aria-describedby="galat-provinsi" @enderror>
                             @error('provinsi') <p id="galat-provinsi" class="field-error">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
                             <label class="label" for="kodePos">{{ __('site.checkout.postal') }}</label>
-                            <input id="kodePos" type="text" inputmode="numeric" class="field" wire:model="kodePos"
+                            <input id="kodePos" type="text" inputmode="numeric" class="field" wire:model="kodePos" @required($negara === 'ID') aria-required="{{ $negara === 'ID' ? 'true' : 'false' }}"
                                    @error('kodePos') aria-invalid="true" aria-describedby="galat-kodePos" @enderror>
                             @error('kodePos') <p id="galat-kodePos" class="field-error">{{ $message }}</p> @enderror
                         </div>
 
                         <div>
                             <label class="label" for="kurir">{{ __('site.checkout.courier') }}</label>
-                            <select id="kurir" class="field" wire:model="kurir">
+                            <select id="kurir" class="field" wire:model="kurir" required aria-required="true">
                                 @foreach ($daftarKurir as $k)
                                     <option value="{{ $k }}">{{ $k }}</option>
                                 @endforeach
@@ -108,7 +108,7 @@
 
                         <div>
                             <label class="label" for="negara">{{ __('site.checkout.country') }}</label>
-                            <select id="negara" class="field" wire:model.live="negara">
+                            <select id="negara" class="field" wire:model.live="negara" required aria-required="true">
                                 @foreach ($daftarNegara as $kode => $label)
                                     <option value="{{ $kode }}">{{ $label }}</option>
                                 @endforeach
@@ -125,7 +125,7 @@
                             <p class="label">{{ __('site.checkout.currency') }}</p>
                             <p class="text-sm">
                                 <span class="tech font-medium">USD</span>
-                                <span class="text-muted">— {{ __('site.checkout.currency_hint') }}</span>
+                                <span class="text-muted">· {{ __('site.checkout.currency_hint') }}</span>
                             </p>
                         </div>
 
@@ -159,7 +159,7 @@
                     <div class="mt-4 space-y-3">
                         @foreach ($daftarMetode as $satuMetode)
                             @if ($satuMetode === 'manual')
-                                <label class="flex cursor-pointer items-start gap-3">
+                                <label class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-accent">
                                     <input type="radio" name="metode" value="manual" wire:model="metode"
                                            class="mt-1 h-4 w-4 accent-[var(--c-accent)]">
                                     <span>
@@ -172,7 +172,7 @@
                             @endif
 
                             @if ($satuMetode === 'paypal')
-                                <label class="flex cursor-pointer items-start gap-3">
+                                <label class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 transition hover:border-accent">
                                     <input type="radio" name="metode" value="paypal" wire:model="metode"
                                            class="mt-1 h-4 w-4 accent-[var(--c-accent)]">
                                     <span>
@@ -202,7 +202,7 @@
 
                 {{-- Jebakan bot. Tidak terlihat, tidak boleh diisi. --}}
                 <div class="visually-hidden" aria-hidden="true">
-                    <label for="situs">Situs</label>
+                    <label for="situs">Website</label>
                     <input id="situs" type="text" wire:model="situs" tabindex="-1" autocomplete="off">
                 </div>
             </div>
@@ -230,6 +230,15 @@
                         </div>
                     @endif
 
+                    @unless ($danNegeri)
+                        <div class="flex justify-between gap-4">
+                            <span class="text-muted">{{ __('site.cart.shipping') }}</span>
+                            <span class="text-right text-sm font-medium text-warn">
+                                {{ __('site.checkout.shipping_after_quote') }}
+                            </span>
+                        </div>
+                    @endunless
+
                     @if ($ringkasan['pajak'] > 0)
                         <div class="flex justify-between">
                             <span class="text-muted">{{ __('site.cart.tax') }}</span>
@@ -240,9 +249,11 @@
 
                 <div class="measure-line my-4"></div>
 
-                <div class="flex items-baseline justify-between">
-                    <span class="font-semibold">{{ __('site.cart.total') }}</span>
-                    <span class="tech text-2xl font-medium">{{ dolar($ringkasan['total']) }}</span>
+                <div class="flex items-baseline justify-between gap-4">
+                    <span class="font-semibold">
+                        {{ $danNegeri ? __('site.cart.total') : __('site.checkout.total_before_shipping') }}
+                    </span>
+                    <span class="tech text-2xl font-bold text-accent">{{ dolar($ringkasan['total']) }}</span>
                 </div>
 
                 {{-- Perkiraan mata uang asing dihapus bersama pilihan mata
@@ -259,6 +270,24 @@
                         · {{ __('site.checkout.shipping_intl_quote') }}
                     @endunless
                 </p>
+
+                <label class="mt-5 flex min-h-[44px] cursor-pointer items-start gap-3 text-sm leading-relaxed">
+                    <input type="checkbox" wire:model="setujuSyarat" required aria-required="true"
+                           class="mt-1 h-4 w-4 flex-none accent-[var(--c-accent)]">
+                    <span>
+                        {{ __('site.checkout.terms_agree') }}
+                        <a href="{{ route('front.pages.show', 'terms-and-conditions') }}" target="_blank"
+                           class="font-semibold text-accent underline underline-offset-2">
+                            {{ __('site.checkout.terms_link') }}
+                        </a>
+                        {{ __('site.checkout.terms_and') }}
+                        <a href="{{ route('front.pages.show', 'privacy-policy') }}" target="_blank"
+                           class="font-semibold text-accent underline underline-offset-2">
+                            {{ __('site.checkout.privacy_link') }}
+                        </a>.
+                    </span>
+                </label>
+                @error('setuju') <p class="field-error">{{ $message }}</p> @enderror
 
                 <button type="submit" class="btn btn-primary mt-5 w-full" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="buatPesanan">{{ __('site.checkout.place_order') }}</span>

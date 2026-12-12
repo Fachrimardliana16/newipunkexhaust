@@ -165,11 +165,11 @@
                             $tersedia = $varian?->stokTersedia() ?? 0;
                         @endphp
                         <li class="flex items-center gap-3 py-2.5">
-                            <div class="h-10 w-10 flex-none overflow-hidden rounded-[var(--r-kecil)] bg-sunken">
+                            <div class="h-10 w-10 flex-none overflow-hidden rounded-[var(--r-kecil)] bg-slate-50 p-0.5">
                                 @php $media = $item->product?->gambarUtama(); @endphp
                                 @if ($media)
                                     <img src="{{ $media->url('thumb') }}" alt=""
-                                         class="h-full w-full object-cover" loading="lazy" />
+                                         class="h-full w-full object-contain" loading="lazy" />
                                 @else
                                     <span class="flex h-full w-full items-center justify-center text-dim">
                                         <x-ikon name="image" :size="16" />

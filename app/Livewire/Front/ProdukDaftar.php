@@ -7,11 +7,9 @@ use App\Models\Product;
 use App\Models\ProductLike;
 use App\Support\CacheKatalog;
 use App\Support\DataTerstruktur;
-use App\Support\HargaDolar;
-use App\Support\Keamanan;
+use App\Support\PembatasLaju;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -58,34 +56,23 @@ class ProdukDaftar extends Component
         // menghitung semuanya membuat pengguna sungguhan kehabisan jatah
         // hanya karena mengetik dengan tenang.
         if ($properti === 'kata' && mb_strlen(trim($this->kata)) >= 2) {
-            $kunci = 'cari:'.$this->alamatPencari();
             $batas = (array) config('iksan.rate_limits.search', [30, 1]);
+            $maks = (int) ($batas[0] ?? 30);
+            $tunggu = PembatasLaju::terlaluCepat('search_aksi', $maks);
 
-            if (RateLimiter::tooManyAttempts($kunci, (int) ($batas[0] ?? 30))) {
+            if ($tunggu !== null) {
                 $this->kata = '';
 
                 $this->addError(
                     'kata',
-                    'Terlalu banyak pencarian. Tunggu '.ceil(RateLimiter::availableIn($kunci) / 60).' menit lagi.',
+                    __('site.catalog.rate_limited', ['min' => max(1, (int) ceil($tunggu / 60))]),
                 );
 
                 return;
             }
 
-            RateLimiter::hit($kunci, (int) (($batas[1] ?? 1) * 60));
+            PembatasLaju::hit('search_aksi', (int) ($batas[1] ?? 1));
         }
-    }
-
-    /**
-     * Kunci pembatas pencarian.
-     *
-     * Memakai sidik jari alamat, bukan alamat langsung, karena alamat tidak
-     * pernah disimpan dalam bentuk asli di proyek ini. Pembatas tetap bekerja:
-     * alamat yang sama selalu menghasilkan sidik jari yang sama.
-     */
-    private function alamatPencari(): string
-    {
-        return Keamanan::hashIp(request()->ip());
     }
 
     public function bersihkan(): void
@@ -129,14 +116,31 @@ class ProdukDaftar extends Component
                 ->with(['media', 'variants', 'category'])
                 ->when($kategori !== null, fn ($q) => $q->where('category_id', $kategori->id))
                 ->cari($this->kata)
-                // Batas harga dari pembeli dalam DOLAR, sedangkan base_price
-                // tersimpan dalam rupiah. Membandingkannya langsung membuat
-                // filter "min $100" membuang semua produk. Dikonversi balik ke
-                // rupiah lewat kurs yang sama dengan yang dipakai menampilkan.
-                ->when($this->hargaMin !== '' && is_numeric($this->hargaMin), fn ($q) => $q->where('base_price', '>=', (float) $this->hargaMin * HargaDolar::kurs()))
-                ->when($this->hargaMaks !== '' && is_numeric($this->hargaMaks), fn ($q) => $q->where('base_price', '<=', (float) $this->hargaMaks * HargaDolar::kurs()))
-                ->when($this->urut === 'price_asc', fn ($q) => $q->orderBy('base_price'))
-                ->when($this->urut === 'price_desc', fn ($q) => $q->orderByDesc('base_price'))
+                // Saringan dan urutan memakai harga USD yang sudah dikunci
+                // (base_price_usd + penyesuaian varian), bukan rupiah yang
+                // dikonversi dengan kurs hari ini.
+                ->when($this->hargaMin !== '' && is_numeric($this->hargaMin), fn ($q) => $q->whereRaw(
+                    '(select min(products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0))'
+                    .' from product_variants where product_variants.product_id = products.id'
+                    .' and product_variants.is_active = 1) >= ?',
+                    [(float) $this->hargaMin],
+                ))
+                ->when($this->hargaMaks !== '' && is_numeric($this->hargaMaks), fn ($q) => $q->whereRaw(
+                    '(select min(products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0))'
+                    .' from product_variants where product_variants.product_id = products.id'
+                    .' and product_variants.is_active = 1) <= ?',
+                    [(float) $this->hargaMaks],
+                ))
+                ->when($this->urut === 'price_asc', fn ($q) => $q->orderByRaw(
+                    '(select min(products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0))'
+                    .' from product_variants where product_variants.product_id = products.id'
+                    .' and product_variants.is_active = 1) asc',
+                ))
+                ->when($this->urut === 'price_desc', fn ($q) => $q->orderByRaw(
+                    '(select min(products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0))'
+                    .' from product_variants where product_variants.product_id = products.id'
+                    .' and product_variants.is_active = 1) desc',
+                ))
                 ->when($this->urut === 'name', fn ($q) => $q->orderBy('title_id'))
                 ->when($this->urut === 'newest', fn ($q) => $q->orderByDesc('published_at'))
                 ->paginate($this->perHalaman),
@@ -196,7 +200,7 @@ class ProdukDaftar extends Component
                     // dapat menutup tag lebih awal dan merusak seluruh halaman.
                     $json = str_replace(['</', '<!--'], ['<\/', '<\!--'], (string) $json);
 
-                    return '<script type="application/ld+json">'.$json.'</script>';
+                    return '<script type="application/ld+json" nonce="'.csp_nonce().'">'.$json.'</script>';
                 })(),
 
                 'metaOg' => [

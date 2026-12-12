@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductLike;
 use App\Models\ProductMedia;
-use App\Support\HargaDolar;
 use App\Support\Pengaturan;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -63,30 +62,48 @@ class Kategori extends Component
             ->terbit()
             ->where('category_id', $kategori->id)
             ->with(['media', 'variants', 'category'])
-            ->when($this->urut === 'termurah', fn ($q) => $q->orderBy('base_price'))
-            ->when($this->urut === 'termahal', fn ($q) => $q->orderByDesc('base_price'))
+            ->when($this->urut === 'termurah', fn ($q) => $q->orderByRaw(
+                '(select min(products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0))'
+                .' from product_variants where product_variants.product_id = products.id'
+                .' and product_variants.is_active = 1) asc',
+            ))
+            ->when($this->urut === 'termahal', fn ($q) => $q->orderByRaw(
+                '(select min(products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0))'
+                .' from product_variants where product_variants.product_id = products.id'
+                .' and product_variants.is_active = 1) desc',
+            ))
             ->when($this->urut === 'populer', fn ($q) => $q->orderByDesc('sold_count'))
             ->when($this->urut === 'terbaru', fn ($q) => $q->orderByDesc('published_at'))
             ->paginate(12);
 
         $jumlah = $produk->total();
 
+        // Kategori aktif yang tidak punya produk terbit bukan halaman yang
+        // layak diindeks: isinya kosong dan deskripsinya akan menyebut harga
+        // mulai $0.00. Kembalikan 404 sampai produk pertama terbit.
+        abort_if($jumlah === 0, 404);
+
         $namaKategori = $kategori->nama();
+        $namaToko = $toko->teks('site_name', __('site.brand.fallback_name'));
 
         // Deskripsi: memakai deskripsi kategori bila ada. Bila kosong, disusun
-        // dari fakta yang pasti — jumlah produk dan nama toko. Tidak mengarang
-        // keunggulan yang tidak dapat dibuktikan.
+        // dari fakta yang pasti: jumlah produk dan nama toko.
         $deskripsi = trim((string) $kategori->deskripsi());
 
         if ($deskripsi === '') {
             $deskripsi = $jumlah > 0
-                ? "{$jumlah} pilihan {$namaKategori} di {$toko->teks('site_name', 'Bites Exhaust')}, "
-                    .'dirakit di bengkel sendiri dan dikirim ke seluruh Indonesia.'
-                : "{$namaKategori} di {$toko->teks('site_name', 'Bites Exhaust')}.";
+                ? "{$jumlah} {$namaKategori} options at {$namaToko}, built in our own workshop and shipped nationwide."
+                : "{$namaKategori} at {$namaToko}.";
         }
 
-        $ringkasan = "{$namaKategori} dari {$toko->teks('site_name', 'Bites Exhaust')}: "
-            ."{$jumlah} produk tersedia, mulai ".dolar(HargaDolar::dariRupiah($this->hargaTerendah($kategori))).'. '.$deskripsi;
+        $hargaTerendah = $this->hargaTerendah($kategori);
+
+        $ringkasan = "{$namaKategori} from {$namaToko}: "
+            ."{$jumlah} products available"
+            .($hargaTerendah !== null && $hargaTerendah > 0
+                ? ', starting at '.dolar($hargaTerendah)
+                : '')
+            .'. '.$deskripsi;
 
         return view('livewire.front.kategori', [
             'kategori' => $kategori,
@@ -111,8 +128,8 @@ class Kategori extends Component
                 // jalur, dan mesin jawaban memakainya untuk tahu posisi
                 // halaman ini dalam struktur situs.
                 'remah' => [
-                    ['nama' => 'Beranda', 'tautan' => route('front.home')],
-                    ['nama' => 'Produk', 'tautan' => route('front.products.index')],
+                    ['nama' => __('site.nav.home'), 'tautan' => route('front.home')],
+                    ['nama' => __('site.nav.products'), 'tautan' => route('front.products.index')],
                     ['nama' => $namaKategori, 'tautan' => route('front.category', $kategori->slug)],
                 ],
 
@@ -128,11 +145,18 @@ class Kategori extends Component
             ]);
     }
 
-    private function hargaTerendah(Category $kategori): float
+    private function hargaTerendah(Category $kategori): ?float
     {
-        return (float) (Product::query()
+        $nilai = Product::query()
             ->terbit()
             ->where('category_id', $kategori->id)
-            ->min('base_price') ?? 0);
+            ->selectRaw(
+                '(select min(products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0))'
+                .' from product_variants where product_variants.product_id = products.id'
+                .' and product_variants.is_active = 1) as harga_min_usd'
+            )
+            ->value('harga_min_usd');
+
+        return $nilai === null ? null : (float) $nilai;
     }
 }

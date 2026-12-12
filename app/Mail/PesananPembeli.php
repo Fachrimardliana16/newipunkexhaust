@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Enums\MetodePembayaran;
 use App\Models\Order;
+use App\Services\Pembayaran\PembayaranManual;
 use App\Support\Pengaturan;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -14,10 +15,10 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Email ke pembeli untuk setiap tahap pesanan.
  *
- * Satu kelas untuk empat kejadian, bukan empat kelas terpisah: isinya berbeda
+ * Satu kelas untuk semua tahap pesanan, bukan kelas terpisah: isinya berbeda
  * hanya pada judul, kalimat pembuka, dan satu-dua baris tambahan. Memisahkannya
- * menjadi empat kelas berarti empat berkas yang 90% isinya sama, dan setiap
- * perubahan tata letak harus disalin keempat-empatnya.
+ * menjadi banyak kelas berarti banyak berkas yang 90% isinya sama, dan setiap
+ * perubahan tata letak harus disalin ke semuanya.
  *
  * Yang tetap SAMA di semua kejadian: rincian pesanan, alamat pengiriman, dan
  * nomor pesanan. Itulah yang dicari pembeli ketika membuka email seperti ini —
@@ -35,20 +36,33 @@ class PesananPembeli extends Mailable
 
     public const SELESAI = 'selesai';
 
+    /** Pesanan dibatalkan, baik oleh admin maupun otomatis. */
+    public const DIBATALKAN = 'dibatalkan';
+
+    /** Ongkir internasional sudah ditetapkan dan total diperbarui. */
+    public const ONGKIR = 'ongkir';
+
+    /** Bukti transfer ditolak; pembeli perlu mengunggah ulang. */
+    public const BUKTI_DITOLAK = 'bukti_ditolak';
+
     public function __construct(
         public readonly Order $pesanan,
         public readonly string $kejadian,
+        public readonly ?string $catatan = null,
     ) {}
 
     public function envelope(): Envelope
     {
         $toko = Pengaturan::instance();
-        $nama = (string) $toko->teks('site_name', 'Bites Exhaust');
+        $nama = (string) $toko->teks('site_name', 'Ipunk Exhaust');
 
         $judul = match ($this->kejadian) {
             self::DIBAYAR => 'Payment received',
             self::DIKIRIM => 'Order shipped',
             self::SELESAI => 'Order completed',
+            self::DIBATALKAN => 'Order cancelled',
+            self::ONGKIR => 'Shipping quote ready',
+            self::BUKTI_DITOLAK => 'Payment proof needs attention',
             default => 'Order received',
         };
 
@@ -67,9 +81,10 @@ class PesananPembeli extends Mailable
             with: [
                 'kejadian' => $this->kejadian,
                 'pesanan' => $this->pesanan,
+                'catatan' => $this->catatan,
                 'nama' => (string) ($snapshot['recipient_name'] ?? 'Customer'),
                 'toko' => $toko,
-                'urlLacak' => route('front.order.track', ['kode' => $this->pesanan->order_number]),
+                'urlLacak' => route('front.track', ['kode' => $this->pesanan->order_number]),
                 'urlPesanan' => route('front.order.success', $this->pesanan),
                 'rekening' => $this->rekening(),
                 'alamat' => $this->alamat($snapshot),
@@ -80,9 +95,9 @@ class PesananPembeli extends Mailable
     /**
      * Rekening tujuan, hanya untuk pesanan manual yang belum dibayar.
      *
-     * Email pesanan baru untuk pembayaran manual memang harus memuat ini:
-     * tanpa nomor rekening, pembeli tidak punya cara membayar selain membuka
-     * kembali situs.
+     * Sumbernya `PembayaranManual`, bukan kolom `bank_*` lama. Kolom lama
+     * tidak pernah dibaca halaman pembayaran, sehingga email bisa menyebut
+     * rekening yang berbeda dari yang dilihat pembeli di situs.
      */
     private function rekening(): ?array
     {
@@ -94,17 +109,18 @@ class PesananPembeli extends Mailable
             return null;
         }
 
-        $toko = Pengaturan::instance();
-        $nomor = (string) $toko->teks('bank_account_number', '');
+        $manual = app(PembayaranManual::class);
 
-        if ($nomor === '') {
+        if (! $manual->rekeningLengkap()) {
             return null;
         }
 
+        $rekening = $manual->rekeningTujuan();
+
         return [
-            'bank' => (string) $toko->teks('bank_name', ''),
-            'nomor' => $nomor,
-            'atas_nama' => (string) $toko->teks('bank_account_name', ''),
+            'bank' => $rekening['bank'],
+            'nomor' => $rekening['nomor'],
+            'atas_nama' => $rekening['atas_nama'],
         ];
     }
 

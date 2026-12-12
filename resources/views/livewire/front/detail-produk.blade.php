@@ -1,11 +1,11 @@
 <div>
     <div class="container-page py-8 lg:py-12">
 
-        <nav class="part-no mb-6" aria-label="Breadcrumb">
-            <a href="{{ route('front.home') }}" class="hover:text-accent">{{ __('site.nav.home') }}</a>
-            <span class="mx-2">/</span>
-            <a href="{{ route('front.products.index') }}" class="hover:text-accent">{{ __('site.nav.products') }}</a>
-            <span class="mx-2">/</span>
+        <nav class="part-no mb-5 flex flex-wrap items-center gap-x-2" aria-label="Breadcrumb">
+            <a href="{{ route('front.home') }}" class="inline-flex min-h-[44px] items-center hover:text-accent-hover">{{ __('site.nav.home') }}</a>
+            <span aria-hidden="true">/</span>
+            <a href="{{ route('front.products.index') }}" class="inline-flex min-h-[44px] items-center hover:text-accent-hover">{{ __('site.nav.products') }}</a>
+            <span aria-hidden="true">/</span>
             <span>{{ $product->category?->nama() }}</span>
         </nav>
 
@@ -23,6 +23,36 @@
                  menggulir ke gambar yang sama. --}}
             <div x-data="{
                     aktif: 0,
+                    zoom: false,
+                    zoomUrl: '',
+                    zoomAlt: '',
+                    ketukX: 0,
+                    ketukY: 0,
+                    bukaZoom(url, alt) {
+                        this.zoomUrl = url;
+                        this.zoomAlt = alt;
+                        this.zoom = true;
+                        document.body.style.overflow = 'hidden';
+                        this.$nextTick(() => this.$refs.tutupZoom?.focus());
+                    },
+                    tutupZoom() {
+                        this.zoom = false;
+                        this.zoomUrl = '';
+                        this.zoomAlt = '';
+                        document.body.style.overflow = '';
+                    },
+                    mulaiKetuk(event) {
+                        this.ketukX = event.clientX;
+                        this.ketukY = event.clientY;
+                    },
+                    selesaiKetuk(event, url, alt) {
+                        // Geser carousel juga menghasilkan pointerup. Hanya
+                        // ketukan yang hampir tidak bergerak yang membuka zoom.
+                        if (Math.abs(event.clientX - this.ketukX) <= 8
+                            && Math.abs(event.clientY - this.ketukY) <= 8) {
+                            this.bukaZoom(url, alt);
+                        }
+                    },
                     geserKe(i) {
                         this.aktif = i;
                         const trek = this.$refs.trek;
@@ -34,11 +64,12 @@
                         if (!trek || trek.clientWidth === 0) return;
                         this.aktif = Math.round(trek.scrollLeft / trek.clientWidth);
                     }
-                 }">
+                 }"
+                 x-on:livewire:navigating.window="tutupZoom()">
                 @php $daftarMedia = $product->media; @endphp
 
                 @if ($daftarMedia->isEmpty())
-                    <div class="plate flex aspect-[4/3] items-center justify-center text-dim">
+                    <div class="plate flex aspect-square items-center justify-center text-dim">
                         <x-ikon name="image" :size="40" />
                     </div>
                 @else
@@ -52,14 +83,22 @@
                             @foreach ($daftarMedia as $i => $m)
                                 <div class="w-full flex-none snap-center"
                                      wire:key="media-{{ $m->id ?? $i }}">
-                                    <div class="plate aspect-[4/3] overflow-hidden">
+                                    <div class="plate relative aspect-square cursor-zoom-in overflow-hidden p-3 sm:p-5"
+                                         role="button" tabindex="0"
+                                         aria-label="{{ __('site.product.zoom_image') }}"
+                                         @pointerdown="mulaiKetuk($event)"
+                                         @pointerup="selesaiKetuk($event, @js($m->url('full')), @js($m->alt()))"
+                                         @keydown.enter="bukaZoom(@js($m->url('full')), @js($m->alt()))"
+                                         @keydown.space.prevent="bukaZoom(@js($m->url('full')), @js($m->alt()))">
                                         <img src="{{ $m->url('full') }}"
+                                             srcset="{{ $m->url('thumb') }} 320w, {{ $m->url('card') }} 640w, {{ $m->url('full') }} 1600w"
+                                             sizes="(min-width: 1024px) 55vw, 100vw"
                                              width="{{ $m->width ?: 1600 }}" height="{{ $m->height ?: 1200 }}"
                                              alt="{{ $m->alt() }}"
                                              @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif
                                              decoding="async"
                                              draggable="false"
-                                             class="pointer-events-none h-full w-full select-none object-cover">
+                                             class="pointer-events-none h-full w-full select-none object-contain">
                                     </div>
                                 </div>
                             @endforeach
@@ -84,16 +123,44 @@
                                         @click="geserKe({{ $i }})"
                                         :aria-current="aktif === {{ $i }} ? 'true' : 'false'"
                                         aria-label="{{ __('site.product.image_of', ['n' => $i + 1, 'total' => $daftarMedia->count()]) }}"
-                                        class="aspect-[4/3] overflow-hidden border transition-colors"
+                                        class="aspect-square overflow-hidden border bg-slate-50 p-1 transition-colors"
                                         :class="aktif === {{ $i }} ? 'border-accent' : 'border-line-soft'">
-                                    <img src="{{ $m->url('thumb') }}" width="320" height="240"
+                                    <img src="{{ $m->url('thumb') }}"
+                                         width="{{ $m->width ?: 320 }}" height="{{ $m->height ?: 240 }}"
                                          alt="{{ $m->alt() }}" loading="lazy" decoding="async"
-                                         class="h-full w-full object-cover">
+                                         class="h-full w-full object-contain">
                                 </button>
                             @endforeach
                         </div>
                     @endif
                 @endif
+
+                {{-- Pratinjau besar. Klik gambar membuka versi penuh; tombol
+                     tutup, klik latar, dan Escape menutupnya. --}}
+                <div x-show="zoom" x-cloak
+                     x-transition.opacity
+                     @click.self="tutupZoom()"
+                     @keydown.escape.window="zoom && tutupZoom()"
+                     @keydown.tab="jebakFokus($event, $refs.panelZoom)"
+                     class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-4 sm:p-8"
+                     role="dialog" aria-modal="true" aria-label="{{ __('site.product.zoom_image') }}">
+                    <div x-ref="panelZoom" class="relative flex max-h-full max-w-full items-center justify-center">
+                        <img :src="zoomUrl" :alt="zoomAlt"
+                             class="max-h-[88vh] max-w-[92vw] select-none object-contain"
+                             draggable="false" decoding="async">
+
+                        <button type="button" x-ref="tutupZoom" @click="tutupZoom()"
+                                class="absolute -right-2 -top-2 flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:-right-4 sm:-top-4"
+                                style="color: #0f172a; background-color: #ffffff"
+                                aria-label="{{ __('site.product.zoom_close') }}">
+                            <x-ikon name="close" :size="20" />
+                        </button>
+                    </div>
+
+                    <p class="pointer-events-none absolute inset-x-0 bottom-5 text-center text-xs text-white/70">
+                        {{ __('site.product.zoom_hint') }}
+                    </p>
+                </div>
             </div>
 
             {{-- Informasi dan pembelian --}}
@@ -104,7 +171,7 @@
                      Pada 390px judul dua baris setinggi 72px mendorong harga
                      keluar layar pertama; harga adalah hal pertama yang dicari
                      pembeli, bukan nama produk. --}}
-                <h1 class="mt-2 text-2xl font-semibold leading-tight sm:text-3xl">{{ $product->judul() }}</h1>
+                <h1 class="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">{{ $product->judul() }}</h1>
 
                 {{-- Harga: elemen paling penting di halaman ini.
                      Diberi jarak atas lebih besar (mt-6) dan ukuran lebih
@@ -115,7 +182,7 @@
                      bawahnya sudah dilepas: ia menampilkan "≈ $..." dari
                      rupiah, dan sekarang angka besarnya SUDAH dolar — dua
                      baris akan menyebut mata uang yang sama dua kali. --}}
-                <p class="tech mt-6 text-3xl font-semibold tabular-nums sm:text-4xl">{{ dolar($harga) }}</p>
+                <p class="tech mt-6 text-3xl font-bold tabular-nums text-accent sm:text-4xl">{{ dolar($harga) }}</p>
 
                 {{-- Stok dan SKU digabung satu baris tenang: keduanya
                      informasi sekunder, dan sebelumnya memakan dua baris
@@ -137,15 +204,39 @@
                     <p class="label mt-6">{{ __('site.product.variant') }}</p>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($product->variants->where('is_active', true)->sortBy('display_order') as $v)
+                            @php
+                                // Selisih harga ditampilkan dalam dolar, sama dengan
+                                // harga utama. Nilai rupiah lama tidak boleh bocor
+                                // ke halaman berbahasa Inggris ini.
+
+                                // DariRupiah menganggap angka <= 0 sebagai "tanpa
+                                // harga", jadi selisih negatif dihitung dari
+                                // magnitudonya lalu tandanya dikembalikan.
+                                $adjRupiah = (float) $v->price_adjustment;
+                                $adjUsdKolom = $v->price_adjustment_usd !== null
+                                    ? (float) $v->price_adjustment_usd
+                                    : null;
+                                $adjNegatif = $adjRupiah < 0 || ($adjUsdKolom !== null && $adjUsdKolom < 0);
+                                $selisihUsd = \App\Support\HargaDolar::dariRupiah(
+                                    abs($adjRupiah),
+                                    $adjUsdKolom !== null ? abs($adjUsdKolom) : null,
+                                ) ?? 0.0;
+
+                                if ($adjNegatif) {
+                                    $selisihUsd = -$selisihUsd;
+                                }
+                            @endphp
+
                             <button type="button" wire:click="pilihVarian({{ $v->id }})"
+                                    aria-pressed="{{ $variantId === $v->id ? 'true' : 'false' }}"
                                     @disabled($v->habis())
-                                    class="btn min-h-[40px] px-3 text-sm
+                                    class="btn min-h-[44px] px-3 text-sm
                                         {{ $variantId === $v->id ? 'btn-primary' : 'btn-outline' }}
                                         {{ $v->habis() ? '!opacity-40' : '' }}">
                                 {{ $v->nama() }}
-                                @if ($v->price_adjustment != 0)
+                                @if ($selisihUsd != 0.0)
                                     <span class="tech text-xs">
-                                        {{ $v->price_adjustment > 0 ? '+' : '' }}{{ number_format((float) $v->price_adjustment, 0, ',', '.') }}
+                                        {{ $selisihUsd > 0 ? '+' : '−' }}{{ dolar(abs($selisihUsd)) }}
                                     </span>
                                 @endif
                             </button>
@@ -156,10 +247,10 @@
                 <div class="mt-7 flex items-end gap-3">
                     <div>
                         <label class="label" for="jumlah">{{ __('site.product.quantity') }}</label>
-                        <div class="flex items-center">
+                        <div class="flex items-center gap-2">
                             {{-- aria-label wajib: isinya hanya gambar, sehingga tanpa ini
                                  pembaca layar hanya membacakan "tombol". --}}
-                            <button type="button" class="btn-icon !border !border-line"
+                            <button type="button" class="btn-icon !h-11 !w-11 !border !border-line"
                                     aria-label="{{ __('site.product.decrease_qty') }}"
                                     wire:click="turunkanJumlah">
                                 <x-ikon name="minus" :size="16" />
@@ -167,7 +258,7 @@
                             <input id="jumlah" type="number" min="1" max="{{ max(1, $tersedia) }}"
                                    class="field !w-20 !min-h-[44px] text-center"
                                    wire:model.live="jumlah">
-                            <button type="button" class="btn-icon !border !border-line"
+                            <button type="button" class="btn-icon !h-11 !w-11 !border !border-line"
                                     aria-label="{{ __('site.product.increase_qty') }}"
                                     wire:click="naikkanJumlah">
                                 <x-ikon name="plus" :size="16" />
@@ -238,7 +329,7 @@
                             @click="buka = !buka"
                             :aria-expanded="buka ? 'true' : 'false'"
                             aria-controls="deskripsi-produk"
-                            class="flex w-full items-center justify-between gap-3 py-1 text-left">
+                            class="flex min-h-[44px] w-full items-center justify-between gap-3 text-left">
                         <span class="label !mb-0">{{ __('site.product.description') }}</span>
                         <x-ikon name="chevron-down" :size="18"
                                 class="flex-none text-muted transition-transform duration-300"
@@ -270,7 +361,7 @@
                                 @click="buka = !buka"
                                 :aria-expanded="buka ? 'true' : 'false'"
                                 aria-controls="spesifikasi-produk"
-                                class="flex w-full items-center justify-between gap-3 py-1 text-left">
+                                class="flex min-h-[44px] w-full items-center justify-between gap-3 text-left">
                             <span class="label !mb-0">{{ __('site.product.specification') }}</span>
                             <x-ikon name="chevron-down" :size="18"
                                     class="flex-none text-muted transition-transform duration-300"
@@ -304,7 +395,7 @@
                             @click="buka = !buka"
                             :aria-expanded="buka ? 'true' : 'false'"
                             aria-controls="info-produk"
-                            class="flex w-full items-center justify-between gap-3 py-1 text-left">
+                            class="flex min-h-[44px] w-full items-center justify-between gap-3 text-left">
                         <span class="label !mb-0">{{ __('site.product.product_info') }}</span>
                         <x-ikon name="chevron-down" :size="18"
                                 class="flex-none text-muted transition-transform duration-300"
@@ -362,7 +453,7 @@
              terbaca dari DOM, dan utilitas `hidden` Tailwind tidak bisa
              dibedakan dari `hidden` layar lebar. `inert` menahan fokus
              keyboard selama bar belum tampil. --}}
-        <div class="bottom-bar-cart fixed inset-x-0 z-30 border-t border-line-soft bg-surface p-3 lg:hidden translate-y-[150%] opacity-0 pointer-events-none transition-all duration-300"
+        <div class="bottom-bar-cart fixed inset-x-0 z-30 border-t border-slate-200 bg-white p-3 lg:hidden translate-y-[150%] opacity-0 pointer-events-none transition-all duration-300"
              data-tersembunyi inert
              {{-- Jarak ke bar navigasi bawah.
 
@@ -389,13 +480,13 @@
                     </p>
                 </div>
 
-                <div class="flex flex-none items-center">
-                    <button type="button" class="btn-icon !h-10 !w-10 !border !border-line"
+                <div class="flex flex-none items-center gap-1.5">
+                    <button type="button" class="btn-icon !h-11 !w-11 !border !border-line"
                             aria-label="{{ __('site.product.decrease_qty') }}" wire:click="turunkanJumlah">
                         <x-ikon name="minus" :size="14" />
                     </button>
                     <span class="tech w-9 text-center text-sm" aria-live="polite">{{ $jumlah }}</span>
-                    <button type="button" class="btn-icon !h-10 !w-10 !border !border-line"
+                    <button type="button" class="btn-icon !h-11 !w-11 !border !border-line"
                             aria-label="{{ __('site.product.increase_qty') }}" wire:click="naikkanJumlah">
                         <x-ikon name="plus" :size="14" />
                     </button>
@@ -410,11 +501,11 @@
         </div>
 
         @if ($terkait->isNotEmpty())
-            <section class="mt-24 pb-24 lg:pb-0">
+            <section class="mt-14 pb-24 lg:mt-24 lg:pb-0">
                 <span class="part-no">02 / {{ __('site.product.related') }}</span>
                 <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
                     @foreach ($terkait as $p)
-                        <x-kartu-produk :produk="$p" />
+                        <x-kartu-produk :produk="$p" :suka="$suka" />
                     @endforeach
                 </div>
             </section>

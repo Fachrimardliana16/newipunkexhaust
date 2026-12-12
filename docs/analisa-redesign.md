@@ -19,7 +19,7 @@ dan bukan brand internasional) sehingga harus diterjemahkan, bukan ditiru.
 | Produk | `products`: kategori, SKU, judul/deskripsi dua bahasa, harga dasar, berat, unggulan, publikasi, view/sold count. **Tidak ada** kolom kendaraan, rating, atau jumlah ulasan. |
 | Varian | `product_variants`: nama dua bahasa, penyesuaian harga, stok, stok terpesan, berat, urutan. |
 | Media | `product_media` + migrasi `tambah_media_3d_audio` (kolom `path_media`, `durasi_detik`) → **sudah ada tempat untuk media video/3D**, belum dipakai untuk 360°. |
-| Halaman front | `/`, `/produk`, `/produk/{slug}`, `/kategori/{slug}`, `/keranjang`, `/checkout`, `/lacak`, `/tentang`, `/kontak`, `/halaman/{slug}` |
+| Halaman front | `/`, `/products`, `/products/{slug}`, `/categories/{slug}`, `/cart`, `/checkout`, `/track`, `/about`, `/contact`, `/pages/{slug}` |
 | Keranjang | `App\Services\Keranjang` + komponen `jumlah-keranjang`, `tambah-keranjang-cepat` |
 | Wishlist | **Tidak ada.** Yang ada `ProductLike` (suka produk per sesi/pengguna) — fondasinya sudah tepat untuk wishlist. |
 | Mata uang | `App\Support\Kurs` (kurs USD→IDR, cadangan 16.000) + `components/harga-asing` → **baru perkiraan USD, belum multi-currency**. |
@@ -128,7 +128,7 @@ menggantung pada fitur yang belum disetujui.
 
 **Tahap 2 — Motor Saya (fitur baru, tabel baru)**
 5. Tabel `vehicles` (merek, model, tahun) + tabel pivot `product_vehicle`.
-6. Selector di area top-bar; memilih motor menyaring `/produk`.
+6. Selector di area top-bar; memilih motor menyaring `/products`.
 7. Badge "Pas untuk motor Anda" di halaman detail (dari hasil pivot).
 
 **Tahap 3 — Ulasan pelanggan (tabel baru)**

@@ -83,7 +83,7 @@ class PaypalGateway
                 'description' => mb_substr('Pesanan '.$pesanan->order_number, 0, 127),
             ]],
             'application_context' => [
-                'brand_name' => mb_substr((string) Pengaturan::instance()->teks('site_name', 'Bites Exhaust'), 0, 127),
+                'brand_name' => mb_substr((string) Pengaturan::instance()->teks('site_name', 'Ipunk Exhaust'), 0, 127),
                 'user_action' => 'PAY_NOW',
                 'shipping_preference' => 'NO_SHIPPING',
                 // Alamat kembali WAJIB untuk alur redirect (bukan JS SDK).
@@ -91,8 +91,8 @@ class PaypalGateway
                 // menyetujui pembayaran: halaman PayPal berputar tanpa
                 // mengembalikan pembeli, dan penangkapan dana di
                 // PaypalKembali tidak pernah dijalankan.
-                'return_url' => route('front.paypal.kembali', ['ulid' => $pesanan->ulid]),
-                'cancel_url' => route('front.paypal.kembali', ['ulid' => $pesanan->ulid, 'gagal' => 1]),
+                'return_url' => route('front.paypal.return', ['ulid' => $pesanan->ulid]),
+                'cancel_url' => route('front.paypal.return', ['ulid' => $pesanan->ulid, 'gagal' => 1]),
             ],
         ];
 
@@ -532,6 +532,35 @@ class PaypalGateway
                     ? StatusPembayaran::Failed
                     : StatusPembayaran::Refunded,
             ])->save();
+
+            // Refund/denied sebelum barang dikirim harus melepas tahanan stok.
+            // Tanpa ini, pesanan yang uangnya sudah dikembalikan tetap
+            // mengikat stok sampai admin membatalkannya manual.
+            //
+            // Shipped/Completed sengaja tidak dibatalkan otomatis: refund
+            // setelah barang keluar belum tentu berarti barangnya kembali, dan
+            // pengurangan stok otomatis akan membuat gudang tampak lebih
+            // sedikit daripada kenyataan. Admin yang memutuskan.
+            if (in_array($pesanan->status, [
+                StatusPesanan::Pending,
+                StatusPesanan::Paid,
+                StatusPesanan::Processing,
+            ], true)) {
+                try {
+                    app(StatusPesananService::class)->pindah(
+                        $pesanan->fresh(),
+                        StatusPesanan::Cancelled,
+                        null,
+                        'Cancelled automatically because PayPal '.$statusBaru.' the payment.',
+                        'PayPal '.$statusBaru.' the payment, so the order was cancelled and the reserved stock released.',
+                    );
+                } catch (Throwable $e) {
+                    Log::error('PayPal: gagal membatalkan pesanan setelah refund', [
+                        'order_number' => $pesanan->order_number,
+                        'sebab' => $e->getMessage(),
+                    ]);
+                }
+            }
 
             CatatanAktivitas::catat('paypal.pembayaran-dibatalkan', [
                 'jenis' => $jenis,

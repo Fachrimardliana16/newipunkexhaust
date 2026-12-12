@@ -164,9 +164,17 @@
 
                             <x-file-upload model="berkas.{{ $b['kunci'] }}"
                                            accept="image/jpeg,image/png,image/webp,image/avif"
+                                           :compress="$b['kunci'] === 'site_favicon' ? 'favicon' : 'logo'"
                                            :id="'f-'.$b['kunci']"
                                            title="Choose a new image or drop it here"
                                            hint="JPG, PNG, WebP, or AVIF · up to 5 MB" />
+
+                            @if (in_array($b['kunci'], ['site_logo_light', 'site_logo_dark'], true))
+                                <p class="text-xs leading-relaxed text-muted">
+                                    Use a wide image with a transparent background. The logo keeps its
+                                    original ratio and is never cropped.
+                                </p>
+                            @endif
                         </div>
 
                         @if ($berkas[$b['kunci']] ?? null)

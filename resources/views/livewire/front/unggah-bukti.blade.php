@@ -10,7 +10,7 @@
 
         <div>
             <p class="part-no">{{ __('site.proof.eyebrow') }}</p>
-            <h1 class="mt-1 font-display text-2xl font-semibold">
+            <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
                 {{ __('site.proof.title') }}
             </h1>
             <p class="mt-1 text-sm text-muted">
@@ -27,6 +27,21 @@
             <div class="plate border-l-2 border-danger p-3 text-sm" role="alert">{{ $galat }}</div>
         @endif
 
+        @if ($menungguOngkir)
+            <div class="plate border-l-2 border-warn p-5 text-sm" role="status">
+                <p class="font-semibold">{{ __('site.order.shipping_quote_pending_title') }}</p>
+                <p class="mt-1 text-muted">{{ __('site.order.shipping_quote_pending_body') }}</p>
+            </div>
+        @elseif (! $metodeManual)
+            <div class="plate border-l-2 border-warn p-5 text-sm" role="status">
+                <p class="font-semibold">PayPal</p>
+                <p class="mt-1 text-muted">{{ __('site.order.paypal_unpaid_body') }}</p>
+                <a href="{{ route('front.order.success', $pesanan) }}" class="btn btn-outline mt-4">
+                    {{ __('site.order.success_title') }}
+                </a>
+            </div>
+        @endif
+
         {{-- State: already paid --}}
         @if ($sudahLunas)
             <div class="plate p-5 text-center">
@@ -35,7 +50,7 @@
                 <p class="mt-1 text-sm text-muted">
                     {{ __('site.proof.paid_body') }}
                 </p>
-                <a href="{{ route('front.order.track', ['kode' => $pesanan->order_number]) }}"
+                <a href="{{ route('front.track', ['kode' => $pesanan->order_number]) }}"
                    class="btn btn-primary mt-4">{{ __('site.proof.track') }}</a>
             </div>
 
@@ -73,7 +88,7 @@
         @endif
 
         {{-- State: unpaid --}}
-        @unless ($sudahLunas)
+        @if (! $sudahLunas && ! $menungguOngkir && $metodeManual)
             <div class="plate p-5">
                 <p class="part-no">{{ __('site.proof.transfer_to') }}</p>
 
@@ -103,7 +118,7 @@
                         <p class="mt-1 text-muted">
                             {{ __('site.proof.no_account_body') }}
                         </p>
-                        <a href="{{ route('front.contact') }}" class="btn btn-outline btn-sm mt-3">{{ __('site.proof.contact') }}</a>
+                        <a href="{{ route('front.contact') }}" class="btn btn-outline mt-3">{{ __('site.proof.contact') }}</a>
                     </div>
                 @endif
             </div>
@@ -117,7 +132,7 @@
                 <div class="mt-4 space-y-3">
                     <div>
                         <label for="bukti" class="part-no">{{ __('site.proof.file_label') }} <span class="text-danger">*</span></label>
-                        <x-file-upload model="bukti" id="bukti"
+                        <x-file-upload model="bukti" id="bukti" :required="true" compress="proof"
                                        accept="image/jpeg,image/png,image/webp,application/pdf"
                                        title="{{ __('site.proof.pick_file') }}"
                                        hint="{{ __('site.proof.file_hint') }}"
@@ -143,13 +158,12 @@
                 </button>
             </form>
 
-            <p class="text-center text-xs text-dim">
-                {{ __('site.proof.help') }}
-                <a href="{{ route('front.contact') }}" class="text-accent hover:underline">{{ __('site.proof.contact') }}</a>
-                ·
-                <a href="{{ route('front.order.track', ['kode' => $pesanan->order_number]) }}"
-                   class="text-accent hover:underline">{{ __('site.proof.help_track') }}</a>
-            </p>
+            <div class="flex flex-wrap items-center justify-center gap-x-4 text-center text-xs text-dim">
+                <span>{{ __('site.proof.help') }}</span>
+                <a href="{{ route('front.contact') }}" class="inline-flex min-h-[44px] items-center text-accent hover:underline">{{ __('site.proof.contact') }}</a>
+                <a href="{{ route('front.track', ['kode' => $pesanan->order_number]) }}"
+                   class="inline-flex min-h-[44px] items-center text-accent hover:underline">{{ __('site.proof.help_track') }}</a>
+            </div>
         @endunless
     </div>
 </div>

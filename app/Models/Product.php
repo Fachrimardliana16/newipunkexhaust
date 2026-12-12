@@ -102,14 +102,59 @@ class Product extends Model
             return $query;
         }
 
-        // Judul dan deskripsi tidak terenkripsi, jadi LIKE aman di sini.
-        $pola = '%'.str_replace(['%', '_'], ['\%', '\_'], $kata).'%';
+        $kata = trim((string) $kata);
 
-        return $query->where(function (Builder $q) use ($pola): void {
-            $q->where('title_id', 'like', $pola)
-                ->orWhere('title_en', 'like', $pola)
-                ->orWhere('sku', 'like', $pola)
-                ->orWhere('excerpt_id', 'like', $pola);
+        // Pembeli berbahasa Inggris mencari "exhaust"; katalog lama memakai
+        // judul "Knalpot". Tanpa padanan ini, kata paling penting di toko ini
+        // menghasilkan nol hasil. Padanan berlaku dua arah.
+        //
+        // Bukan str_ireplace berpasangan: fungsi itu mengganti berurutan,
+        // sehingga "exhaust" -> "knalpot" lalu "knalpot" -> "exhaust" lagi,
+        // dan hasil akhirnya sama dengan kata asli. Callback memilih arah
+        // sekali untuk setiap kata.
+        $sinonim = preg_replace_callback(
+            '/\b(exhaust|knalpot)\b/i',
+            fn (array $cocok): string => mb_strtolower($cocok[0]) === 'exhaust' ? 'knalpot' : 'exhaust',
+            $kata,
+        ) ?? $kata;
+
+        $istilah = collect([$kata, $sinonim])
+            ->flatMap(fn (string $t): array => array_merge(
+                [$t],
+                preg_split('/\s+/', $t) ?: [],
+            ))
+            ->map(fn (string $t): string => trim($t))
+            ->filter(fn (string $t): bool => mb_strlen($t) >= 2)
+            ->unique()
+            ->take(6)
+            ->values();
+
+        return $query->where(function (Builder $q) use ($istilah): void {
+            foreach ($istilah as $satu) {
+                // Judul, SKU, dan ringkasan tidak terenkripsi, jadi LIKE aman.
+                // excerpt_en ikut dicari: kolom itulah yang dibaca pembeli
+                // berbahasa Inggris, dan sebelumnya terlewat.
+                //
+                // Karakter wildcard dibuang dari istilah, bukan di-escape
+                // dengan backslash: SQLite tidak menganggap backslash sebagai
+                // escape tanpa klausa ESCAPE, sehingga "%" yang diketik
+                // pembeli berubah menjadi pencarian seluruh katalog.
+                $bersih = trim(preg_replace('/[%_\\\\]+/', ' ', $satu) ?? '');
+
+                if ($bersih === '') {
+                    continue;
+                }
+
+                $pola = '%'.$bersih.'%';
+
+                $q->orWhere(function (Builder $sub) use ($pola): void {
+                    $sub->where('title_id', 'like', $pola)
+                        ->orWhere('title_en', 'like', $pola)
+                        ->orWhere('sku', 'like', $pola)
+                        ->orWhere('excerpt_id', 'like', $pola)
+                        ->orWhere('excerpt_en', 'like', $pola);
+                });
+            }
         });
     }
 

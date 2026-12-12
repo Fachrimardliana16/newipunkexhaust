@@ -60,6 +60,13 @@
         Header set Cache-Control "no-store, must-revalidate"
     </FilesMatch>
 
+    # Service worker adalah pintu masuk seluruh strategi cache. Jangan pernah
+    # memberinya max-age panjang, meskipun ekstensi .js ikut aturan aset.
+    <Files "sw.js">
+        Header set Cache-Control "no-cache, must-revalidate"
+        Header set Service-Worker-Allowed "/"
+    </Files>
+
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
 

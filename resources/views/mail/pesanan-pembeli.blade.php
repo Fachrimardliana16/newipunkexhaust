@@ -11,7 +11,7 @@
     order, not to admire the brand.
 --}}
 @component('mail::message')
-# {{ $toko->teks('site_name', 'Bites Exhaust') }}
+# {{ $toko->teks('site_name', 'Ipunk Exhaust') }}
 
 Hello **{{ $nama }}**,
 
@@ -21,8 +21,20 @@ We have received payment for order **{{ $pesanan->order_number }}**. We will pre
 Order **{{ $pesanan->order_number }}** has been shipped.
 @elseif ($kejadian === 'selesai')
 Order **{{ $pesanan->order_number }}** is complete. Thank you for shopping with us.
+@elseif ($kejadian === 'dibatalkan')
+Order **{{ $pesanan->order_number }}** has been cancelled.
+@elseif ($kejadian === 'ongkir')
+The international shipping cost for order **{{ $pesanan->order_number }}** has been set. The total is now **{{ dolar($pesanan->grand_total) }}**, and you can continue payment from your order page.
+@elseif ($kejadian === 'bukti_ditolak')
+We could not verify the payment proof for order **{{ $pesanan->order_number }}**. Please upload a clearer copy from your order page.
 @else
 We have received order **{{ $pesanan->order_number }}** and are reviewing it.
+@endif
+
+@if (filled($catatan))
+@component('mail::panel')
+{{ $catatan }}
+@endcomponent
 @endif
 
 @component('mail::table')
@@ -61,5 +73,5 @@ View order
 Need help? Contact us at {{ $toko->teks('phone_number', '-') }}.
 
 Regards,
-{{ $toko->teks('site_name', 'Bites Exhaust') }}
+{{ $toko->teks('site_name', 'Ipunk Exhaust') }}
 @endcomponent

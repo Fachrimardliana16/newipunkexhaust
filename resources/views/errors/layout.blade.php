@@ -12,17 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $kode }} · {{ $toko->teks('site_name', __('site.brand.fallback_name')) }}</title>
-    <script nonce="{{ csp_nonce() }}">
-        (function () {
-            try {
-                var t = localStorage.getItem('iksan.theme');
-                if (t !== 'light' && t !== 'dark') {
-                    t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                }
-                document.documentElement.setAttribute('data-theme', t);
-            } catch (e) {}
-        })();
-    </script>
+    <x-favicon />
     {{-- Halaman galat harus tetap tampil walau aset belum dibangun. Tanpa
          penjagaan ini, @vite melempar "Vite manifest not found" dan menutupi
          galat asli yang hendak ditampilkan. --}}
@@ -34,11 +24,11 @@
 
     <div class="w-full max-w-lg">
         <div class="flex items-center gap-3">
-            <span class="torque-stripe" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="merek-pita" aria-hidden="true"></span>
             <span class="part-no">{{ str_pad((string) $kode, 3, '0', STR_PAD_LEFT) }}</span>
         </div>
 
-        <h1 class="mt-4 font-display text-4xl font-semibold sm:text-5xl">{{ $headline }}</h1>
+        <h1 class="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl">{{ $headline }}</h1>
 
         @if (filled($pesan))
             <p class="mt-3 text-muted">{{ $pesan }}</p>

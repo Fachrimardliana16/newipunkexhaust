@@ -65,13 +65,21 @@ return [
 
     'temporary_file_upload' => [
         'disk' => null,        // Example: 'local', 's3'              | Default: 'default'
-        'rules' => null,       // Example: ['file', 'mimes:png,jpg']  | Default: ['required', 'file', 'max:12288'] (12MB)
+        // Batas ini berlaku SEBELUM komponen memeriksa berkas. Tanpa batas
+        // yang ketat, endpoint upload dapat dipakai memenuhi disk dengan
+        // berkas 12 MB. 8 MB cukup untuk video hero dan bukti transfer.
+        // Tipe berkas tetap diperiksa oleh masing-masing layanan setelah ini;
+        // daftar mimes global sengaja tidak dipakai karena dapat menolak .glb
+        // dan format media lain yang sah sebelum layanan sempat memeriksanya.
+        'rules' => ['required', 'file', 'max:8192'],
         'directory' => null,   // Example: 'tmp'                      | Default: 'livewire-tmp'
-        'middleware' => null,  // Example: 'throttle:5,1'             | Default: 'throttle:60,1'
+        // web ditambahkan otomatis oleh Livewire; throttle ini menggantikan
+        // bawaan 60/menit.
+        'middleware' => 'throttle:12,1',
         'preview_mimes' => [   // Supported file types for temporary pre-signed file URLs...
             'png', 'gif', 'bmp', 'svg', 'wav', 'mp4',
             'mov', 'avi', 'wmv', 'mp3', 'm4a',
-            'jpg', 'jpeg', 'mpga', 'webp', 'wma',
+            'jpg', 'jpeg', 'mpga', 'webp', 'wma', 'avif',
         ],
         'max_upload_time' => 5, // Max duration (in minutes) before an upload is invalidated...
         'cleanup' => true, // Should cleanup temporary uploads older than 24 hrs...

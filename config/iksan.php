@@ -26,6 +26,12 @@ return [
         'kirim_saat_dibayar' => (bool) env('IKK_NOTIF_DIBAYAR', true),
         'kirim_saat_dikirim' => (bool) env('IKK_NOTIF_DIKIRIM', true),
 
+        // Transaksional, bukan promosi: pembeli perlu tahu bila pesanannya
+        // batal, ongkirnya siap, atau bukti bayarnya ditolak.
+        'kirim_saat_batal' => (bool) env('IKK_NOTIF_BATAL', true),
+        'kirim_saat_ongkir' => (bool) env('IKK_NOTIF_ONGKIR', true),
+        'kirim_saat_bukti_ditolak' => (bool) env('IKK_NOTIF_BUKTI_DITOLAK', true),
+
         // Push perangkat (web push) saat notifikasi panel BERTAMBAH.
         // Matikan kalau admin lebih memilih surel saja.
         'push_perangkat' => (bool) env('IKK_NOTIF_PUSH', true),
@@ -138,6 +144,8 @@ return [
         'search' => [30, 1],
         'admin_upload' => [60, 60],
         'payment_proof' => [3, 60],
+        'paypal_start' => [10, 1],
+        'paypal_return' => [20, 1],
 
         /* Webhook PayPal: 120 per menit per alamat.
          *

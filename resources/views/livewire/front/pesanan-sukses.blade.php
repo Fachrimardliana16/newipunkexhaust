@@ -1,15 +1,19 @@
 <div>
-    <div class="container-page py-10 lg:py-16">
+    @php
+        $menungguOngkir = $order->shipping_is_intl && $order->shipping_quoted_at === null;
+    @endphp
+
+    <div class="container-page py-8 lg:py-16">
         <div class="mx-auto max-w-2xl">
 
-            <span class="torque-stripe mb-4" aria-hidden="true"><i></i><i></i><i></i></span>
+            <p class="part-no">01 / {{ __('site.order.success_title') }}</p>
 
-            <h1 class="text-3xl font-semibold sm:text-4xl">{{ __('site.order.success_title') }}</h1>
-            <p class="mt-3 text-muted">{{ __('site.order.success_body') }}</p>
+            <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{{ __('site.order.success_title') }}</h1>
+            <p class="mt-3 text-slate-600">{{ __('site.order.success_body') }}</p>
 
             <div class="plate mt-8 p-5 lg:p-6">
                 <p class="part-no">{{ __('site.order.number') }}</p>
-                <p class="tech mt-1 text-2xl font-medium">{{ $order->order_number }}</p>
+                <p class="tech mt-1 text-2xl font-bold">{{ $order->order_number }}</p>
 
                 <div class="measure-line my-5"></div>
 
@@ -21,11 +25,20 @@
                         </dd>
                     </div>
                     <div>
-                        <dt class="part-no">{{ __('site.cart.total') }}</dt>
+                        <dt class="part-no">{{ $menungguOngkir ? __('site.checkout.total_before_shipping') : __('site.cart.total') }}</dt>
                         <dd class="tech mt-1 text-lg">{{ dolar($order->grand_total) }}</dd>
                     </div>
                 </dl>
             </div>
+
+            @if ($menungguOngkir)
+                <div class="plate mt-6 border-l-2 border-l-warn p-5 lg:p-6">
+                    <p class="part-no">{{ __('site.order.shipping_quote_pending_title') }}</p>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-600">
+                        {{ __('site.order.shipping_quote_pending_body') }}
+                    </p>
+                </div>
+            @endif
 
             {{-- ═══ PAYPAL: pesanan belum dibayar ═══════════════════════════
                  Muncul kalau pembeli memilih PayPal tetapi pesanan PayPal-nya
@@ -37,55 +50,66 @@
             @if ($order->status->value === 'cancelled')
                 <div class="plate mt-6 p-5 lg:p-6">
                     <p class="part-no">{{ __('site.order.status') }}</p>
-                    <p class="mt-3 text-sm text-muted">
-                        This order was cancelled because payment was not received in time.
-                        It can no longer be paid online. Please place a new order.
+                    <p class="mt-3 text-sm text-slate-600">
+                        {{ __('site.order.cancelled_body') }}
                     </p>
                 </div>
             @endif
 
-            @if ($order->status->value === 'pending' && $order->payment_method?->value === 'paypal' && $order->payment_status->value === 'unpaid')
+            @if (! $menungguOngkir && $order->status->value === 'pending' && $order->payment_method?->value === 'paypal' && $order->payment_status->value === 'unpaid')
                 <div class="plate mt-6 p-5 lg:p-6">
-                    <p class="part-no">02 / PEMBAYARAN PAYPAL</p>
+                    <p class="part-no">02 / PayPal</p>
 
-                    <p class="mt-3 text-sm text-muted">
-                        Pesanan ini belum dibayar. Selesaikan pembayaran lewat PayPal
-                        sebesar <span class="tech font-medium text-ink">{{ dolar($order->grand_total) }}</span>.
-                        Pesanan diproses setelah pembayaran dikonfirmasi.
+                    <p class="mt-3 text-sm text-slate-600">
+                        {{ __('site.order.paypal_unpaid_body') }}
+                    </p>
+
+                    <p class="mt-2 text-sm">
+                        {{ __('site.cart.total') }}:
+                        <span class="tech font-bold text-ink">{{ dolar($order->grand_total) }}</span>
                     </p>
 
                     <div class="mt-4 flex flex-wrap gap-2">
-                        <a href="{{ route('front.paypal.mulai', $order) }}" class="btn btn-primary">
-                            Bayar dengan PayPal
+                        <a href="{{ route('front.paypal.start', $order) }}" class="btn btn-primary">
+                            {{ __('site.order.paypal_pay') }}
                         </a>
                     </div>
 
                     <p class="mt-3 text-xs text-dim">
-                        Bila dana sudah terpotong tetapi pesanan ini masih berstatus belum dibayar,
-                        tunggu beberapa menit — konfirmasi dari PayPal kadang datang lebih lambat.
+                        {{ __('site.order.paypal_delay') }}
                     </p>
                 </div>
             @endif
 
-            @if ($order->status->value === 'pending' && $order->payment_method?->value === 'manual' && $order->payment_status->value === 'unpaid' && count($rekening) > 0)
+            @if (! $menungguOngkir && $order->status->value === 'pending' && $order->payment_method?->value === 'manual' && $order->payment_status->value === 'unpaid' && count($rekening) > 0)
                 <div class="plate mt-6 p-5 lg:p-6">
                     <p class="part-no">02 / {{ __('site.order.manual_instructions') }}</p>
 
-                    <p class="mt-3 text-sm text-muted">
-                        Transfer sebesar <span class="tech font-medium text-ink">{{ dolar($order->grand_total) }}</span>
-                        ke salah satu rekening berikut, lalu kirim bukti transfer melalui WhatsApp.
-                        Pesanan diproses setelah pembayaran diverifikasi.
+                    <p class="mt-3 text-sm text-slate-600">
+                        {{ __('site.order.manual_transfer_body') }}
+                    </p>
+
+                    <p class="mt-2 text-sm">
+                        {{ __('site.cart.total') }}:
+                        <span class="tech font-bold text-ink">{{ dolar($order->grand_total) }}</span>
                     </p>
 
                     <ul class="mt-4 space-y-3">
                         @foreach ($rekening as $bank)
-                            <li class="flex items-center gap-3">
+                            <li class="flex flex-wrap items-center gap-3">
                                 <span class="badge badge-steel">{{ $bank['bank'] ?? '-' }}</span>
-                                <span class="tech text-lg">{{ $bank['number'] ?? '-' }}</span>
-                                <span class="text-sm text-muted">a.n. {{ $bank['holder'] ?? '-' }}</span>
+                                <span class="tech text-lg">{{ $bank['nomor'] ?? '-' }}</span>
+                                <span class="text-sm text-slate-600">
+                                    {{ __('site.order.account_holder') }}: {{ $bank['atas_nama'] ?? '-' }}
+                                </span>
                             </li>
                         @endforeach
                     </ul>
+
+                    <a href="{{ route('front.payment.upload', ['ulid' => $order->ulid]) }}"
+                       class="btn btn-primary mt-5">
+                        {{ __('site.proof.upload_title') }}
+                    </a>
                 </div>
             @endif
 
@@ -132,7 +156,7 @@
 
                 <div class="flex items-baseline justify-between">
                     <span class="font-semibold">{{ __('site.cart.total') }}</span>
-                    <span class="tech text-2xl font-medium">{{ dolar($order->grand_total) }}</span>
+                    <span class="tech text-2xl font-bold text-accent">{{ dolar($order->grand_total) }}</span>
                 </div>
             </div>
 
@@ -140,7 +164,7 @@
                 <a href="{{ route('front.products.index') }}" class="btn btn-primary" wire:navigate>
                     {{ __('site.cart.continue_shopping') }}
                 </a>
-                <a href="{{ route('front.order.track') }}" class="btn btn-outline">{{ __('site.order.track') }}</a>
+                <a href="{{ route('front.track') }}" class="btn btn-outline">{{ __('site.order.track') }}</a>
             </div>
         </div>
     </div>

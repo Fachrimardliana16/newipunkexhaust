@@ -150,7 +150,7 @@
                 </td>
                 <td>
                     <p class="rapat nama-penerima">Sender:</p>
-                    <p class="rapat nama-penerima">{{ $toko->teks('site_name', 'Bites Exhaust') }}</p>
+                    <p class="rapat nama-penerima">{{ $toko->teks('site_name', 'Ipunk Exhaust') }}</p>
 
                     <p class="alamat-penerima">{{ $toko->teks('address_full') ?: '—' }}</p>
 

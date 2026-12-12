@@ -31,7 +31,7 @@ class About extends Component
         ])->title(__('site.nav.about').' · '.$toko->teks('site_name'))
             ->layoutData([
                 /* Halaman ini tidak punya canonical sama sekali, padahal
-                   /tentang bisa dibuka lewat beberapa URL (dengan parameter
+                   /about bisa dibuka lewat beberapa URL (dengan parameter
                    pelacakan). Tanpa canonical, mesin pencari melihatnya
                    sebagai beberapa halaman berbeda berisi isi yang sama.
 
@@ -51,7 +51,7 @@ class About extends Component
 
                     $json = str_replace(['</', '<!--'], ['<\/', '<\!--'], (string) $json);
 
-                    return '<script type="application/ld+json">'.$json.'</script>';
+                    return '<script type="application/ld+json" nonce="'.csp_nonce().'">'.$json.'</script>';
                 })(),
             ]);
     }

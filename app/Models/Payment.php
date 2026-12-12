@@ -30,7 +30,7 @@ class Payment extends Model
         return [
             'provider' => MetodePembayaran::class,
             'amount' => 'decimal:2',
-            'payload_json' => 'array',
+            'payload_json' => 'encrypted:array',
             'verified_at' => 'datetime',
         ];
     }

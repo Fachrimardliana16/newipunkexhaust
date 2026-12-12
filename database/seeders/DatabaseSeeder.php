@@ -22,13 +22,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SettingSeeder::class,
             UserSeeder::class,
-            CategorySeeder::class,
-            ProductSeeder::class,
-            ProductMediaSeeder::class,
-            SpesifikasiProdukSeeder::class,
-            HeroSlideSeeder::class,
-            FaqSeeder::class,
-            CouponSeeder::class,
+            PengaturanTokoSeeder::class,
+            DataTokoSeeder::class,
             OrderSeeder::class,
             ContactMessageSeeder::class,
         ]);

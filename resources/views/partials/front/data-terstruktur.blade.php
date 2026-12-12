@@ -29,15 +29,17 @@
     // Tawaran hanya dicantumkan bila ada varian yang benar-benar dapat dibeli.
     // Mencantumkan penawaran tanpa harga atau tanpa ketersediaan justru
     // menandai halaman sebagai data tidak lengkap di mata mesin pencari.
-    $tersedia = array_values(array_filter($sku, fn (array $v) => $v['stok'] > 0));
+    $tersedia = array_values(array_filter(
+        $sku,
+        fn (array $v) => $v['stok'] > 0 && (float) ($v['harga_usd'] ?? 0) > 0,
+    ));
 
     if ($tersedia !== []) {
         // Harga di data terstruktur WAJIB sama dengan yang dilihat pembeli.
-        // Mencantumkan rupiah sementara halaman menulis dolar membuat Google
-        // menandai halaman sebagai harga tidak cocok, dan pembeli dari hasil
-        // pencarian datang dengan angka yang salah di kepalanya.
+        // Nilai sudah berupa dolar dari kolom yang dikunci; jangan dikonversi
+        // lagi dengan kurs.
         $hargaDolar = array_map(
-            fn (array $v) => \App\Support\HargaDolar::dariRupiah($v['harga']),
+            fn (array $v) => (float) ($v['harga_usd'] ?? 0),
             $tersedia,
         );
 
@@ -56,6 +58,6 @@
     $json = str_replace(['</', '<!--'], ['<\/', '<\!--'], (string) $json);
 @endphp
 
-<script type="application/ld+json">
+<script type="application/ld+json" nonce="{{ csp_nonce() }}">
 {!! $json !!}
 </script>

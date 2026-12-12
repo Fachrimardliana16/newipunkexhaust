@@ -7,6 +7,8 @@
 
     <title>{{ $judul ?? 'Panel' }} · {{ $toko->teks('site_name', __('site.brand.fallback_name')) }}</title>
 
+    <x-favicon />
+
     <script nonce="{{ csp_nonce() }}">
         (function () {
             try {
@@ -19,7 +21,7 @@
         })();
     </script>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/admin.css', 'resources/js/app.js', 'resources/js/admin.js'])
 
     {{-- Livewire dimuat eksplisit. Tanpa ini, panel admin tampil tetapi seluruh
          tombol wire:click mati — termasuk notifikasi, tabel, dan aksi simpan. --}}
@@ -181,6 +183,22 @@
         ->all();
 @endphp
 
+@php
+    // Logo panel mengikuti logo yang diunggah di Pengaturan Situs, bukan
+    // artwork lama di public/brand. Dua berkas dipakai karena tema terang dan
+    // gelap membutuhkan warna logo yang berbeda; bila salah satunya kosong,
+    // logo yang ada dipakai untuk keduanya.
+    $namaTokoAdmin = $toko->teks('site_name', __('site.brand.fallback_name'));
+    $logoAdminLight = \App\Models\ProductMedia::urlMedia(
+        $toko->teks('site_logo_light') ?: $toko->teks('site_logo_dark')
+    );
+    $logoAdminDark = \App\Models\ProductMedia::urlMedia(
+        $toko->teks('site_logo_dark') ?: $toko->teks('site_logo_light')
+    );
+    $logoAdminRingkas = \App\Models\ProductMedia::urlMedia($toko->teks('site_favicon'));
+    $inisialAdmin = mb_strtoupper(mb_substr($namaTokoAdmin, 0, 1));
+@endphp
+
 <div x-data="{ ringkas: localStorage.getItem('iksan.admin.ringkas') === '1', drawer: false, akun: false }"
      @class(['min-h-screen lg:pl-[260px]', 'lg:!pl-[72px]' => false])
      :class="ringkas ? 'lg:pl-[72px]' : 'lg:pl-[260px]'">
@@ -191,18 +209,24 @@
 
         <div class="flex h-16 flex-none items-center justify-center gap-2 border-b border-line-soft px-5">
             <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-2" wire:navigate>
-                <img x-show="!ringkas" x-cloak src="/brand/logo-gelap.png"
-                     alt="{{ $toko->teks('site_name') }}"
-                     class="logo-tema-gelap h-5 w-auto max-w-[180px] object-contain">
-                <img x-show="!ringkas" x-cloak src="/brand/logo-terang.png"
-                     alt="{{ $toko->teks('site_name') }}"
-                     class="logo-tema-terang h-5 w-auto max-w-[180px] object-contain">
-                <img x-show="ringkas" x-cloak src="/brand/mark-gelap.png"
-                     alt="{{ $toko->teks('site_name') }}"
-                     class="logo-tema-gelap h-8 w-8 flex-none object-contain">
-                <img x-show="ringkas" x-cloak src="/brand/mark-terang.png"
-                     alt="{{ $toko->teks('site_name') }}"
-                     class="logo-tema-terang h-8 w-8 flex-none object-contain">
+                @if ($logoAdminLight !== null)
+                    <img x-show="!ringkas" x-cloak src="{{ $logoAdminLight }}"
+                         alt="{{ $namaTokoAdmin }}"
+                         class="logo-tema-gelap h-7 w-auto max-w-[190px] object-contain">
+                    <img x-show="!ringkas" x-cloak src="{{ $logoAdminDark }}"
+                         alt="{{ $namaTokoAdmin }}"
+                         class="logo-tema-terang h-7 w-auto max-w-[190px] object-contain">
+                @else
+                    <span x-show="!ringkas" x-cloak class="font-display text-lg font-semibold">{{ $namaTokoAdmin }}</span>
+                @endif
+
+                @if ($logoAdminRingkas !== null)
+                    <img x-show="ringkas" x-cloak src="{{ $logoAdminRingkas }}"
+                         alt="{{ $namaTokoAdmin }}"
+                         class="h-8 w-8 flex-none object-contain">
+                @else
+                    <span x-show="ringkas" x-cloak class="font-display text-sm font-bold">{{ $inisialAdmin }}</span>
+                @endif
             </a>
         </div>
 
@@ -342,10 +366,14 @@
 
             <div class="flex h-16 flex-none items-center justify-between border-b border-line-soft px-5">
                 <div class="flex items-center gap-2">
-                    <img src="/brand/logo-gelap.png" alt="{{ $toko->teks('site_name') }}"
-                         class="logo-tema-gelap h-5 w-auto max-w-[170px] object-contain">
-                    <img src="/brand/logo-terang.png" alt="{{ $toko->teks('site_name') }}"
-                         class="logo-tema-terang h-5 w-auto max-w-[170px] object-contain">
+                    @if ($logoAdminLight !== null)
+                        <img src="{{ $logoAdminLight }}" alt="{{ $namaTokoAdmin }}"
+                             class="logo-tema-gelap h-7 w-auto max-w-[170px] object-contain">
+                        <img src="{{ $logoAdminDark }}" alt="{{ $namaTokoAdmin }}"
+                             class="logo-tema-terang h-7 w-auto max-w-[170px] object-contain">
+                    @else
+                        <span class="font-display text-lg font-semibold">{{ $namaTokoAdmin }}</span>
+                    @endif
                 </div>
                 <button type="button" class="btn-icon" @click="drawer = false">
                     <x-ikon name="close" />

@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\PunyaUlid;
-use App\Support\MataUang;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -119,20 +118,6 @@ class ProductVariant extends Model
         }
 
         return max(0.0, (float) $dasar + (float) ($this->price_adjustment_usd ?? 0));
-    }
-
-    /** Harga akhir dalam mata uang yang sedang dipilih pengunjung. */
-    public function hargaTampil(): float
-    {
-        if (MataUang::usd()) {
-            $usd = $this->hargaAkhirUsd();
-
-            if ($usd !== null) {
-                return $usd;
-            }
-        }
-
-        return $this->hargaAkhir();
     }
 
     /**

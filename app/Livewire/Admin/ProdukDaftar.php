@@ -289,17 +289,9 @@ class ProdukDaftar extends KomponenAdmin
         $daftar = Product::query()->whereIn('id', $this->terpilih)->with('media')->get();
 
         foreach ($daftar as $produk) {
-            // Produk yang pernah dipesan tidak dihapus. Baris pesanan lama
-            // menyimpan product_id; menghapus produknya membuat riwayat pesanan
-            // kehilangan keterangan barang dan laporan penjualan jadi salah.
-            $pernahDipesan = DB::table('order_items')->where('product_id', $produk->id)->exists();
-
-            if ($pernahDipesan) {
-                $this->catatan[] = $produk->title_id.' skipped: it has already been ordered. Remove it from the catalog instead.';
-
-                continue;
-            }
-
+            // Riwayat pesanan tetap aman: order_items menyimpan snapshot nama,
+            // SKU, varian, harga, dan berat. Foreign key product_id dibuat
+            // nullOnDelete, jadi produk boleh benar-benar dihapus.
             DB::transaction(function () use ($produk, $pengunggah): void {
                 foreach ($produk->media as $media) {
                     $pengunggah->hapusBerkas($media);
@@ -319,20 +311,18 @@ class ProdukDaftar extends KomponenAdmin
         CacheKatalog::tandaiBerubah('produk massal dihapus');
 
         $this->pesan = $terhapus.' products deleted.';
+
+        // Pesan hasil berada di atas daftar. Setelah aksi dari bilah bawah,
+        // tanpa ini admin hanya melihat bilah menghilang dan menyimpulkan
+        // tidak ada yang terjadi.
+        $this->js('window.scrollTo({ top: 0, behavior: "smooth" })');
+
         $this->terpilih = [];
     }
 
     public function hapus(int $id): void
     {
         $pengunggah = app(PengunggahMediaProduk::class);
-
-        $pernahDipesan = DB::table('order_items')->where('product_id', $id)->exists();
-
-        if ($pernahDipesan) {
-            $this->addError('umum', __('site.msg2.produk.sudah_dipesan'));
-
-            return;
-        }
 
         $produk = Product::query()->with('media')->findOrFail($id);
 
@@ -350,7 +340,7 @@ class ProdukDaftar extends KomponenAdmin
         CatatanAktivitas::catat('produk.dihapus', ['sku' => $produk->sku]);
         CacheKatalog::tandaiBerubah('produk dihapus');
 
-        $this->pesan = 'Product "'.$produk->title_id.'" deleted.';
+        $this->pesan = 'Product "'.$produk->title_id.'" deleted. Its order history is preserved.';
     }
 
     /** Menyalin produk beserta variannya sebagai draf baru. */

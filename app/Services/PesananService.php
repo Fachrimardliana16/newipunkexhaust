@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\MetodePembayaran;
 use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
-use App\Enums\TipeKupon;
 use App\Jobs\KirimNotifikasiAdmin;
 use App\Jobs\KirimNotifikasiPesanan;
 use App\Mail\PesananAdmin;
@@ -136,24 +135,22 @@ class PesananService
                 }
             }
 
-            $toko = Pengaturan::instance();
-            $ongkir = HargaDolar::dariRupiah(
-                (float) $toko->angka('shipping_flat_rate', 0),
-            ) ?? 0.0;
-            $persenPajak = (float) $toko->angka('tax_percent', 0);
+            $intl = ! Internasional::dalamNegeri((string) ($data['negara'] ?? 'ID'));
 
-            // Kupon diterjemahkan ke dolar lebih dulu: ambang minimal, nilai
-            // nominal, dan batas potongannya tersimpan dalam rupiah, sedangkan
-            // $subtotal di sini sudah dolar.
-            $kupon = $keranjang->kupon();
-            $diskonBelanja = $kupon === null ? 0.0 : HargaDolar::kuponPotongan($kupon, $subtotal, $ongkir);
-            $diskonOngkir = $kupon !== null && $kupon->type === TipeKupon::GratisOngkir
-                ? (($maks = HargaDolar::kuponMaks($kupon)) === null ? $ongkir : min($ongkir, $maks))
-                : ($kupon?->potonganOngkir($subtotal, $ongkir) ?? 0.0);
-            $dasarPajak = max(0.0, $subtotal - $diskonBelanja);
-            $pajak = round($dasarPajak * ($persenPajak / 100), 2);
-            $ongkirAkhir = max(0.0, $ongkir - $diskonOngkir);
-            $total = round(max(0.0, $dasarPajak + $pajak + $ongkirAkhir), 2);
+            // Tarif tetap adalah tarif domestik. Untuk luar negeri, ongkir baru
+            // sah setelah admin memasukkan penawaran; menagih tarif domestik di
+            // sini membuat pembeli membayar angka yang salah dan admin tidak
+            // dapat mengubahnya setelah lunas.
+            //
+            // Rumus diskon/ongkir/pajak berada di Keranjang::biaya(), bukan
+            // disalin lagi di sini. Halaman keranjang dan checkout sekarang
+            // memakai satu rumus yang sama.
+            $biaya = $keranjang->biaya($subtotal, $intl ? 0.0 : null);
+            $kupon = $biaya['kupon'];
+            $diskonBelanja = $biaya['diskon'];
+            $pajak = $biaya['pajak'];
+            $ongkirAkhir = $biaya['ongkir'];
+            $total = $biaya['total'];
 
             $order = Order::query()->create([
                 'order_number' => $this->nomorPesanan(),
@@ -191,8 +188,9 @@ class PesananService
                 // dihitung manual oleh admin setelah pesanan masuk (lihat
                 // catatan di bawah), jadi biayanya belum masuk di sini.
                 'shipping_country' => $data['negara'] ?? 'ID',
-                'shipping_currency' => $data['mataUang'] ?? HargaDolar::MATA,
-                'shipping_is_intl' => ! Internasional::dalamNegeri((string) ($data['negara'] ?? 'ID')),
+                'shipping_currency' => HargaDolar::MATA,
+                'shipping_is_intl' => $intl,
+                'shipping_quoted_at' => $intl ? null : now(),
                 'customer_note' => $data['catatan'] ?? null,
                 // Pesanan yang belum dibayar dalam 24 jam dibatalkan penjadwal,
                 // dan stok dikembalikan.

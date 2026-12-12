@@ -2,6 +2,7 @@
 
 namespace App\Services\Pembayaran;
 
+use App\Enums\MetodePembayaran;
 use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
 use App\Jobs\KirimNotifikasiPesanan;
@@ -9,6 +10,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Gambar\PengecilGambar;
 use App\Services\StatusPesananService;
 use App\Support\CatatanAktivitas;
 use App\Support\HargaDolar;
@@ -40,6 +42,8 @@ use Throwable;
 class PembayaranManual
 {
     private const MAKS_PER_JAM = 3;
+
+    public function __construct(private readonly PengecilGambar $pengecil) {}
 
     /**
      * Menerima bukti transfer.
@@ -74,6 +78,16 @@ class PembayaranManual
         if ($pesanan->status === StatusPesanan::Cancelled) {
             throw ValidationException::withMessages([
                 'bukti' => 'This order has been cancelled and cannot accept payment.',
+            ]);
+        }
+
+        // Bukti transfer hanya untuk pesanan yang memang memilih transfer
+        // manual. Tanpa pemeriksaan ini, pembeli PayPal dapat mengunggah bukti
+        // transfer dan membuat pesanan tampak menunggu verifikasi padahal
+        // pembayarannya lewat gateway.
+        if ($pesanan->payment_method !== MetodePembayaran::Manual) {
+            throw ValidationException::withMessages([
+                'bukti' => 'This order uses PayPal, not manual transfer. Continue the payment from your order page.',
             ]);
         }
 
@@ -119,7 +133,7 @@ class PembayaranManual
         $jalur = $berkas->getRealPath() ?: $berkas->getPathname();
 
         if ($jalur === '' || ! is_file($jalur)) {
-            throw ValidationException::withMessages(['bukti' => 'Berkas gagal diterima server.']);
+            throw ValidationException::withMessages(['bukti' => 'The file could not be received by the server.']);
         }
 
         $ukuranKb = (int) ceil(filesize($jalur) / 1024);
@@ -127,14 +141,14 @@ class PembayaranManual
 
         if ($ukuranKb > $batasKb) {
             throw ValidationException::withMessages([
-                'bukti' => sprintf('Ukuran berkas %d KB melebihi batas %d KB.', $ukuranKb, $batasKb),
+                'bukti' => sprintf('The file is %d KB, above the %d KB limit.', $ukuranKb, $batasKb),
             ]);
         }
 
         $isi = (string) @file_get_contents($jalur);
 
         if ($isi === '') {
-            throw ValidationException::withMessages(['bukti' => 'Isi berkas tidak dapat dibaca.']);
+            throw ValidationException::withMessages(['bukti' => 'The file content could not be read.']);
         }
 
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
@@ -179,13 +193,31 @@ class PembayaranManual
      */
     private function simpan(Order $pesanan, UploadedFile $berkas): string
     {
+        $folder = 'bukti-bayar/'.$pesanan->ulid;
+        $jalurAsal = $berkas->getRealPath() ?: $berkas->getPathname();
+        $mime = (string) @mime_content_type($jalurAsal);
+
+        // Bukti berupa foto dikompres ke WebP sebelum disimpan. Yang berupa PDF
+        // tetap disimpan apa adanya karena bukan gambar dan tidak dapat
+        // dilewatkan GD.
+        if (str_starts_with($mime, 'image/')) {
+            $isi = $this->pengecil->kompresKeWebp($jalurAsal);
+            $jalur = $folder.'/'.Str::ulid()->toString().'.webp';
+
+            if (! Storage::disk('local')->put($jalur, $isi)) {
+                throw new RuntimeException('Bukti gagal disimpan.');
+            }
+
+            return $jalur;
+        }
+
         $ekstensi = match (true) {
             default => strtolower($berkas->getClientOriginalExtension()) ?: 'bin',
         };
 
         $nama = Str::ulid()->toString().'.'.preg_replace('/[^a-z0-9]/', '', $ekstensi);
 
-        $jalur = $berkas->storeAs('bukti-bayar/'.$pesanan->ulid, $nama, 'local');
+        $jalur = $berkas->storeAs($folder, $nama, 'local');
 
         if (! is_string($jalur)) {
             throw new RuntimeException('Bukti gagal disimpan.');
@@ -305,7 +337,17 @@ class PembayaranManual
             ], $olehId, $pesanan);
         });
 
-        return $pesanan->refresh();
+        $pesanan->refresh();
+
+        if (SakelarNotifikasi::kirimAktif('kirim_saat_bukti_ditolak')) {
+            KirimNotifikasiPesanan::dispatch(
+                $pesanan->id,
+                KirimNotifikasiPesanan::KEJADIAN_BUKTI_DITOLAK,
+                $alasan,
+            );
+        }
+
+        return $pesanan;
     }
 
     /**

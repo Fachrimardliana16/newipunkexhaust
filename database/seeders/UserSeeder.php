@@ -18,8 +18,8 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->buat('Bites Exhaust (Super Admin)', 'admin@bitesexhaust.test', '628123456789', PeranPengguna::SuperAdmin);
-        $this->buat('Staf Toko', 'staff@bitesexhaust.test', '628123456790', PeranPengguna::Admin);
+        $this->buat('Ipunk Exhaust (Super Admin)', 'admin@ipunkexhaust.test', '628123456789', PeranPengguna::SuperAdmin);
+        $this->buat('Staf Toko', 'staff@ipunkexhaust.test', '628123456790', PeranPengguna::Admin);
 
         $pelanggan = [
             ['Budi Santoso', 'budi@example.test', '628120000001', 'Rumah', 'Jl. Kaliurang KM 5 No. 12', 'Sleman', 'DI Yogyakarta', '55581'],

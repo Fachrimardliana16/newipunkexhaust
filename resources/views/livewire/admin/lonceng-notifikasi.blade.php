@@ -129,7 +129,7 @@
                                         <span class="mt-1 block text-[length:var(--t-xs)] text-dim">
                                             Already seen
                                             @if ($b['dilihat_pada'])
-                                                · {{ $b['dilihat_pada']->diffForHumans() }}
+                                                · {{ \Illuminate\Support\Carbon::parse($b['dilihat_pada'])->diffForHumans() }}
                                             @endif
                                         </span>
                                     @endif

@@ -130,7 +130,7 @@ class ProsesGambarProduk implements ShouldQueue
             $folder = 'products/'.$produk->ulid;
             $namaDasar = $produk->ulid.'-'.Str::lower(Str::random(8));
 
-            $hasil = $pengecil->proses($jalurAbsolut, $folder, $namaDasar);
+            $hasil = $pengecil->prosesProduk($jalurAbsolut, $folder, $namaDasar);
 
             $media = $produk->media()->create([
                 'type' => 'image',

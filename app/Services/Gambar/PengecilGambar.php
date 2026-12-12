@@ -38,9 +38,7 @@ class PengecilGambar
             $lebar = max(1, (int) round($asliL * $skala));
             $tinggi = max(1, (int) round($asliT * $skala));
 
-            $kanvas = imagecreatetruecolor($lebar, $tinggi);
-            imagealphablending($kanvas, false);
-            imagesavealpha($kanvas, true);
+            $kanvas = $this->kanvasTransparan($lebar, $tinggi);
             imagecopyresampled($kanvas, $sumber, 0, 0, 0, 0, $lebar, $tinggi, $asliL, $asliT);
 
             // Turunan dibuat dari kanvas utama, bukan dari berkas asal, supaya
@@ -68,6 +66,231 @@ class PengecilGambar
                 'height' => $tinggi,
                 'byte_size' => strlen($isiUtama),
                 'hash' => hash('sha256', $isiUtama),
+            ];
+        } finally {
+            imagedestroy($sumber);
+        }
+    }
+
+    /**
+     * Kompres satu gambar menjadi WebP tanpa menyimpannya ke disk publik.
+     *
+     * Dipakai untuk bukti transfer: berkas harus tetap di disk privat, tetapi
+     * tidak perlu menyimpan foto asli berukuran besar. Sisi terpanjang dibatasi
+     * agar screenshot panjang tidak memenuhi disk.
+     */
+    public function kompresKeWebp(string $berkasAsal, int $sisiMaks = 2500, ?int $kualitas = null): string
+    {
+        $this->pastikanGd();
+
+        $kualitas ??= 90;
+
+        $sumber = $this->buka($berkasAsal);
+
+        try {
+            $sumber = $this->terapkanOrientasi($sumber, $berkasAsal);
+
+            $asliL = imagesx($sumber);
+            $asliT = imagesy($sumber);
+            $skala = min(1.0, $sisiMaks / max(1, max($asliL, $asliT)));
+
+            $lebar = max(1, (int) round($asliL * $skala));
+            $tinggi = max(1, (int) round($asliT * $skala));
+
+            $kanvas = $this->kanvasTransparan($lebar, $tinggi);
+            imagecopyresampled($kanvas, $sumber, 0, 0, 0, 0, $lebar, $tinggi, $asliL, $asliT);
+
+            $isi = $this->keWebp($kanvas, $kualitas);
+            imagedestroy($kanvas);
+
+            return $isi;
+        } finally {
+            imagedestroy($sumber);
+        }
+    }
+
+    /**
+     * Proses foto produk tanpa memotong orientasinya.
+     *
+     * Kartu katalog memakai bingkai persegi, tetapi gambar tidak boleh
+     * dipotong persegi saat disimpan: foto portrait dan landscape harus tetap
+     * utuh. Turunan di sini diskalakan menurut lebar, bukan dipotong ke 4:3;
+     * bingkai persegi di halaman menampilkannya dengan object-contain.
+     *
+     * @return array{paths: array<string,string>, width:int, height:int, byte_size:int, hash:string}
+     */
+    public function prosesProduk(string $berkasAsal, string $folder, string $namaDasar, ?int $kualitas = null): array
+    {
+        $this->pastikanGd();
+
+        $kualitas ??= (int) config('iksan.uploads.webp_quality', 82);
+
+        $sumber = $this->buka($berkasAsal);
+
+        try {
+            $sumber = $this->terapkanOrientasi($sumber, $berkasAsal);
+
+            $asliL = imagesx($sumber);
+            $asliT = imagesy($sumber);
+
+            $batas = [
+                'thumb' => 320,
+                'card' => 640,
+                'full' => 1600,
+            ];
+
+            $paths = [];
+            $dimensi = [];
+
+            foreach ($batas as $nama => $lebarMaks) {
+                $skala = min(1.0, $lebarMaks / max(1, $asliL));
+                $lebar = max(1, (int) round($asliL * $skala));
+                $tinggi = max(1, (int) round($asliT * $skala));
+
+                $kanvas = $this->kanvasTransparan($lebar, $tinggi);
+                imagecopyresampled($kanvas, $sumber, 0, 0, 0, 0, $lebar, $tinggi, $asliL, $asliT);
+
+                $isi = $this->keWebp($kanvas, $kualitas);
+                imagedestroy($kanvas);
+
+                $relatif = trim($folder, '/').'/'.$namaDasar.'-'.$nama.'.webp';
+                Storage::disk('public')->put($relatif, $isi);
+
+                $paths[$nama] = $relatif;
+                $dimensi[$nama] = [$lebar, $tinggi];
+            }
+
+            // OG tetap dipotong ke 1200x630 karena ukuran itu dipakai oleh
+            // pratinjau tautan sosial, bukan oleh kartu produk.
+            $isiOg = $this->potongTengah($sumber, 1200, 630, $kualitas);
+            $relatifOg = trim($folder, '/').'/'.$namaDasar.'-og.webp';
+            Storage::disk('public')->put($relatifOg, $isiOg);
+            $paths['og'] = $relatifOg;
+
+            $isiUtama = Storage::disk('public')->get($paths['full']);
+
+            return [
+                'paths' => $paths,
+                'width' => $dimensi['full'][0],
+                'height' => $dimensi['full'][1],
+                'byte_size' => strlen($isiUtama),
+                'hash' => hash('sha256', $isiUtama),
+            ];
+        } finally {
+            imagedestroy($sumber);
+        }
+    }
+
+    /**
+     * Proses logo atau favicon: pertahankan rasio asli dan transparansi.
+     *
+     * Logo bukan foto produk. Memotongnya ke bingkai 4:3 membuat wordmark
+     * panjang terlihat pendek, dan kanvas RGB tanpa alpha mengubah latar
+     * transparan PNG menjadi hitam. Karena itu jalur ini hanya mengecilkan
+     * gambar ke dalam batas yang diberikan, tanpa crop, lalu menyimpannya
+     * sebagai WebP ber-alpha.
+     *
+     * @return array{paths: array<string,string>, width:int, height:int, byte_size:int, hash:string}
+     */
+    public function prosesLogo(
+        string $berkasAsal,
+        string $folder,
+        string $namaDasar,
+        ?int $lebarMaks = null,
+        ?int $tinggiMaks = null,
+        ?int $kualitas = null,
+    ): array {
+        $this->pastikanGd();
+
+        $lebarMaks ??= 1600;
+        $tinggiMaks ??= 800;
+        $kualitas ??= (int) config('iksan.uploads.webp_quality', 82);
+
+        $sumber = $this->buka($berkasAsal);
+
+        try {
+            $sumber = $this->terapkanOrientasi($sumber, $berkasAsal);
+
+            $asliL = imagesx($sumber);
+            $asliT = imagesy($sumber);
+
+            $skala = min(
+                1.0,
+                $lebarMaks / max(1, $asliL),
+                $tinggiMaks / max(1, $asliT),
+            );
+
+            $lebar = max(1, (int) round($asliL * $skala));
+            $tinggi = max(1, (int) round($asliT * $skala));
+
+            $kanvas = $this->kanvasTransparan($lebar, $tinggi);
+            imagecopyresampled($kanvas, $sumber, 0, 0, 0, 0, $lebar, $tinggi, $asliL, $asliT);
+
+            $isi = $this->keWebp($kanvas, $kualitas);
+            imagedestroy($kanvas);
+
+            $relatif = trim($folder, '/').'/'.$namaDasar.'-full.webp';
+            Storage::disk('public')->put($relatif, $isi);
+
+            return [
+                'paths' => ['full' => $relatif],
+                'width' => $lebar,
+                'height' => $tinggi,
+                'byte_size' => strlen($isi),
+                'hash' => hash('sha256', $isi),
+            ];
+        } finally {
+            imagedestroy($sumber);
+        }
+    }
+
+    /**
+     * Proses favicon: PNG ber-alpha, tanpa crop.
+     *
+     * Favicon disimpan sebagai PNG, bukan WebP, karena dukungan WebP untuk
+     * ikon tab tidak merata di semua peramban dan sistem operasi. PNG adalah
+     * format yang paling aman untuk ikon 16-512 px.
+     *
+     * @return array{paths: array<string,string>, width:int, height:int, byte_size:int, hash:string}
+     */
+    public function prosesFavicon(
+        string $berkasAsal,
+        string $folder,
+        string $namaDasar,
+        ?int $lebarMaks = null,
+    ): array {
+        $this->pastikanGd();
+
+        $lebarMaks ??= 512;
+
+        $sumber = $this->buka($berkasAsal);
+
+        try {
+            $sumber = $this->terapkanOrientasi($sumber, $berkasAsal);
+
+            $asliL = imagesx($sumber);
+            $asliT = imagesy($sumber);
+
+            $skala = min(1.0, $lebarMaks / max(1, $asliL), $lebarMaks / max(1, $asliT));
+
+            $lebar = max(1, (int) round($asliL * $skala));
+            $tinggi = max(1, (int) round($asliT * $skala));
+
+            $kanvas = $this->kanvasTransparan($lebar, $tinggi);
+            imagecopyresampled($kanvas, $sumber, 0, 0, 0, 0, $lebar, $tinggi, $asliL, $asliT);
+
+            $isi = $this->kePng($kanvas);
+            imagedestroy($kanvas);
+
+            $relatif = trim($folder, '/').'/'.$namaDasar.'-full.png';
+            Storage::disk('public')->put($relatif, $isi);
+
+            return [
+                'paths' => ['full' => $relatif],
+                'width' => $lebar,
+                'height' => $tinggi,
+                'byte_size' => strlen($isi),
+                'hash' => hash('sha256', $isi),
             ];
         } finally {
             imagedestroy($sumber);
@@ -142,13 +365,33 @@ class PengecilGambar
             $y = (int) (($asliT - $potongT) / 2);
         }
 
-        $kanvas = imagecreatetruecolor($lebar, $tinggi);
+        $kanvas = $this->kanvasTransparan($lebar, $tinggi);
         imagecopyresampled($kanvas, $sumber, 0, 0, $x, $y, $lebar, $tinggi, $potongL, $potongT);
 
         $isi = $this->keWebp($kanvas, $kualitas);
         imagedestroy($kanvas);
 
         return $isi;
+    }
+
+    /**
+     * Kanvas transparan untuk gambar ber-alpha (PNG/WebP).
+     *
+     * imagecreatetruecolor() mengisi kanvas dengan hitam opak. Tanpa isi
+     * transparan dan penyimpanan alpha, setiap piksel yang tidak tertutup
+     * sumber (dan seluruh area transparan PNG) tampil sebagai hitam.
+     */
+    private function kanvasTransparan(int $lebar, int $tinggi): \GdImage
+    {
+        $kanvas = imagecreatetruecolor($lebar, $tinggi);
+
+        imagealphablending($kanvas, false);
+        imagesavealpha($kanvas, true);
+
+        $transparan = imagecolorallocatealpha($kanvas, 0, 0, 0, 127);
+        imagefill($kanvas, 0, 0, $transparan);
+
+        return $kanvas;
     }
 
     private function keWebp(\GdImage $img, int $kualitas): string
@@ -159,6 +402,19 @@ class PengecilGambar
 
         if ($isi === '') {
             throw new RuntimeException('Gagal mengubah gambar ke WebP.');
+        }
+
+        return $isi;
+    }
+
+    private function kePng(\GdImage $img): string
+    {
+        ob_start();
+        imagepng($img, null, 9);
+        $isi = (string) ob_get_clean();
+
+        if ($isi === '') {
+            throw new RuntimeException('Gagal mengubah gambar ke PNG.');
         }
 
         return $isi;

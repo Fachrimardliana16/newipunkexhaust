@@ -128,7 +128,7 @@
                         <div>
                             <label for="slug" class="part-no">{{ __('site.admin.produk_form.slug') }} <span class="text-danger">*</span></label>
                             <div class="mt-1 flex items-center gap-2">
-                                <span class="tech hidden text-xs text-dim sm:inline">/produk/</span>
+                                <span class="tech hidden text-xs text-dim sm:inline">/products/</span>
                                 <input id="slug" type="text" wire:model.live="slug"
                                        class="field tech" aria-invalid="{{ $errors->has('slug') ? 'true' : 'false' }}">
                             </div>
@@ -495,11 +495,12 @@
                 <h2 class="font-display text-lg font-semibold">{{ __('site.admin.produk_form.unggah_gambar') }}</h2>
                 <p class="mt-0.5 text-xs text-dim">
                     JPG, PNG, WebP, or AVIF. Maximum 5 MB per file, 200 files and 50 MB per product.
-                    Each image is cropped to 4:3 before upload, so portrait photos fill the card without empty space.
-                    Files are processed in the background; new uploads appear after a moment.
+                    Images are compressed in the browser before upload. Portrait and landscape are
+                    both accepted; the catalog fits the whole image inside a square frame without
+                    cropping it. Files are processed in the background; new uploads appear after a moment.
                 </p>
 
-                <x-file-upload model="berkasBaru" multiple crop="product"
+                <x-file-upload model="berkasBaru" multiple compress="product"
                                accept="image/jpeg,image/png,image/webp,image/avif"
                                title="Click to choose images or drop them here"
                                class="mt-3">
@@ -518,6 +519,49 @@
                         {{ __('site.admin.produk_form.membaca_berkas') }}
                     </span>
                 </div>
+
+                @if (count($berkasBaru) > 0)
+                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        @foreach ($berkasBaru as $i => $berkas)
+                            @php
+                                $pratinjauBerkas = null;
+
+                                try {
+                                    $pratinjauBerkas = $berkas->temporaryUrl();
+                                } catch (\Throwable) {
+                                    // Format seperti AVIF mungkin tidak punya
+                                    // pratinjau Livewire; tetap tampilkan nama.
+                                }
+                            @endphp
+
+                            <div class="overflow-hidden rounded-[var(--r-kecil)] border border-line-soft bg-surface"
+                                 wire:key="berkas-baru-{{ $i }}-{{ $berkas->getFilename() }}">
+                                <div class="aspect-square bg-sunken p-1">
+                                    @if ($pratinjauBerkas)
+                                        <img src="{{ $pratinjauBerkas }}" alt="{{ $berkas->getClientOriginalName() }}"
+                                             class="h-full w-full object-contain">
+                                    @else
+                                        <span class="flex h-full items-center justify-center text-dim">
+                                            <x-ikon name="image" :size="22" />
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <div class="flex items-center gap-1 p-2">
+                                    <span class="min-w-0 flex-1 truncate text-xs text-muted"
+                                          title="{{ $berkas->getClientOriginalName() }}">
+                                        {{ $berkas->getClientOriginalName() }}
+                                    </span>
+                                    <button type="button" class="btn-icon h-7 w-7 flex-none text-danger"
+                                            wire:click="hapusBerkasBaru({{ $i }})"
+                                            title="Remove file" aria-label="Remove {{ $berkas->getClientOriginalName() }}">
+                                        <x-ikon name="close" :size="13" />
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
 
                 @error('berkasBaru') <p class="field-error mt-2">{{ $message }}</p> @enderror
                 @error('berkasBaru.*') <p class="field-error mt-2">{{ $message }}</p> @enderror
@@ -574,11 +618,11 @@
                     <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                         @foreach ($media as $g)
                             <div class="plate overflow-hidden" wire:key="media-{{ $g->id }}">
-                                <div class="relative aspect-[4/3] bg-sunken">
+                                <div class="relative aspect-square bg-sunken p-2">
                                     <img src="{{ $g->url('card') }}" alt="{{ $g->alt() }}"
                                          width="{{ $g->width }}" height="{{ $g->height }}"
                                          loading="lazy" decoding="async"
-                                         class="h-full w-full object-cover">
+                                         class="h-full w-full object-contain">
 
                                     @if ($g->is_primary)
                                         <span class="absolute left-1.5 top-1.5 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-fg">

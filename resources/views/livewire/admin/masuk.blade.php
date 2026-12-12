@@ -32,12 +32,12 @@
             <form wire:submit="masuk">
                 <label class="label" for="email">{{ __('site.admin.masuk.email') }}</label>
                 <input id="email" type="email" class="field" wire:model="email"
-                       autocomplete="username" autofocus>
+                       required aria-required="true" autocomplete="username" autofocus>
                 @error('email') <p class="field-error">{{ $message }}</p> @enderror
 
                 <label class="label mt-4" for="password">{{ __('site.admin.masuk.kata_sandi') }}</label>
                 <input id="password" type="password" class="field" wire:model="password"
-                       autocomplete="current-password">
+                       required aria-required="true" autocomplete="current-password">
                 @error('password') <p class="field-error">{{ $message }}</p> @enderror
 
                 <label class="mt-4 flex cursor-pointer items-center gap-3 text-sm">

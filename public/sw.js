@@ -1,5 +1,5 @@
 /*
- * Service worker Bites Exhaust (Fase 2: P2-03).
+ * Service worker Ipunk Exhaust (Fase 2: P2-03).
  *
  * Tiga aturan yang menentukan bentuk berkas ini, dan ketiganya dipilih supaya
  * tidak pernah menyajikan data yang salah:
@@ -33,7 +33,7 @@
  * Cara menaikkan: ubah angka di sini setiap deploy (v2, v3, ...). Skrip
  * resources/js/naikkan-versi-sw.js dapat melakukannya otomatis.
  */
-const VERSI = 'iksan-v42';
+const VERSI = 'iksan-v96';
 
 const SHELL_LURING = '/offline.html';
 

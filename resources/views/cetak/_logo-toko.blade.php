@@ -22,13 +22,13 @@
         }
     }
 
-    if ($logoBerkas === null && is_file(public_path('brand/logo-gelap.png'))) {
-        $logoBerkas = public_path('brand/logo-gelap.png');
-    }
+    // Tidak ada fallback ke artwork merek lama: dokumen cetak lebih baik
+    // memakai nama toko sebagai teks daripada menampilkan logo yang bukan
+    // milik toko ini.
 @endphp
 
 @if ($logoBerkas !== null)
-    <img class="logo-toko" src="{{ $logoBerkas }}" alt="{{ $toko->teks('site_name', 'Bites Exhaust') }}">
+    <img class="logo-toko" src="{{ $logoBerkas }}" alt="{{ $toko->teks('site_name', 'Ipunk Exhaust') }}">
 @else
-    <span class="merek">{{ $toko->teks('site_name', 'Bites Exhaust') }}</span>
+    <span class="merek">{{ $toko->teks('site_name', 'Ipunk Exhaust') }}</span>
 @endif

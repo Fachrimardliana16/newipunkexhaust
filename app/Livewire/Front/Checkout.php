@@ -13,11 +13,11 @@ use App\Services\PesananService;
 use App\Support\CatatanAktivitas;
 use App\Support\Internasional;
 use App\Support\Keamanan;
+use App\Support\PembatasLaju;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -47,10 +47,12 @@ class Checkout extends Component
     #[Validate('required|string|min:2|max:60')]
     public string $kota = '';
 
-    #[Validate('required|string|min:2|max:60')]
+    // Provinsi dan kode pos wajib untuk Indonesia, tetapi tidak semua negara
+    // memilikinya. Aturan bersyaratnya diperiksa di buatPesanan().
+    #[Validate('nullable|string|max:60')]
     public string $provinsi = '';
 
-    #[Validate('required|string|min:3|max:10')]
+    #[Validate('nullable|string|max:10')]
     public string $kodePos = '';
 
     #[Validate('required|string|max:40')]
@@ -65,29 +67,18 @@ class Checkout extends Component
      * menebak mana yang mana.
      */
     // Tidak memakai #[Validate] untuk negara: daftar negara berasal dari
-    // Internasional::NEGARA, dan ekspresi yang memanggil fungsi tidak boleh
+    // Internasional::negara(), dan ekspresi yang memanggil fungsi tidak boleh
     // ditulis dalam atribut. Aturannya ada di buatPesanan().
     public string $negara = 'ID';
-
-    /**
-     * Mata uang tagihan: selalu USD.
-     *
-     * Dulu IDR atau USD, dipilih pembeli dan disesuaikan dengan negara.
-     * Pilihan itu dihapus bersama kolomnya: pasarnya luar negeri, seluruh
-     * harga di situs sudah ditulis dalam dolar, dan membiarkan pembeli
-     * menukar mata uang di langkah terakhir hanya akan menagih angka yang
-     * berbeda dari yang ia baca di halaman produk.
-     *
-     * Properti tetap ada — bukan dihapus — karena PesananService dan
-     * kolom `orders.shipping_currency` membacanya.
-     */
-    public string $mataUang = 'USD';
 
     #[Validate('nullable|string|max:500')]
     public string $catatan = '';
 
     #[Validate('required|in:paypal,manual')]
     public string $metode = 'manual';
+
+    /** Persetujuan syarat dan kebijakan privasi. */
+    public bool $setujuSyarat = false;
 
     /**
      * Jebakan bot. Kolom ini tersembunyi dan wajib kosong.
@@ -107,9 +98,6 @@ class Checkout extends Component
      * tertinggal.
      */
     public int $dimulaiPada = 0;
-
-    /** Segel tombol diklik. Lihat buatPesanan(). */
-    public string $capTingkat = '';
 
     public ?string $galat = null;
 
@@ -139,7 +127,6 @@ class Checkout extends Component
         // dikirim klien. Dengan begitu segel tidak dapat dibuat-buat dari sisi
         // peramban: hanya segel yang diterbitkan mount() ini yang sah.
         session(['checkout.segel_hash' => hash('sha256', $this->segel)]);
-        $this->capTingkat = 'rendah';
 
         // Catatan yang sudah ditulis di halaman keranjang diteruskan ke sini
         // (checklist F7-03), sehingga pembeli tidak perlu menulisnya dua kali.
@@ -188,30 +175,11 @@ class Checkout extends Component
 
                 $kodeNegara = strtoupper(substr((string) ($utama->country ?? 'ID'), 0, 2));
 
-                if ($kodeNegara !== '' && isset(Internasional::NEGARA[$kodeNegara])) {
+                if ($kodeNegara !== '' && isset(Internasional::negara()[$kodeNegara])) {
                     $this->negara = $kodeNegara;
                 }
             }
         }
-    }
-
-    /**
-     * Negara berubah — mata uang TIDAK ikut berubah.
-     *
-     * Dulu pengiriman ke luar negeri menyarankan USD dan dalam negeri
-     * memaksa IDR. Sekarang tagihannya selalu USD untuk semua negara, jadi
-     * fungsi ini hanya menjaga nilainya bila ada permintaan lama yang masih
-     * membawa `mataUang=IDR` dari sesi sebelumnya.
-     */
-    public function updatedNegara(string $nilai): void
-    {
-        $this->mataUang = 'USD';
-    }
-
-    /** Nilai mata uang dari permintaan lama selalu dikembalikan ke USD. */
-    public function updatedMataUang(string $nilai): void
-    {
-        $this->mataUang = 'USD';
     }
 
     /**
@@ -220,9 +188,9 @@ class Checkout extends Component
      * sisanya ke admin untuk dibersihkan manual.
      */
     private const CIRI_PENYALAHGUNAAN = [
-        // Alamat luar negeri yang salah ketik: "Jalan", "Nusa", dll dalam
-        // huruf Latin; aksara Asia lain muncul sebagai tak terbaca.
-        'campur_aksara' => 'Please use Latin characters only in the address.',
+        // Alamat yang memuat beberapa tautan. Ini pola spam, bukan alamat
+        // pengiriman. Aksara non-Latin TIDAK ditolak: pembeli Jepang, Tiongkok,
+        // Arab, dan Rusia berhak menulis alamatnya dalam aksaranya sendiri.
         'tautan_terlalu_banyak' => 'The address does not need to contain links.',
         'nama_kelabu' => 'The recipient name does not look valid. Please type your name.',
         'telepon_patokan' => 'That phone number is not valid. Please check it.',
@@ -242,25 +210,17 @@ class Checkout extends Component
     {
         $alamat = $this->alamat1.' '.$this->alamat2;
 
-        // a) Aksara di luar Latin (Cyrillic, Arab, CJK, dll).
-        //    Naskah Latin saja yang masuk turunan lokasi pengiriman.
-        //    Huruf Yunani dan Cyrillic sering dipakai untuk "memperindah"
-        //    tautan palsu di alamat spam.
-        if (preg_match('/[\x{0400}-\x{04FF}\x{0600}-\x{06FF}\x{4E00}-\x{9FFF}\x{3040}-\x{30FF}]/u', $alamat) === 1) {
-            return self::CIRI_PENYALAHGUNAAN['campur_aksara'];
-        }
-
-        // b) Tautan beruntun di alamat.
+        // a) Tautan beruntun di alamat.
         if (substr_count(strtolower($alamat), 'http') >= 2) {
             return self::CIRI_PENYALAHGUNAAN['tautan_terlalu_banyak'];
         }
 
-        // c) Nama penerima tak dimulai dengan huruf: "emailjet" dsb.
-        if (preg_match('/^[0-9\W_]+/u', trim($this->nama)) === 1) {
+        // b) Nama penerima dimulai dengan angka: "12345" dsb.
+        if (preg_match('/^\d/u', trim($this->nama)) === 1) {
             return self::CIRI_PENYALAHGUNAAN['nama_kelabu'];
         }
 
-        // d) Telepon berulang angka yang sama ("00000000000" dsb).
+        // c) Telepon berulang angka yang sama ("00000000000" dsb).
         if (preg_match('/^(.)\1{6,}$/', preg_replace('/\D/', '', $this->telepon) ?: '') === 1) {
             return self::CIRI_PENYALAHGUNAAN['telepon_patokan'];
         }
@@ -280,36 +240,22 @@ class Checkout extends Component
             return;
         }
 
-        // Kunci TIDAK memuat id sesi: cookie sesi dapat dihapus untuk mendapat
-        // kuota baru. Alamat IP kini berasal dari proxy yang dipercaya (lihat
-        // PercayaiProxy), bukan lagi 127.0.0.1 untuk semua pengunjung.
-        $kunci = self::KUNCI_BATAS.':'.request()->ip();
+        // Kunci berlapis: IP + sesi untuk kuota normal, dan IP saja sebagai
+        // pagar atas. Menghapus cookie sesi tidak memberi kuota baru tanpa
+        // batas, tetapi satu kantor di balik NAT tidak saling mengunci.
+        $tunggu = PembatasLaju::terlaluCepat(
+            self::KUNCI_BATAS,
+            (int) config('iksan.rate_limits.checkout')[0],
+        );
 
-        // 5 percobaan per 10 menit (PRD Bagian 11.1), dijawab sebagai 429 —
-        // bukan sebagai pesan galat di dalam halaman.
-        //
-        // Pembatas di dalam komponen hanya dapat mengubah tampilan: responsnya
-        // tetap 200, sehingga pengawas lalu lintas dan peramban tidak pernah
-        // tahu ada yang sedang dibatasi. Karena `buatPesanan` dijalankan lewat
-        // permintaan Livewire, abort() di sini menghasilkan respons HTTP 429
-        // yang sesungguhnya.
-        // Batas ini TIDAK dipasang pada GET /checkout: membuka halaman checkout
-        // berkali-kali adalah hal biasa (tombol kembali, muat ulang), sedangkan
-        // yang dibatasi PRD adalah pembuatan pesanannya.
-        // Batasnya 5 percobaan per 10 menit. tooManyAttempts memakai $maxAttempts
-        // (angka pertama config), sama seperti RateLimiter::hit yang memakai
-        // $decayMinutes (angka kedua) — keduanya harus dijaga tetap sejalan
-        // dengan config, bukan ditulis ulang sebagai angka di sini.
-        // Setiap percobaan terhitung, termasuk yang kemudian DITOLAK: pelaku
-        // yang menabrak jebakan bot, segel, atau ciri penyalahgunaan harus tetap
-        // mengisi kuota — kalau tidak, ia bisa mengulang tanpa batas justru
-        // lewat penolakan. Diperiksa SEBELUM hit supaya percobaan keenam
-        // mendapat 429, bukan 200.
-        if (RateLimiter::tooManyAttempts($kunci, config('iksan.rate_limits.checkout')[0])) {
+        if ($tunggu !== null) {
             abort(429, 'Too many checkout attempts. Try again in a few minutes.');
         }
 
-        RateLimiter::hit($kunci, config('iksan.rate_limits.checkout')[1] * 60);
+        PembatasLaju::hit(
+            self::KUNCI_BATAS,
+            (int) config('iksan.rate_limits.checkout')[1],
+        );
 
         // Segel. Satu muat halaman = satu pesanan.
         //
@@ -333,7 +279,7 @@ class Checkout extends Component
         $this->validate();
 
         // Lalu negara, aturan terpisah. Daftar negara berasal dari
-        // Internasional::NEGARA, dan ekspresi seperti itu tidak boleh ditulis
+        // Internasional::negara(), dan ekspresi seperti itu tidak boleh ditulis
         // dalam atribut #[Validate].
         //
         // Sengaja TIDAK memakai validate([aturan]) dengan array yang hanya
@@ -341,11 +287,33 @@ class Checkout extends Component
         // pesanan tanpa alamat yang sah bisa lolos. Dua langkah terpisah.
         Validator::make(
             ['negara' => $this->negara],
-            ['negara' => ['required', 'string', 'size:2', Rule::in(array_keys(Internasional::NEGARA))]],
+            ['negara' => ['required', 'string', 'size:2', Rule::in(array_keys(Internasional::negara()))]],
             [
                 'negara.required' => 'Choose a destination country.',
                 'negara.in' => 'That destination country is not recognised.',
             ],
+        )->validate();
+
+        // Provinsi dan kode pos adalah syarat pengiriman domestik. Pembeli
+        // luar negeri sering tidak punya keduanya; memaksanya mengisi nilai
+        // karangan hanya membuat label pengiriman salah.
+        Validator::make(
+            ['provinsi' => $this->provinsi, 'kodePos' => $this->kodePos],
+            [
+                'provinsi' => [Rule::requiredIf($this->negara === 'ID'), 'nullable', 'string', 'min:2', 'max:60'],
+                'kodePos' => [Rule::requiredIf($this->negara === 'ID'), 'nullable', 'string', 'min:3', 'max:10'],
+            ],
+            [
+                'provinsi.required' => 'Province is required for delivery within Indonesia.',
+                'kodePos.required' => 'Postal code is required for delivery within Indonesia.',
+            ],
+        )->validate();
+
+        // Persetujuan syarat dan kebijakan privasi.
+        Validator::make(
+            ['setuju' => $this->setujuSyarat],
+            ['setuju' => ['accepted']],
+            ['setuju.accepted' => 'Please agree to the Terms and Privacy Policy before placing the order.'],
         )->validate();
 
         // Kurir harus salah satu yang aktif. Atribut #[Validate] hanya
@@ -413,7 +381,6 @@ class Checkout extends Component
                     'kodePos' => $this->kodePos,
                     'kurir' => $this->kurir,
                     'negara' => $this->negara,
-                    'mataUang' => $this->mataUang,
                     'catatan' => $this->catatan,
                 ],
                 metode: MetodePembayaran::from($this->metode),
@@ -458,7 +425,7 @@ class Checkout extends Component
          * hanya karena pihak ketiga sedang down berarti pembeli kehilangan
          * pilihannya tanpa alasan.
          */
-        if ($order->payment_method === MetodePembayaran::Paypal) {
+        if ($order->payment_method === MetodePembayaran::Paypal && ! $order->shipping_is_intl) {
             try {
                 $hasil = app(PaypalGateway::class)->buatPesanan($order);
 
@@ -537,11 +504,15 @@ class Checkout extends Component
             $kurir[] = $this->kurir;
         }
 
+        $danNegeri = Internasional::dalamNegeri($this->negara);
+
         return view('livewire.front.checkout', [
-            'ringkasan' => $keranjang->ringkasan(),
+            // Untuk luar negeri, ongkir belum sah sampai admin memasukkan
+            // penawaran. Checkout tidak boleh menagih tarif domestik.
+            'ringkasan' => $keranjang->ringkasan($danNegeri),
             'modePembayaran' => $mode,
-            'daftarNegara' => Internasional::NEGARA,
-            'danNegeri' => Internasional::dalamNegeri($this->negara),
+            'daftarNegara' => Internasional::negara(),
+            'danNegeri' => $danNegeri,
             'namaNegara' => Internasional::namaNegara($this->negara),
             'kodeTelepon' => Internasional::kodeTelepon($this->negara),
             // Hanya metode yang memang aktif. Menampilkan pilihan PayPal saat

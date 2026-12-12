@@ -32,12 +32,17 @@ class StatusPesananService
      *   benar-benar keluar dari gudang.
      * - Dibatalkan: tahanan dilepas. Bila barang sudah dikirim, stok fisik
      *   ikut berkurang karena barangnya sudah keluar dari gudang.
+     *
+     * `$catatan` adalah jejak internal untuk riwayat status. `$alasanPembeli`
+     * terpisah karena hanya nilai itu yang boleh dikirim ke pembeli saat
+     * pesanan dibatalkan.
      */
     public function pindah(
         Order $order,
         StatusPesanan $tujuan,
         ?User $oleh = null,
         ?string $catatan = null,
+        ?string $alasanPembeli = null,
     ): Order {
         if (! $order->status->bisaKe($tujuan)) {
             throw new RuntimeException(sprintf(
@@ -127,6 +132,18 @@ class StatusPesananService
             KirimNotifikasiPesanan::dispatch($hasil->id, KirimNotifikasiPesanan::KEJADIAN_DIKIRIM);
         }
 
+        // Pembatalan adalah perubahan yang harus diketahui pembeli: stoknya
+        // dilepas dan pesanan tidak akan dikirim. Alasan pembeli dipisahkan
+        // dari catatan internal admin — catatan status bisa memuat hal yang
+        // tidak untuk dikirim ke pembeli.
+        if ($tujuan === StatusPesanan::Cancelled && SakelarNotifikasi::kirimAktif('kirim_saat_batal')) {
+            KirimNotifikasiPesanan::dispatch(
+                $hasil->id,
+                KirimNotifikasiPesanan::KEJADIAN_DIBATALKAN,
+                filled($alasanPembeli) ? $alasanPembeli : null,
+            );
+        }
+
         /* Pesanan SELESAI — dua penerima, dua job.
          *
          * Pembeli diberi tahu sebagai penutup transaksi (barang sudah ia
@@ -138,8 +155,9 @@ class StatusPesananService
          *
          * Kejadian lain TIDAK memicu email di sini:
          *   - Shipped  -> sudah ditangani blok di atas
-         *   - Processing, Cancelled -> admin sedang menangani pesanan ini di
-         *     panel, atau pembeli melihatnya sendiri di halaman pesanan.
+         *   - Cancelled -> ditangani blok pembatalan di atas
+         *   - Processing -> admin sedang menangani pesanan ini di panel,
+         *     dan pembeli melihat statusnya di halaman pesanan.
          */
         if ($tujuan === StatusPesanan::Completed) {
             if (SakelarNotifikasi::kirimAktif('kirim_saat_selesai')) {

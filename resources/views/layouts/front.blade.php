@@ -65,12 +65,23 @@
         <meta property="og:title" content="{{ $metaOg['judul'] }}">
         <meta property="og:description" content="{{ $metaOg['deskripsi'] }}">
         <meta property="og:site_name" content="{{ $toko->teks('site_name', __('site.brand.fallback_name')) }}">
+        @isset($kanonikal)
+            <meta property="og:url" content="{{ $kanonikal }}">
+        @endisset
         <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $metaOg['judul'] }}">
+        <meta name="twitter:description" content="{{ $metaOg['deskripsi'] }}">
         @if (filled($metaOg['gambar'] ?? null))
             <meta property="og:image" content="{{ $metaOg['gambar'] }}">
-            <meta property="og:image:width" content="1200">
-            <meta property="og:image:height" content="630">
+            @isset($metaOg['lebar'])
+                <meta property="og:image:width" content="{{ $metaOg['lebar'] }}">
+            @endisset
+            @isset($metaOg['tinggi'])
+                <meta property="og:image:height" content="{{ $metaOg['tinggi'] }}">
+            @endisset
             <meta property="og:image:alt" content="{{ $metaOg['alt'] ?? $metaOg['judul'] }}">
+            <meta name="twitter:image" content="{{ $metaOg['gambar'] }}">
+            <meta name="twitter:image:alt" content="{{ $metaOg['alt'] ?? $metaOg['judul'] }}">
         @endif
     @endisset
     {{-- PWA (Fase 2: P2-03). Manifes memasang nama, ikon, dan tombol pasang;
@@ -100,8 +111,6 @@
      * yang tidak akan terpakai. --}}
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="{{ asset('fonts/plus-jakarta-sans-var-latin.woff2') }}">
-    <link rel="preload" as="font" type="font/woff2" crossorigin
-          href="{{ asset('fonts/sora-var-latin.woff2') }}">
 
     {{-- ═══ PWA — DIKENDALIKAN SAKELAR `enable_pwa` ══════════════════════
          *
@@ -127,7 +136,7 @@
         <meta name="apple-mobile-web-app-title" content="{{ $toko->teks('site_name', __('site.brand.fallback_name')) }}">
     @endif
 
-    <meta name="theme-color" content="#111114">
+    <meta name="theme-color" content="#FFFFFF" data-tema-meta>
 
     <script nonce="{{ csp_nonce() }}">
         var pwaAktif = {{ $pwaAktif ? 'true' : 'false' }};
@@ -155,7 +164,7 @@
                      * selama alamatnya sama ia boleh memakai salinan lama tanpa
                      * bertanya ke server. Akibatnya service worker versi lama
                      * tetap aktif dan terus menyajikan CSS/JS dari cache-nya
-                     * sendiri — tampilan pengunjung tidak berubah walaupun
+                     * sendiri; tampilan pengunjung tidak berubah walaupun
                      * server sudah diperbaiki.
                      *
                      * Dengan menaruh versi di query string, alamatnya berubah
@@ -220,16 +229,22 @@
         </script>
     @endif
 
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" href="/ikon-pwa-192.png">
+    <x-favicon />
 
-    @if (filled($toko->teks('site_favicon')))
-        <link rel="icon" href="{{ \App\Models\ProductMedia::urlMedia($toko->teks('site_favicon')) }}">
-    @endif
-
-    {{-- Selalu tema light --}}
+    {{-- Tema dipasang SEBELUM CSS dimuat supaya tidak ada kedipan putih.
+         Pilihan tersimpan menang; bila belum ada, ikuti preferensi sistem. --}}
     <script nonce="{{ csp_nonce() }}">
-        document.documentElement.setAttribute('data-theme', 'light');
+        (function () {
+            try {
+                var t = localStorage.getItem('iksan.theme');
+                if (t !== 'light' && t !== 'dark') {
+                    t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                }
+                document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
     </script>
 
     {{-- Dua berkas font pertama dimuat lebih awal (checklist F11-04).
@@ -239,7 +254,14 @@
     {{-- Font Plus Jakarta Sans & Sora dimuat via CSS @font-face --}}
 
 
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/bar-aksi.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    {{-- Bar aksi lengket hanya ada di halaman detail produk. Memuatnya di
+         semua halaman berarti setiap pengunjung mengunduh perilaku yang tidak
+         pernah dipakai. --}}
+    @if (request()->routeIs('front.products.show'))
+        @vite('resources/js/bar-aksi.js')
+    @endif
 
     {{-- Livewire WAJIB dimuat eksplisit di sini.
          ...
@@ -267,7 +289,7 @@
          Sidebar sudah dihapus (lihat resources/css/navbar.css), jadi padding
          itu ikut hilang — kalau dibiarkan, layar lebar menyisakan kolom kosong
          di kiri yang tidak lagi ditempati apa pun. --}}
-    <main id="konten-utama" class="konten-utama pb-20 lg:pb-0">
+    <main id="konten-utama" class="konten-utama pb-20 pt-[var(--h-topbar)] lg:pb-0">
         {{ $slot }}
     </main>
 
@@ -306,7 +328,7 @@
 
                 $jsonRemah = str_replace(['</', '<!--'], ['<\/', '<\!--'], (string) $jsonRemah);
             @endphp
-            <script type="application/ld+json">
+            <script type="application/ld+json" nonce="{{ csp_nonce() }}">
 {!! $jsonRemah !!}
             </script>
         @endif
@@ -319,7 +341,7 @@
                 $jsonFaq = json_encode($grafik, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 $jsonFaq = str_replace(['</', '<!--'], ['<\/', '<\!--'], (string) $jsonFaq);
             @endphp
-            <script type="application/ld+json">
+            <script type="application/ld+json" nonce="{{ csp_nonce() }}">
 {!! $jsonFaq !!}
             </script>
         @endif

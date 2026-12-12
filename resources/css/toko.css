@@ -1,0 +1,1084 @@
+/* ═══ STOREFRONT IPUNK EXHAUST ══════════════════════════════════════════
+ *
+ * Seluruh aturan di berkas ini hanya berlaku di badan halaman toko
+ * (`.situs-depan`). Panel admin memakai token :root dan kelas dasar dari
+ * tokens.css, jadi tidak ikut berubah.
+ *
+ * Semua aturan ditulis di dalam @layer supaya utility Tailwind tetap bisa
+ * menimpanya. Satu-satunya pengecualian adalah [x-cloak] di app.css.
+ */
+
+@theme inline {
+    --color-tech: var(--c-tech);
+    --color-tech-soft: var(--c-tech-soft);
+    --color-accent-soft: var(--c-accent-soft);
+}
+
+@layer base {
+    .situs-depan {
+        background: var(--c-bg);
+        color: var(--c-text);
+    }
+
+    html:has(body.situs-depan) {
+        scroll-padding-top: 5rem;
+    }
+
+    .situs-depan h1,
+    .situs-depan h2,
+    .situs-depan h3,
+    .situs-depan h4 {
+        font-family: var(--font-sans);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+    }
+
+    .situs-depan h1 {
+        line-height: 1.03;
+    }
+
+    .situs-depan ::selection {
+        background: #dc2626;
+        color: #ffffff;
+    }
+
+    .situs-depan :focus-visible {
+        outline: 2px solid #0369a1;
+        outline-offset: 2px;
+    }
+
+    .situs-depan .btn-primary:focus-visible,
+    .situs-depan .bg-accent:focus-visible {
+        outline-color: #ffffff;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .situs-depan *,
+        .situs-depan *::before,
+        .situs-depan *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /* ── Permukaan ─────────────────────────────────────────────────── */
+    .situs-depan .plate {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: none;
+    }
+
+    .situs-depan .plate-interaktif:hover {
+        border-color: #dc2626;
+        box-shadow: 0 16px 34px -26px rgb(15 23 42 / 0.55);
+        transform: translateY(-2px);
+    }
+
+    .situs-depan .plate-up {
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 18px 44px -30px rgb(15 23 42 / 0.42);
+    }
+
+    .situs-depan .plate-besar {
+        border-radius: 20px;
+    }
+
+    .situs-depan .plate-lux {
+        border-top: 2px solid #dc2626;
+    }
+
+    /* ── Tombol ────────────────────────────────────────────────────── */
+    .situs-depan .btn {
+        border-radius: 10px;
+    }
+
+    .situs-depan .btn-primary {
+        background: #dc2626;
+        color: #ffffff;
+        box-shadow: none;
+    }
+
+    .situs-depan .btn-primary:hover {
+        background: #b91c1c;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .situs-depan .btn-primary:active {
+        background: #991b1b;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .situs-depan .btn-outline {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #0f172a;
+    }
+
+    .situs-depan .btn-outline:hover {
+        border-color: #dc2626;
+        color: #b91c1c;
+        background: #fef2f2;
+    }
+
+    .situs-depan .btn-ghost {
+        color: #475569;
+    }
+
+    .situs-depan .btn-ghost:hover {
+        color: #0f172a;
+        background: #f1f5f9;
+    }
+
+    .situs-depan .btn:disabled,
+    .situs-depan .btn[aria-disabled='true'] {
+        opacity: 1;
+        background: #e2e8f0;
+        border-color: #e2e8f0;
+        color: #475569;
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+
+    .situs-depan .btn-icon {
+        border-radius: 10px;
+        color: #475569;
+    }
+
+    .situs-depan .btn-icon:hover {
+        color: #0f172a;
+        background: #f1f5f9;
+        transform: none;
+    }
+
+    .situs-depan .btn-icon:active {
+        transform: none;
+    }
+
+    /* ── Form ──────────────────────────────────────────────────────── */
+    .situs-depan .field {
+        border-color: #64748b;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #0f172a;
+    }
+
+    .situs-depan .field::placeholder {
+        color: #5a6b80;
+        opacity: 1;
+    }
+
+    .situs-depan .field:focus {
+        outline: none;
+        border-color: #0369a1;
+        box-shadow: 0 0 0 4px rgb(3 105 161 / 0.16);
+    }
+
+    .situs-depan select.field:focus {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%230369a1' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    }
+
+    .situs-depan .field:disabled {
+        background: #e2e8f0;
+        color: #475569;
+        cursor: not-allowed;
+        opacity: 1;
+    }
+
+    .situs-depan .label {
+        color: #475569;
+    }
+
+    .situs-depan .field-error {
+        color: #b91c1c;
+    }
+
+    .situs-depan .upload {
+        border-color: #cbd5e1;
+        background: #f8fafc;
+        border-radius: 12px;
+    }
+
+    .situs-depan .upload:hover {
+        border-color: #dc2626;
+        background: #ffffff;
+    }
+
+    /* ── Lencana ───────────────────────────────────────────────────── */
+    .situs-depan .badge {
+        border-radius: 8px;
+        font-family: var(--font-sans);
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: #ffffff;
+    }
+
+    .situs-depan .badge-neutral {
+        color: #475569;
+        border-color: #e2e8f0;
+        background: #f8fafc;
+    }
+
+    .situs-depan .badge-accent {
+        color: #b91c1c;
+        border-color: #fecaca;
+        background: #fef2f2;
+    }
+
+    .situs-depan .badge-steel {
+        color: #0369a1;
+        border-color: #bae6fd;
+        background: #e0f2fe;
+    }
+
+    .situs-depan .badge-ok {
+        color: #15803d;
+        border-color: #bbf7d0;
+        background: #f0fdf4;
+    }
+
+    .situs-depan .badge-warn {
+        color: #b45309;
+        border-color: #fde68a;
+        background: #fffbeb;
+    }
+
+    .situs-depan .badge-danger {
+        color: #b91c1c;
+        border-color: #fecaca;
+        background: #fef2f2;
+    }
+
+    /* ── Label dan garis ───────────────────────────────────────────── */
+    .situs-depan .part-no {
+        color: #b91c1c;
+    }
+
+    /* Tanpa JavaScript tombol tema tidak dapat bekerja; menyembunyikannya
+       lebih jujur daripada meninggalkan kontrol mati. */
+    html:not(.js) .situs-depan [data-aksi='ganti-tema'] {
+        display: none;
+    }
+
+    .situs-depan .measure-line {
+        background: #eef2f7;
+    }
+
+    .situs-depan .measure-line::before,
+    .situs-depan .measure-line::after {
+        background: #0369a1;
+    }
+
+    .situs-depan .tech {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .situs-depan .dot-count {
+        background: #dc2626;
+        color: #ffffff;
+        border-radius: 8px;
+        box-shadow: none;
+    }
+
+    /* ── Merek ─────────────────────────────────────────────────────── */
+    .merek-pita {
+        display: inline-block;
+        width: 14px;
+        height: 30px;
+        flex: none;
+        border-radius: 4px;
+        transform: skewX(-12deg);
+        background: linear-gradient(135deg, #0284c7 0 48%, #dc2626 52% 100%);
+    }
+
+    .livery-garis {
+        height: 3px;
+        background: linear-gradient(90deg, #0284c7 0 50%, #dc2626 50% 100%);
+    }
+
+    .merek-kata {
+        font-family: var(--font-sans);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    /* ── Navigasi utama ────────────────────────────────────────────── */
+    .race-navbar {
+        position: fixed;
+        top: 0;
+        padding-top: env(safe-area-inset-top, 0px);
+        left: 0;
+        right: 0;
+        z-index: 50;
+        background: rgb(255 255 255 / 0.9);
+        -webkit-backdrop-filter: blur(16px) saturate(140%);
+        backdrop-filter: blur(16px) saturate(140%);
+        border-bottom: 1px solid #e2e8f0;
+        transition: box-shadow 200ms ease, transform 200ms ease;
+    }
+
+    .race-navbar.navbar-melayang {
+        box-shadow: 0 12px 32px -28px rgb(15 23 42 / 0.55);
+    }
+
+    .race-navbar.navbar-sembunyi {
+        transform: translateY(-100%);
+    }
+
+    @supports not (backdrop-filter: blur(1px)) {
+        .race-navbar {
+            background: #ffffff;
+        }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        .race-navbar {
+            background: #ffffff;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+    }
+
+    .navbar-bilah {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 64px;
+    }
+
+    /* Layar 320px: empat tombol 44px menyisakan ruang sempit untuk merek.
+       Wordmark dikecilkan sedikit agar tidak menabrak tombol tema. */
+    @media (max-width: 359.98px) {
+        .race-navbar .merek-kata {
+            font-size: 0.82rem !important;
+        }
+
+        .race-navbar .merek-pita {
+            width: 9px !important;
+            height: 22px !important;
+        }
+    }
+
+    .navbar-menu {
+        display: flex;
+        align-items: center;
+        gap: 0.125rem;
+        margin-inline: auto;
+    }
+
+    .navbar-tautan {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 0.75rem;
+        border-radius: 8px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #475569;
+        transition: color 160ms ease, background-color 160ms ease;
+    }
+
+    .navbar-tautan:hover {
+        color: #0f172a;
+        background: #f8fafc;
+    }
+
+    .navbar-tautan.is-aktif {
+        color: #b91c1c;
+    }
+
+    .navbar-tautan.is-aktif::after {
+        content: '';
+        position: absolute;
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: 2px;
+        height: 2px;
+        border-radius: 2px;
+        background: #dc2626;
+    }
+
+    /* ── Navigasi bawah ────────────────────────────────────────────── */
+    .nav-bawah {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        display: flex;
+        justify-content: center;
+        padding: 0.375rem 0.75rem calc(0.375rem + env(safe-area-inset-bottom, 0px));
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        box-shadow: 0 -10px 30px -26px rgb(15 23 42 / 0.45);
+    }
+
+    .nav-bawah__grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.125rem;
+        width: 100%;
+        max-width: 28rem;
+    }
+
+    .nav-bawah__slot {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 48px;
+        padding: 0.25rem 0.125rem;
+        border-radius: 10px;
+        color: #5a6b80;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.1;
+        transition: color 160ms ease, background-color 160ms ease;
+    }
+
+    .nav-bawah__slot:hover {
+        color: #0f172a;
+        background: #f8fafc;
+    }
+
+    .nav-bawah__slot.is-aktif {
+        color: #b91c1c;
+        background: #fef2f2;
+    }
+
+    .nav-bawah__slot.is-aktif::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        width: 20px;
+        height: 2px;
+        border-radius: 2px;
+        background: #dc2626;
+    }
+
+    .nav-bawah__label {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Lima slot di 320px: label "Contact Us" butuh satu poin lebih kecil
+       supaya tidak terpotong menjadi "Contact...". */
+    @media (max-width: 359.98px) {
+        .nav-bawah {
+            padding-inline: 0.5rem;
+        }
+
+        .nav-bawah__slot {
+            font-size: 10px;
+        }
+    }
+
+    html[data-typing] .nav-bawah {
+        display: none;
+    }
+
+    /* ── Footer ────────────────────────────────────────────────────── */
+    .footer-karbon {
+        background-color: #0b0f14;
+        background-image:
+            linear-gradient(27deg, #151b23 5px, transparent 5px),
+            linear-gradient(207deg, #151b23 5px, transparent 5px),
+            linear-gradient(27deg, #0b0f14 5px, transparent 5px),
+            linear-gradient(207deg, #0b0f14 5px, transparent 5px);
+        background-size: 10px 10px;
+        background-position: 0 0, 0 0, 5px 5px, 5px 5px;
+        border-top: 1px solid rgb(255 255 255 / 0.08);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+        color: #e2e8f0;
+    }
+
+    .footer-karbon .part-no {
+        color: #fca5a5;
+    }
+
+    .footer-tautan {
+        color: #cbd5e1;
+        transition: color 160ms ease;
+    }
+
+    .footer-tautan:hover {
+        color: #ffffff;
+    }
+
+    .footer-label {
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #94a3b8;
+    }
+
+    /* ── Beranda ───────────────────────────────────────────────────── */
+    /* Hero mengisi satu layar penuh di bawah header. Di ponsel bilah navigasi
+       bawah menumpuk di atas isi, jadi tingginya ikut dikurangi. Nilainya
+       berasal dari variabel yang sama dengan shell navigasi dan padding
+       `main`, sehingga tidak ada pita kosong di antara header dan hero. */
+    .hero-tinggi {
+        min-height: calc(100svh - var(--h-topbar, 4rem) - var(--h-navbawah, 0px));
+    }
+
+    .hero-kendali {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #0f172a;
+        transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+    }
+
+    .hero-kendali:hover {
+        border-color: #dc2626;
+        color: #b91c1c;
+        background: #fef2f2;
+    }
+
+    .stat-angka {
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        /* Token, bukan warna hardcoded: komponen baru tidak boleh punya bug
+           "hilang di tema gelap" yang sama. */
+        color: var(--c-text);
+    }
+
+    .galeri-kartu {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #ffffff;
+        transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .galeri-kartu:hover {
+        border-color: #dc2626;
+        box-shadow: 0 16px 34px -26px rgb(15 23 42 / 0.55);
+    }
+
+    .galeri-kartu img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .galeri-kartu:hover img {
+        transform: scale(1.04);
+    }
+
+    .step-nomor {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        flex: none;
+        border-radius: 10px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-weight: 800;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .layanan-kartu {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #ffffff;
+        transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .layanan-kartu:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 16px 34px -30px rgb(15 23 42 / 0.45);
+    }
+
+    .layanan-kartu--utama {
+        border-top: 2px solid #dc2626;
+    }
+
+    .kontak-panel {
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        background: #f8fafc;
+        padding: clamp(1.5rem, 4vw, 3rem);
+    }
+
+    .aksi-kontak {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.625rem;
+        min-height: 48px;
+        padding: 0.75rem 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #ffffff;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: #0f172a;
+        transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+    }
+
+    .aksi-kontak:hover {
+        border-color: #dc2626;
+        color: #b91c1c;
+        background: #fef2f2;
+    }
+
+    .aksi-kontak--wa {
+        border-color: #0b7a5c;
+        background: #0b7a5c;
+        color: #ffffff;
+    }
+
+    .aksi-kontak--wa:hover {
+        border-color: #096b51;
+        background: #096b51;
+        color: #ffffff;
+    }
+
+    /* ── FAQ ───────────────────────────────────────────────────────── */
+    .faq-item {
+        border-bottom: 1px solid #eef2f7;
+    }
+
+    .faq-item > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 48px;
+        padding: 0.875rem 0;
+        list-style: none;
+        cursor: pointer;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .faq-item > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .faq-item > summary:hover {
+        color: #b91c1c;
+    }
+
+    .faq-item[open] > summary {
+        color: #b91c1c;
+    }
+
+    .faq-item[open] > summary svg {
+        transform: rotate(180deg);
+    }
+
+    /* ── Halaman statis ────────────────────────────────────────────── */
+    .prose-toko {
+        max-width: 68ch;
+        color: #475569;
+        line-height: 1.75;
+    }
+
+    .prose-toko p {
+        margin-block: 1rem;
+    }
+
+    .prose-toko h2,
+    .prose-toko h3 {
+        margin-top: 2rem;
+        margin-bottom: 0.75rem;
+        color: #0f172a;
+        font-size: 1.375rem;
+    }
+
+    /* ── Kerangka muat ─────────────────────────────────────────────── */
+    .skeleton {
+        background: #f1f5f9;
+        border-radius: 8px;
+        animation: skeleton-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes skeleton-pulse {
+        50% {
+            opacity: 0.55;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .skeleton {
+            animation: none;
+        }
+    }
+
+    /* ── Bar aksi lengket halaman produk ───────────────────────────── */
+    .bottom-bar-cart[data-tersembunyi] {
+        transform: translateY(150%);
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+@layer utilities {
+    .scrollbar-none {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* ═══ TEMA GELAP STOREFRONT ═════════════════════════════════════════════
+ *
+ * Diletakkan DI LUAR @layer dengan sengaja: token terang di tokens.css juga
+ * unlayered, dan markup memakai utility warna terang langsung (bg-white,
+ * text-slate-900). Selector di sini harus mengalahkan keduanya. Semuanya
+ * di-scope ke .situs-depan, jadi panel admin tidak tersentuh.
+ */
+html[data-theme='dark'] .situs-depan {
+    color-scheme: dark;
+
+    --c-bg: #0b0f14;
+    --c-surface: #11161d;
+    --c-surface-sunken: #0f141a;
+
+    --c-text: #f1f5f9;
+    --c-text-muted: #cbd5e1;
+    --c-text-dim: #94a3b8;
+
+    --c-line: #26303b;
+    --c-line-soft: #1b232c;
+
+    --c-accent: #dc2626;
+    --c-accent-hover: #fca5a5;
+    --c-accent-fg: #ffffff;
+    --c-accent-on-dark: #fca5a5;
+    --c-accent-soft: #2a1215;
+
+    --c-tech: #7dd3fc;
+    --c-tech-soft: #0c2433;
+
+    --c-ok: #4ade80;
+    --c-warn: #fbbf24;
+    --c-danger: #f87171;
+
+    background-color: #0b0f14;
+    color: #f1f5f9;
+}
+
+html[data-theme='dark'] .situs-depan .plate,
+html[data-theme='dark'] .situs-depan .plate-up,
+html[data-theme='dark'] .situs-depan .galeri-kartu,
+html[data-theme='dark'] .situs-depan .layanan-kartu,
+html[data-theme='dark'] .situs-depan .aksi-kontak {
+    background: #11161d;
+    border-color: #26303b;
+}
+
+html[data-theme='dark'] .situs-depan .aksi-kontak--wa {
+    background: #0b7a5c;
+    border-color: #0b7a5c;
+    color: #ffffff;
+}
+
+html[data-theme='dark'] .situs-depan .aksi-kontak--wa:hover {
+    background: #096b51;
+    border-color: #096b51;
+    color: #ffffff;
+}
+
+html[data-theme='dark'] .situs-depan .plate-interaktif:hover {
+    border-color: #dc2626;
+}
+
+html[data-theme='dark'] .situs-depan .btn-outline {
+    background: #11161d;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+html[data-theme='dark'] .situs-depan .btn-outline:hover {
+    background: #2a1215;
+    border-color: #dc2626;
+    color: #fca5a5;
+}
+
+html[data-theme='dark'] .situs-depan .btn-ghost {
+    color: #cbd5e1;
+}
+
+html[data-theme='dark'] .situs-depan .btn-ghost:hover {
+    background: #1b232c;
+    color: #ffffff;
+}
+
+html[data-theme='dark'] .situs-depan .btn-icon {
+    color: #cbd5e1;
+}
+
+html[data-theme='dark'] .situs-depan .btn-icon:hover {
+    background: #1b232c;
+    color: #ffffff;
+}
+
+html[data-theme='dark'] .situs-depan .btn:disabled,
+html[data-theme='dark'] .situs-depan .btn[aria-disabled='true'] {
+    background: #1b232c;
+    border-color: #1b232c;
+    color: #94a3b8;
+}
+
+html[data-theme='dark'] .situs-depan .field {
+    background: #11161d;
+    border-color: #475569;
+    color: #f1f5f9;
+}
+
+html[data-theme='dark'] .situs-depan .field::placeholder {
+    color: #94a3b8;
+}
+
+html[data-theme='dark'] .situs-depan .field:focus {
+    border-color: #7dd3fc;
+    box-shadow: 0 0 0 4px rgb(125 211 252 / 0.18);
+}
+
+html[data-theme='dark'] .situs-depan .label {
+    color: #cbd5e1;
+}
+
+html[data-theme='dark'] .situs-depan .field-error {
+    color: #f87171;
+}
+
+html[data-theme='dark'] .situs-depan .badge {
+    background: #11161d;
+}
+
+html[data-theme='dark'] .situs-depan .badge-neutral {
+    color: #cbd5e1;
+    border-color: #334155;
+    background: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .badge-accent,
+html[data-theme='dark'] .situs-depan .badge-danger {
+    color: #fca5a5;
+    border-color: #7f1d1d;
+    background: #2a1215;
+}
+
+html[data-theme='dark'] .situs-depan .badge-steel {
+    color: #7dd3fc;
+    border-color: #0c4a6e;
+    background: #0c2433;
+}
+
+html[data-theme='dark'] .situs-depan .badge-ok {
+    color: #4ade80;
+    border-color: #14532d;
+    background: #052e16;
+}
+
+html[data-theme='dark'] .situs-depan .badge-warn {
+    color: #fbbf24;
+    border-color: #78350f;
+    background: #2a1a05;
+}
+
+html[data-theme='dark'] .situs-depan .part-no,
+html[data-theme='dark'] .situs-depan .text-accent,
+html[data-theme='dark'] .situs-depan .text-accent-hover {
+    color: #fca5a5;
+}
+
+html[data-theme='dark'] .situs-depan .text-tech {
+    color: #7dd3fc;
+}
+
+html[data-theme='dark'] .situs-depan .measure-line {
+    background: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .measure-line::before,
+html[data-theme='dark'] .situs-depan .measure-line::after {
+    background: #38bdf8;
+}
+
+html[data-theme='dark'] .situs-depan .race-navbar {
+    background: rgb(11 15 20 / 0.9);
+    border-color: #26303b;
+}
+
+html[data-theme='dark'] .situs-depan .navbar-tautan {
+    color: #cbd5e1;
+}
+
+html[data-theme='dark'] .situs-depan .navbar-tautan:hover {
+    color: #ffffff;
+    background: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .navbar-tautan.is-aktif {
+    color: #fca5a5;
+}
+
+html[data-theme='dark'] .situs-depan .nav-bawah {
+    background: #11161d;
+    border-color: #26303b;
+    box-shadow: 0 -10px 30px -26px rgb(0 0 0 / 0.8);
+}
+
+html[data-theme='dark'] .situs-depan .nav-bawah__slot {
+    color: #94a3b8;
+}
+
+html[data-theme='dark'] .situs-depan .nav-bawah__slot:hover {
+    background: #1b232c;
+    color: #ffffff;
+}
+
+html[data-theme='dark'] .situs-depan .nav-bawah__slot.is-aktif {
+    background: #2a1215;
+    color: #fca5a5;
+}
+
+html[data-theme='dark'] .situs-depan .faq-item {
+    border-color: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .faq-item > summary {
+    color: #f1f5f9;
+}
+
+html[data-theme='dark'] .situs-depan .faq-item > summary:hover,
+html[data-theme='dark'] .situs-depan .faq-item[open] > summary {
+    color: #fca5a5;
+}
+
+html[data-theme='dark'] .situs-depan .prose-toko {
+    color: #cbd5e1;
+}
+
+html[data-theme='dark'] .situs-depan .prose-toko h2,
+html[data-theme='dark'] .situs-depan .prose-toko h3 {
+    color: #f1f5f9;
+}
+
+html[data-theme='dark'] .situs-depan .skeleton {
+    background: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .upload {
+    background: #0f141a;
+    border-color: #334155;
+}
+
+html[data-theme='dark'] .situs-depan .upload:hover {
+    background: #11161d;
+    border-color: #dc2626;
+}
+
+html[data-theme='dark'] .situs-depan .kontak-panel {
+    background: #0f141a;
+    border-color: #26303b;
+}
+
+/* Utility warna terang yang ditulis langsung di markup. */
+html[data-theme='dark'] .situs-depan .bg-white {
+    background-color: #11161d;
+}
+
+html[data-theme='dark'] .situs-depan .bg-slate-50 {
+    background-color: #0f141a;
+}
+
+html[data-theme='dark'] .situs-depan .bg-slate-100 {
+    background-color: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .text-slate-900,
+html[data-theme='dark'] .situs-depan .text-slate-800 {
+    color: #f1f5f9;
+}
+
+html[data-theme='dark'] .situs-depan .text-slate-700 {
+    color: #e2e8f0;
+}
+
+html[data-theme='dark'] .situs-depan .text-slate-600 {
+    color: #cbd5e1;
+}
+
+html[data-theme='dark'] .situs-depan .text-slate-500,
+html[data-theme='dark'] .situs-depan .text-slate-400 {
+    color: #94a3b8;
+}
+
+html[data-theme='dark'] .situs-depan .border-slate-200 {
+    border-color: #26303b;
+}
+
+html[data-theme='dark'] .situs-depan .border-slate-300 {
+    border-color: #334155;
+}
+
+html[data-theme='dark'] .situs-depan .border-slate-100 {
+    border-color: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #26303b;
+}
+
+html[data-theme='dark'] .situs-depan .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .hover\:bg-slate-50:hover,
+html[data-theme='dark'] .situs-depan .hover\:bg-slate-100:hover {
+    background-color: #1b232c;
+}
+
+html[data-theme='dark'] .situs-depan .hover\:text-ink:hover {
+    color: #f1f5f9;
+}
+
+html[data-theme='dark'] .situs-depan .hover\:border-accent:hover {
+    border-color: #dc2626;
+}
+

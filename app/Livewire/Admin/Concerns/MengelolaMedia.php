@@ -28,6 +28,15 @@ trait MengelolaMedia
         $this->sedangUnggah = false;
     }
 
+    /** Buang satu berkas dari pilihan sebelum antrean dibuat. */
+    public function hapusBerkasBaru(int $indeks): void
+    {
+        unset($this->berkasBaru[$indeks]);
+
+        $this->berkasBaru = array_values($this->berkasBaru);
+        $this->ditolak = [];
+    }
+
     public function unggah(): void
     {
         $pengunggah = app(PengunggahMediaProduk::class);

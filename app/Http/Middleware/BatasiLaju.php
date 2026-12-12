@@ -14,15 +14,15 @@ use Symfony\Component\HttpFoundation\Response;
  * dihitung adalah permintaan HTTP — dan karena jawabannya memang harus 429,
  * bukan pesan galat di dalam halaman.
  *
- * Pembatas di dalam komponen hanya dapat mengubah tampilan: komponen tetap
- * mengembalikan 200, sehingga pengawas lalu lintas, pengawas uptime, dan
- * peramban tidak pernah tahu ada yang sedang dibatasi. Untuk halaman checkout
- * dan lacak pesanan, keduanya publik, 429 adalah jawaban yang benar.
+ * Dua lapis kunci dipakai:
  *
- * Kuncinya memuat alamat (dalam bentuk sidik jari) dan, bila ada, sesi.
- * Memakai keduanya membuat satu alamat di balik NAT tidak menghabiskan jatah
- * seluruh pengguna di jaringan yang sama, sementara membuka sesi baru tetap
- * tidak cukup untuk mengelak: kunci alamatnya tetap sama.
+ *   1. IP + sesi: kuota normal per pengunjung. Satu kantor di balik NAT tidak
+ *      saling menghabiskan jatah, karena setiap peramban punya sesi sendiri.
+ *   2. IP saja: pagar atas yang lebih longgar. Tanpa lapis ini, siapa pun
+ *      dapat menghapus cookie sesi untuk mendapat kuota baru tanpa batas.
+ *
+ * Di produksi, RateLimiter sebaiknya memakai Redis. Penyimpan file hanya
+ * berlaku per node: dua node load-balanced akan menghitung kuota terpisah.
  */
 class BatasiLaju
 {
@@ -49,16 +49,30 @@ class BatasiLaju
 
         [$percobaan, $menit] = [(int) $batas[0], (int) $batas[1]];
 
-        $sidik = 'laju:'.$kunci.':'.hash('sha256', (string) $request->ip());
-
         if ($percobaan <= 0) {
             return $next($request);
         }
 
-        if (RateLimiter::tooManyAttempts($sidik, $percobaan)) {
-            $tunggu = RateLimiter::availableIn($sidik);
+        $ip = hash('sha256', (string) $request->ip());
+        $sesi = $request->hasSession()
+            ? hash('sha256', (string) $request->session()->getId())
+            : '';
+
+        $kunciSesi = 'laju:'.$kunci.':'.$ip.($sesi !== '' ? ':'.$sesi : '');
+        $kunciIp = 'laju-ip:'.$kunci.':'.$ip;
+        $batasIp = max($percobaan, $percobaan * 4);
+
+        $terlaluCepat = RateLimiter::tooManyAttempts($kunciSesi, $percobaan)
+            || RateLimiter::tooManyAttempts($kunciIp, $batasIp);
+
+        if ($terlaluCepat) {
+            $tunggu = max(
+                RateLimiter::availableIn($kunciSesi),
+                RateLimiter::availableIn($kunciIp),
+            );
 
             return response()->view('errors.429', [
+                'retryAfter' => $tunggu,
                 'menit' => max(1, (int) ceil($tunggu / 60)),
             ], 429, [
                 'Retry-After' => (string) $tunggu,
@@ -66,7 +80,8 @@ class BatasiLaju
             ]);
         }
 
-        RateLimiter::hit($sidik, $menit * 60);
+        RateLimiter::hit($kunciSesi, $menit * 60);
+        RateLimiter::hit($kunciIp, $menit * 60);
 
         return $next($request);
     }

@@ -5,7 +5,7 @@ namespace App\Livewire\Front;
 use App\Models\Product;
 use App\Models\ProductLike;
 use App\Models\User;
-use Illuminate\Support\Facades\RateLimiter;
+use App\Support\PembatasLaju;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -62,16 +62,15 @@ class SukaProduk extends Component
             return;
         }
 
-        $kunci = 'suka:'.session()->getId();
-        $batas = 60;
+        $tunggu = PembatasLaju::terlaluCepat('product_like', 60);
 
-        if (RateLimiter::tooManyAttempts($kunci, $batas)) {
-            $this->pesan = 'Terlalu banyak. Tunggu sebentar.';
+        if ($tunggu !== null) {
+            $this->pesan = __('site.product.like_rate_limited');
 
             return;
         }
 
-        RateLimiter::hit($kunci, 60);
+        PembatasLaju::hit('product_like', 1);
 
         $pengguna = auth()->user();
 

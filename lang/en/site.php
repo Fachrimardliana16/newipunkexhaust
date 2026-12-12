@@ -4,7 +4,7 @@ return [
 
     'brand' => [
         'tagline' => 'Precision exhaust, measured before cutting.',
-        'fallback_name' => 'Bites Exhaust',
+        'fallback_name' => 'Ipunk Exhaust',
     ],
 
     'nav' => [
@@ -30,6 +30,8 @@ return [
         'faq_title' => 'Frequently asked questions',
         'faq_subtitle' => 'What buyers ask most often before ordering.',
         'faq_all' => 'All FAQs',
+        'faq_eyebrow' => 'FAQ',
+        'faq_count' => ':count questions',
 
         'about_part' => 'About',
         'categories_title' => 'Pick by what you need',
@@ -60,7 +62,7 @@ return [
         'hero_eyebrow' => 'Race-grade, hand-built',
         'hero_headline' => 'Precision exhaust, measured before it is cut',
         'hero_subheadline' => 'Full systems, slip-ons, and headers for daily rides and the track. Every unit is test-fitted before shipping.',
-        'hero_cta_catalog' => 'Explore catalog',
+        'hero_cta_catalog' => 'Shop the catalog',
         'hero_cta_vehicle' => 'Select your vehicle',
         'categories_eyebrow' => 'Categories',
         'products_eyebrow' => 'Featured',
@@ -68,9 +70,11 @@ return [
         'garage_semua' => 'All categories',
         'garage_tombol' => 'View products',
         'community_title' => 'Built with our parts',
-        'community_subtitle' => 'Photos from customers who already fitted our parts.',
+        'community_subtitle' => 'Product photos from our workshop and fitted builds.',
         'community_eyebrow' => 'Gallery',
         'community_beli' => 'Shop this part',
+        'gallery_photos' => ':count photos',
+        'gallery_featured' => 'Featured',
         'fitur_1_judul' => 'Weld warranty',
         'fitur_1_sub' => 'Checked before shipping',
         'fitur_2_judul' => 'Ready to fit',
@@ -82,10 +86,10 @@ return [
         'langkah_part' => 'Ordering',
         'langkah_judul' => 'How to order for first-timers',
         'langkah_judul_singkat' => 'Step',
-        'langkah_1' => 'Pick a product — filter by category and bike type.',
-        'langkah_2' => 'Check the variant — confirm diameter and material.',
-        'langkah_3' => 'Pay — manual transfer, upload proof on the order page.',
-        'langkah_4' => 'Receive — tracking number sent via WhatsApp.',
+        'langkah_1' => 'Pick a product. Filter by category, price, or keyword.',
+        'langkah_2' => 'Check the variant: confirm diameter and material.',
+        'langkah_3' => 'Pay by manual transfer or PayPal, then upload the proof on the order page.',
+        'langkah_4' => 'Receive the tracking number by WhatsApp once the order ships.',
         'stats_judul' => 'Used on track and daily rides',
         'blog_judul' => 'Workshop notes',
         'layanan_judul' => 'Workshop services',
@@ -101,11 +105,32 @@ return [
         'hero_next' => 'Next slide',
         'hero_pick' => 'Go to slide :n',
         'hero_toggle' => 'Pause or play automatic slides',
+        'hero_play' => 'Play slides',
+        'hero_pause' => 'Pause slides',
+        'nav_cta' => 'Custom build',
+        'about_eyebrow' => 'About the workshop',
+        'about_judul' => 'Measured, welded, and test-fitted in the workshop.',
+        'catalog_eyebrow' => 'Catalog',
+        'catalog_search' => 'Search by product, model, or SKU',
+        'process_eyebrow' => 'Ordering',
+        'services_eyebrow' => 'Workshop',
+        'services_sub' => 'Fitting, repack, and sizing help from the same workshop that builds the exhaust.',
+        'stats_kicker' => 'At a glance',
+        'visit_title' => 'Visit the workshop',
+        'visit_sub' => 'Come by with your vehicle, or send the model and year first.',
+        'visit_maps' => 'Open in Google Maps',
     ],
 
     'product' => [
+        'zoom_image' => 'Zoom image',
+        'zoom_close' => 'Close zoomed image',
+        'zoom_hint' => 'Click outside or press Esc to close.',
         'like_hint' => 'Like this product to mark your interest',
         'liked' => 'Liked products',
+        'view' => 'View product',
+        'like' => 'Like this product',
+        'unlike' => 'Remove like',
+        'like_rate_limited' => 'Too many likes in a short time. Try again in a minute.',
         'add_to_cart' => 'Add to Cart',
         'buy_now' => 'Buy Now',
         'share_whatsapp' => 'Ask on WhatsApp',
@@ -140,6 +165,27 @@ return [
         'spec_lang' => 'English translation (optional)',
     ],
 
+    'media' => [
+        'preview_3d' => '3D preview',
+        'drag_rotate' => 'Drag to rotate. Pinch or scroll to zoom.',
+        'audio_sample' => 'Sound sample',
+        'download_sample' => 'Download the sound sample',
+        'version_a' => 'Version A',
+        'version_b' => 'Version B',
+        'compare_hint' => 'Switch between both recordings to compare them.',
+    ],
+
+    'search' => [
+        'min_chars' => 'Type at least two characters to search.',
+        'all_results' => 'See all results',
+        'no_categories' => 'No matching categories.',
+        'results_count' => ':count products found.',
+    ],
+
+    'whatsapp' => [
+        'panel_body' => 'Ask about fitment, materials, or build time. Send the model and year and we reply with a recommendation.',
+    ],
+
     'catalog' => [
         'title' => 'Product Catalog',
         'filter' => 'Filter',
@@ -163,9 +209,11 @@ return [
         'empty_multi' => 'Nothing matches all :count filters at once. Remove one to broaden the results.',
         'empty_keyword' => 'No product contains ":kata". Try another word, or check the spelling.',
         'empty_category' => 'The :kategori category has no published product yet.',
+        'rate_limited' => 'Too many searches. Try again in :min minute(s).',
     ],
 
     'cart' => [
+        'product' => 'Product',
         'title' => 'Cart',
         'empty' => 'Your cart is empty.',
         'empty_hint' => 'Start from the catalog to pick a product.',
@@ -193,8 +241,14 @@ return [
     'checkout' => [
         'country' => 'Destination country',
         'currency' => 'Currency',
-        'shipping_intl_quote' => 'international shipping is quoted manually after the order arrives',
-        'intl_note' => 'International delivery needs the address in Latin characters and shipping is quoted manually by our team.',
+        'shipping_intl_quote' => 'international shipping is quoted before payment',
+        'shipping_after_quote' => 'Quoted before payment',
+        'total_before_shipping' => 'Total before shipping',
+        'terms_agree' => 'I agree to the',
+        'terms_link' => 'Terms and Conditions',
+        'privacy_link' => 'Privacy Policy',
+        'terms_and' => 'and',
+        'intl_note' => 'International delivery is available. Shipping is quoted by our team before you pay.',
 
         'title' => 'Checkout',
         'guest_note' => 'No account needed to place an order.',
@@ -221,10 +275,10 @@ return [
         'summary' => 'Order Summary',
         'currency_hint' => 'US Dollar. Prices and charges are in dollars.',
         'intl_title' => 'Shipping to :negara',
-        'intl_address' => 'Write the address in Latin characters. Street name and number are enough — do not mix in the local script.',
-        'intl_shipping' => 'International shipping is quoted manually by our team after the order arrives. We will contact you by email or WhatsApp before shipping.',
+        'intl_address' => 'Write the address exactly as it should appear on the shipping label. Local scripts are welcome.',
+        'intl_shipping' => 'International shipping is quoted by our team before payment. We will contact you after the order is placed; do not pay until the quote is ready.',
         'intl_duty' => 'Import duties and taxes in the destination country are the buyer\'s responsibility.',
-        'intl_currency' => 'All prices and charges are in US dollars. :kode is only the suggested dialling code.',
+        'intl_currency' => 'All prices and charges are in US dollars. Phone numbers may include a country code.',
     ],
 
     'paypal' => [
@@ -255,7 +309,7 @@ return [
         'status_pending' => 'pending',
         'reupload_hint' => 'Upload again only if we ask for a correction. The limit is three times per hour per order.',
         'transfer_to' => 'Transfer to',
-        'account_name' => 'a.n. :nama',
+        'account_name' => 'Account name: :nama',
         'amount' => 'Amount',
         'amount_hint' => 'Transfer exactly the amount above so the payment can be matched easily. Include the order number in the transfer note if possible.',
         'no_account' => 'No bank account configured',
@@ -278,6 +332,8 @@ return [
     'order' => [
         'success_title' => 'Order received',
         'success_body' => 'Keep this order number to track its status.',
+        'shipping_quote_pending_title' => 'Shipping quote pending',
+        'shipping_quote_pending_body' => 'This is an international order. Our team will confirm the shipping cost before you pay. Do not transfer money or start a PayPal payment until the quote is ready.',
         'number' => 'Order number',
         'track' => 'Track Order',
         'track_hint' => 'Enter the order number and the email used when ordering.',
@@ -289,6 +345,13 @@ return [
         'tracking_number' => 'Tracking No.',
         'print_invoice' => 'Print Invoice',
         'manual_instructions' => 'Payment Instructions',
+        'cancelled_body' => 'This order was cancelled. Its stock has been released.',
+        'paypal_unpaid_body' => 'This order is not paid yet. Complete the payment on PayPal. The order is processed after the payment is confirmed.',
+        'paypal_pay' => 'Pay with PayPal',
+        'paypal_delay' => 'PayPal confirmation can take a moment.',
+        'manual_transfer_body' => 'Transfer the total to one of the accounts below, then upload the proof on the order page. The order is processed after the payment is verified.',
+        'manual_verified' => 'Payment verified',
+        'account_holder' => 'Account name',
     ],
 
     'contact' => [
@@ -324,6 +387,7 @@ return [
     'cookie' => [
         'title' => 'Cookies',
         'body' => 'Essential cookies keep the site working: your session, the shipping zone you pick, and your language. Analytics cookies (Google Analytics and Meta Pixel) are set only if you accept them. Personal data stays encrypted and is never sold.',
+        'body_short' => 'Analytics cookies are set only with your consent. Essential cookies keep the store working.',
         'accept' => 'Accept analytics',
         'decline' => 'Essential only',
         'learn_more' => 'Learn more',
@@ -346,6 +410,21 @@ return [
         'required' => 'required',
     ],
 
+    'maintenance' => [
+        'label' => 'Service window',
+        'status_label' => 'Status',
+        'offline' => 'Offline',
+        'status_title' => 'Storefront offline',
+        'status_body' => 'The store is closed while maintenance is in progress. This page will be available again when the work is complete.',
+        'contact_title' => 'Need to reach us?',
+        'contact_body' => 'Send a message and include your order number so we can find it faster.',
+        'whatsapp' => 'WhatsApp',
+        'email' => 'Email',
+        'hours' => 'Business hours',
+        'address' => 'Workshop',
+        'footer_status' => '503 / Service window',
+    ],
+
     'errors' => [
         '429_title' => 'Too many requests',
         '429_body' => 'Try again in :seconds seconds.',
@@ -366,6 +445,10 @@ return [
         'title' => 'Frequently asked questions',
         'meta' => 'Answers about payment, shipping, and our products.',
         'empty' => 'No questions have been published yet.',
+        'group_general' => 'General',
+        'group_payment' => 'Payment',
+        'group_shipping' => 'Shipping',
+        'group_product' => 'Product and fitment',
     ],
 
     /* ═══════════════════════════════════════════════════════════════════
@@ -500,7 +583,7 @@ return [
             'tersimpan' => 'saved',
             'belum_ada_berkas' => 'no file yet',
             'kosong' => 'empty',
-            'belum_dipilih' => '— not selected —',
+            'belum_dipilih' => 'Not selected',
             'hapus_kredensial' => 'Delete stored credentials',
             'aktifkan' => 'Enable',
             'daftar_perangkat' => 'Notification device list',
@@ -516,7 +599,7 @@ return [
             'tambah_slide' => 'Add slide',
             'tambah_slide_pertama' => 'Add the first slide',
             'belum_ada_slide' => 'No slides yet.',
-            'belum_bisa_tayang' => 'Cannot go live yet — upload an image or video first.',
+            'belum_bisa_tayang' => 'Cannot go live yet. Upload an image or video first.',
             'kosong_bawaan' => 'The home hero uses the default layout until the first slide is added.',
             'sunting' => 'Edit',
             'naikkan' => 'Move up',
@@ -545,9 +628,9 @@ return [
             'kelompok' => 'Group',
             'pertanyaan' => 'Question',
             'pertanyaan_id' => 'Question',
-            'pertanyaan_en' => 'Question — optional',
+            'pertanyaan_en' => 'Question (optional)',
             'jawaban_id' => 'Answer',
-            'jawaban_en' => 'Answer — optional',
+            'jawaban_en' => 'Answer (optional)',
             'kosong_terjemahan' => 'Leave blank if there is no translation yet.',
             'belum_ada_en' => 'No English version yet',
             'tampil' => 'Visible',
@@ -574,9 +657,9 @@ return [
             'cari_placeholder' => 'Search category name or slug…',
             'nama' => 'Name',
             'nama_id' => 'Name',
-            'nama_en' => 'Name — optional',
+            'nama_en' => 'Name (optional)',
             'deskripsi_id' => 'Description',
-            'deskripsi_en' => 'Description — optional',
+            'deskripsi_en' => 'Description (optional)',
             'slug' => 'Slug',
             'slug_hint' => 'Used in the page address. Filled in automatically from the name.',
             'produk' => 'Products',
@@ -608,7 +691,7 @@ return [
             'kunci_belum' => 'Web push keys are not set up yet.',
             'kunci_cara' => 'How to create the keys is documented in that file.',
             'blokir_peramban' => 'Notifications are blocked for this site in your browser settings.',
-            'jendela_privat' => 'The browser is in private window mode — permission will not persist.',
+            'jendela_privat' => 'The browser is in private window mode. Permission will not persist.',
             'ios_syarat' => 'iOS: requires Safari 16.4 or newer, and the site must be added to the home screen first.',
             'android_baterai' => 'Android: battery optimization can delay notifications by several minutes.',
         ],
@@ -661,7 +744,7 @@ return [
             'tidak_dapat_dipulihkan' => 'cannot be restored',
             'cron_catatan' => 'Laravel does not run scheduled tasks by itself. One cron entry is needed on the server',
             'cron_berjalan_terus' => 'which runs continuously.',
-            'cron_kalau_tidak_ada' => 'If none exists, only the button above applies — automatic backups do not run.',
+            'cron_kalau_tidak_ada' => 'If none exists, only the button above applies. Automatic backups do not run.',
             'harian_0200' => 'The daily 02.00 backup only runs when the scheduler is on',
         ],
         /* [[/AUTO:cadangan]] */
@@ -751,7 +834,7 @@ return [
             'pesanan' => 'Orders',
             'tutup' => 'Close',
             'tutup_rincian' => 'Close details',
-            'akun_sendiri' => 'This is the account in use — its role cannot be changed from here.',
+            'akun_sendiri' => 'This is the account in use. Its role cannot be changed from here.',
             'belum_ada_akun' => 'No panel accounts besides this one.',
             'halaman_pelanggan' => 'Customers page',
             'kebijakan_catatan' => 'What appears here is read from the panel policy, not rewritten.',
@@ -996,7 +1079,7 @@ return [
             'info_dasar' => 'Product name',
             'nama_produk' => 'Product name',
             'nama_id' => 'Name',
-            'nama_en' => 'Name — optional',
+            'nama_en' => 'Name (optional)',
             'english_name' => 'English name (optional)',
             'slug' => 'Slug',
             'slug_hint' => 'Filled in automatically from the name. Change only if needed.',
@@ -1006,7 +1089,7 @@ return [
             'ringkasan_hint' => 'Appears on catalog cards and the share preview.',
             'deskripsi_lengkap' => 'Full description',
             'deskripsi_id' => 'Description',
-            'deskripsi_en' => 'Description — optional',
+            'deskripsi_en' => 'Description (optional)',
             'kosong_terjemahan' => 'Leave blank if there is no translation.',
             'kategori' => 'Category',
             'pilih_kategori' => 'Choose a category…',
@@ -1166,15 +1249,29 @@ return [
     'halaman' => [
         'kebijakan_privasi' => [
             'judul' => 'Privacy Policy',
-            'isi' => 'Data we store: name, email, WhatsApp number, and shipping address, used only to process your order. '
-                .'All personal data is stored encrypted. IP addresses are recorded as hashes, not as the original address. '
-                .'We do not sell customer data to third parties. Data removal requests can be sent to :email',
+            'isi' => "Ipunk Exhaust collects only the information needed to sell, build, and deliver exhaust systems, and to answer your questions.\n\n"
+                ."What we collect: your name, email address, phone or WhatsApp number, shipping address, order contents and totals, payment status, and any message you send through the contact form. If you create an account, we also store your sign-in email and a hashed password. Uploaded transfer receipts are stored as private files.\n\n"
+                ."Why we use it: to process and ship your order, send transactional updates by email or WhatsApp, arrange delivery with a courier, verify manual payments, answer support requests, prevent fraud and abuse, and keep records required for accounting, warranty, and tax.\n\n"
+                ."Payments: manual transfers are verified from the receipt you upload. PayPal processes card and PayPal payments on its own systems; we receive the transaction identifier, status, payer email, and amount, but never your card number or PayPal password.\n\n"
+                ."Cookies and similar storage: essential cookies keep your session, cart, language, and security tokens working. A shipping-zone cookie and analytics or advertising scripts are used only after you choose Accept analytics in the cookie notice. Choosing Essential only leaves these optional tools switched off.\n\n"
+                ."Analytics and advertising: when enabled and consented to, Google Analytics or Meta Pixel may collect device, browser, page, and approximate location data. Those providers process data under their own privacy terms. We do not sell customer data.\n\n"
+                ."Who we share with: shipping couriers receive the name, address, and phone number needed for delivery; payment providers receive the data needed to complete payment; email and WhatsApp delivery providers process message content and recipient contact details; our hosting provider stores the application and database. We share only what each service needs.\n\n"
+                ."Security and retention: personal data in the database is encrypted where the application supports it, IP addresses used for rate limiting are stored as one-way hashes, access is limited to authorised store staff, and payment payloads are encrypted. We keep order and payment records while they are needed for fulfilment, warranty, accounting, fraud prevention, and legal obligations, then delete or anonymise them.\n\n"
+                ."Your choices: you may ask to access, correct, or delete your personal data, or object to optional processing, by writing to :email. We may ask you to verify your identity. Some records must be retained where the law requires it, and deleting optional cookies in your browser does not affect essential store functions.\n\n"
+                ."This store is not directed to children. We may update this policy when our practices change; the current version is always published on this page.\n\n"
+                ."Last updated: 24 November 2026.",
         ],
         'syarat_ketentuan' => [
             'judul' => 'Terms and Conditions',
-            'isi' => 'An order is valid once payment is received. Orders unpaid within 24 hours are cancelled automatically '
-                .'and stock is returned. Warranty covers manufacturing defects, not damage caused by incorrect installation. '
-                .'Racing-series products are for track use only.',
+            'isi' => "These terms apply when you order from Ipunk Exhaust. By placing an order you confirm that the information you provide is accurate and that you are allowed to use the chosen payment method.\n\n"
+                ."Products: exhaust systems are built or prepared to order. Photos, renders, and dimensions are illustrative; welds, finish, and small dimensional differences are normal in hand-built parts. Check fitment for your motorcycle and check that the product is legal for your intended use. Racing-series products may be intended for track or off-road use only and may not be legal on public roads.\n\n"
+                ."Prices and payment: prices are shown in US dollars (USD). Payment is available by manual bank transfer or PayPal. An order becomes binding when payment is received and accepted. International shipping is quoted separately before payment; the order total is updated when the quote is set. Import duties, taxes, and customs fees charged by the destination country are the buyer's responsibility.\n\n"
+                ."Order acceptance and cancellation: all orders depend on stock and production capacity. We may cancel and refund an order when an item is unavailable, when a price or description error is material, or when we reasonably suspect fraud. Orders not paid within 24 hours are cancelled automatically and reserved stock is released.\n\n"
+                ."Delivery: domestic and international delivery times are estimates, not guarantees. Risk passes to you when the courier delivers the order. Inspect the package on arrival and report visible damage or missing items promptly, with photos and the order number.\n\n"
+                ."Returns, refunds, and warranty: contact us before returning anything. Custom or made-to-order items cannot be returned for a change of mind, but defective items are covered by warranty. Warranty covers manufacturing defects; it does not cover incorrect installation, normal wear, crash damage, misuse, or unauthorised modification. Approved refunds are returned through the original payment method after inspection. These terms do not remove rights you have under applicable consumer law.\n\n"
+                ."Content and liability: the store name, logo, photos, and text belong to Ipunk Exhaust or their respective owners and may not be reused commercially without permission. To the extent permitted by law, we are not liable for indirect losses caused by delays outside our control. Nothing in these terms excludes liability that cannot legally be excluded.\n\n"
+                ."Governing law and contact: these terms are governed by the laws of Indonesia. Questions about an order, return, or these terms can be sent to :email.\n\n"
+                ."Last updated: 24 November 2026.",
         ],
 
     ],
@@ -1207,11 +1304,11 @@ return [
         'faq' => [
             'pertanyaan_id_wajib' => 'The question is required.',
             'jawaban_id_wajib' => 'The answer is required.',
-            'jawaban_terlalu_pendek' => 'The answer must be at least ten characters — a one-word answer helps no one.',
+            'jawaban_terlalu_pendek' => 'The answer must be at least ten characters. A one-word answer helps no one.',
             'kelompok_tidak_dikenal' => 'Unknown group.',
             'disimpan_baru' => 'New FAQ saved.',
             'disimpan' => 'Changes saved.',
-            'dinonaktifkan' => 'FAQ deactivated — no longer shown on the site.',
+            'dinonaktifkan' => 'FAQ deactivated. It is no longer shown on the site.',
             'dihapus' => 'FAQ deleted.',
             'urutan_disimpan' => 'FAQ order saved.',
         ],
@@ -1292,7 +1389,7 @@ return [
             'tersimpan' => 'Settings saved.',
             'uji_gagal_jalan' => 'The test could not run: :pesan',
             'cek_log' => 'check the logs for details',
-            'isi_email_dulu' => 'Fill in "Admin email" with a valid address first — the test email is sent there.',
+            'isi_email_dulu' => 'Fill in "Admin email" with a valid address first. The test email is sent there.',
             'email_uji_terkirim' => 'Test email sent to :email.',
             'email_uji_gagal' => 'The test email failed to send.',
             'paypal_ok' => 'PayPal connection succeeded.',
@@ -1338,7 +1435,6 @@ return [
             'ditarik' => 'product removed from the catalog.',
             'tidak_unggulan' => 'product is no longer featured.',
             'kategori_tidak_ada' => 'Destination category not found.',
-            'dilewati_sudah_dipesan' => 'skipped: already ordered. Just unpublish it from the catalog.',
             'dihapus' => 'product deleted.',
             'massal_dihapus' => 'products deleted',
             'kategori_tidak_ditemukan' => 'The selected category does not exist.',
@@ -1392,7 +1488,6 @@ return [
             'bantuan_push' => 'Panel notifications appear in the browser even when the panel is closed. Requires browser permission, once per device.',
         ],
         'produk' => [
-            'sudah_dipesan' => 'This product has already been ordered, so it is not deleted. Just unpublish it from the catalog.',
             'ditarik_singkat' => 'Product removed from the catalog.',
             'tanpa_varian_terbit' => 'The product has no variants yet, so it cannot be published.',
             'berat_wajib' => 'Weight is required because it is used to calculate shipping.',

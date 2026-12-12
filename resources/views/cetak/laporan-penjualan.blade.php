@@ -90,7 +90,7 @@
 
 <div class="tajuk">
     <div>
-        <p class="nama-toko">{{ $toko->teks('site_name', 'Bites Exhaust') }}</p>
+        <p class="nama-toko">{{ $toko->teks('site_name', 'Ipunk Exhaust') }}</p>
         <p class="kecil" style="margin:4px 0 0">{{ $toko->teks('site_tagline') }}</p>
     </div>
 

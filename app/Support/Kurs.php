@@ -6,42 +6,70 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Kurs mata uang, dan konversi harga ke mata uang asing.
+ * Kurs USD→IDR untuk menyalin harga lama ke kolom dolar.
  *
- * Kebutuhan: pembeli kadang menanyakan harga dalam dolar. Menuliskannya sebagai
- * angka tetap di kode akan salah begitu kurs bergerak, jadi kurs diambil dari
- * sumber publik dan disimpan sementara.
+ * Harga jual TIDAK dihitung dari kurs saat halaman dirender: nilainya sudah
+ * disalin ke `base_price_usd` / `price_adjustment_usd`. Kelas ini hanya
+ * menyediakan kurs untuk proses penyalinan di CLI/panel dan sebagai cadangan
+ * bila kolom USD lama belum terisi.
  *
  * Aturan yang dipegang:
  *
- *  - GAGAL DENGAN TENANG. Bila sumber kurs tidak dapat dihubungi, halaman tetap
- *    tampil tanpa harga asing. Harga rupiah TIDAK PERNAH bergantung pada ini —
- *    itu harga yang benar-benar ditagih.
- *  - Kurs disimpan 6 jam. Lebih pendek berarti memanggil API terus; lebih
- *    panjang berarti angka yang ditampilkan mulai menyimpang.
- *  - Angka dolar selalu diberi label "perkiraan". Menampilkan kurs hasil konversi
- *    seolah harga pasti membuat pembeli merasa ditipu saat pembayaran.
+ *  - RENDER TIDAK PERNAH MENUNGGU API. `usd()` hanya membaca cache. Hanya
+ *    command terjadwal `iksan:perbarui-kurs` yang boleh memanggil jaringan.
+ *  - GAGAL DENGAN TENANG. Bila sumber tidak dapat dihubungi, nilai cache lama
+ *    tetap dipakai sampai percobaan berikutnya.
+ *  - Kurs disimpan 6 jam; penjadwal memperbaruinya pada interval yang sama.
  */
 class Kurs
 {
     private const KUNCI = 'kurs:usd-idr';
 
-    /** Mata uang yang ditampilkan sebagai perkiraan di samping rupiah. */
-    public const TAMPIL = ['USD'];
+    /**
+     * Kurs yang sudah tersimpan di cache.
+     *
+     * Tidak pernah menyentuh jaringan. Dipakai jalur render halaman: menunggu
+     * dua API dengan timeout 4 detik di tengah request membuat halaman produk
+     * bergantung pada kecepatan frankfurter.dev, dan cache dingin yang tiba
+     * bersamaan dapat memicu beberapa permintaan keluar sekaligus.
+     *
+     * @return array{kurs: float, sumber: string, waktu: string}|null
+     */
+    public static function tersimpan(): ?array
+    {
+        $tersimpan = Cache::get(self::KUNCI);
+
+        return is_array($tersimpan) && isset($tersimpan['kurs']) ? $tersimpan : null;
+    }
 
     /**
      * Berapa rupiah untuk 1 USD.
      *
+     * @param  bool  $dariJaringan  Izinkan pengambilan dari API. Hanya untuk
+     *                              command/penjadwal, bukan render halaman.
      * @return array{kurs: float, sumber: string, waktu: string}|null
      */
-    public static function usd(): ?array
+    public static function usd(bool $dariJaringan = false): ?array
     {
-        $tersimpan = Cache::get(self::KUNCI);
+        $tersimpan = self::tersimpan();
 
-        if (is_array($tersimpan) && isset($tersimpan['kurs'])) {
+        if ($tersimpan !== null || ! $dariJaringan) {
             return $tersimpan;
         }
 
+        return self::perbarui();
+    }
+
+    /**
+     * Ambil kurs terbaru dari sumber publik lalu simpan.
+     *
+     * Dipanggil oleh command terjadwal. Kegagalan tidak melempar exception:
+     * kurs lama (bila ada) tetap dipakai sampai percobaan berikutnya.
+     *
+     * @return array{kurs: float, sumber: string, waktu: string}|null
+     */
+    public static function perbarui(): ?array
+    {
         // Sumber tanpa kunci API. Bila gagal, tidak ada galat yang dilempar:
         // halaman harus tetap tampil.
         try {
@@ -93,32 +121,5 @@ class Kurs
         Cache::put(self::KUNCI, $data, now()->addHours(6));
 
         return $data;
-    }
-
-    /**
-     * Perkiraan harga asing untuk satu nominal rupiah.
-     *
-     * @return array{mata: string, teks: string, kurs: float, sumber: string}|null
-     */
-    public static function perkiraan(float|int|string|null $rupiah): ?array
-    {
-        $nilai = (float) $rupiah;
-
-        if ($nilai <= 0) {
-            return null;
-        }
-
-        $usd = self::usd();
-
-        if ($usd === null) {
-            return null;
-        }
-
-        return [
-            'mata' => 'USD',
-            'teks' => '$'.number_format($nilai / $usd['kurs'], 2, '.', ','),
-            'kurs' => $usd['kurs'],
-            'sumber' => $usd['sumber'],
-        ];
     }
 }

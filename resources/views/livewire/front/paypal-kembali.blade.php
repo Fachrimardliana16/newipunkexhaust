@@ -5,7 +5,7 @@
     technical message: all they need is "it worked" or "what is my order
     number so I can contact the store".
 --}}
-<div class="container-page py-10 lg:py-20">
+<div class="container-page py-8 lg:py-20">
     <div class="mx-auto max-w-lg">
 
         @if ($keadaan === 'memproses')
@@ -65,7 +65,7 @@
                         {{-- A clear second chance: the order already exists, only
                              the payment failed. Creating a new order would double
                              the stock reservation. --}}
-                        <a href="{{ route('front.paypal.mulai', $pesanan) }}" class="btn btn-primary">
+                        <a href="{{ route('front.paypal.start', $pesanan) }}" class="btn btn-primary">
                             {{ __('site.paypal.retry') }}
                         </a>
                         <a href="{{ route('front.contact') }}" wire:navigate class="btn btn-outline">

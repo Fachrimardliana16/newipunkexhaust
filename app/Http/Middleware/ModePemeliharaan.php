@@ -43,6 +43,7 @@ class ModePemeliharaan
     private const SELALU_TERBUKA = [
         'admin',
         'livewire',
+        'paypal',
         'up',
         'build',
         'storage',

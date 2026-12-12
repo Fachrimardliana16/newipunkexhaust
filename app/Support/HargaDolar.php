@@ -17,23 +17,23 @@ use Throwable;
  * Indonesia membuat mereka berhenti menghitung sebelum sampai di tombol beli.
  *
  * ── HARGA DISIMPAN PER MATA UANG, BUKAN DIKONVERSI SAAT DITAMPILKAN ────
- * `products.base_price` tetap rupiah dan tetap menjadi harga INDUK: seluruh
- * perhitungan pesanan (subtotal, pajak, diskon, ongkir, laporan) berjalan di
- * atasnya. Perubahan di sini HANYA pada cara harga ditampilkan.
+ * `products.base_price` adalah harga rupiah lama; harga yang dipakai seluruh
+ * perhitungan pesanan (subtotal, pajak, diskon, ongkir, laporan) adalah
+ * `base_price_usd` + `price_adjustment_usd`.
  *
- * Tetapi menampilkan hasil konversi kurs saat render punya dua cacat:
+ * Menampilkan hasil konversi kurs saat render punya dua cacat:
  *
  *   1. Harga berubah setiap kali kurs bergerak, padahal tidak ada yang
  *      mengubah harga. Pembeli melihat $265 hari ini dan $271 besok untuk
- *      ban yang sama.
+ *      barang yang sama.
  *   2. Angka yang tampil tidak sama dengan angka yang ditagih PayPal —
  *      gateway menagih nominal yang dikirim, dan nominal itu berasal dari
- *      rupiah.
+ *      kurs saat checkout, bukan dari harga yang disetujui pemilik toko.
  *
  * Karena itu nilainya DISALIN ke dolar di `base_price_usd` /
- * `price_adjustment_usd` sekali (lihat `salinKeDolar()`), lalu dibaca dari
- * sana. Kurs tetap dipakai, tetapi sebagai alat untuk MENYALIN dan sebagai
- * cadangan bila kolomnya kosong — bukan sebagai harga jual.
+ * `price_adjustment_usd` sekali (lihat `KunciHargaUsd`), lalu dibaca dari
+ * sana. Kurs hanya dipakai saat menyalin, dan tidak pernah memanggil API dari
+ * jalur render halaman.
  *
  * ── CADANGAN, BUKAN ANGKA KARANGAN ─────────────────────────────────────
  * Bila `base_price_usd` kosong DAN kurs tidak dapat dihubungi, `dariRupiah()`
@@ -51,7 +51,8 @@ class HargaDolar
     /**
      * Nominal dolar untuk sebuah harga rupiah.
      *
-     * Urutan: kolom USD yang sudah tersalin → kurs hari ini → null.
+     * Urutan: kolom USD yang sudah tersalin → kurs yang SUDAH ADA DI CACHE →
+     * null. Tidak ada panggilan API dari sini.
      */
     public static function dariRupiah(float|int|string|null $rupiah, float|int|string|null $usd = null): ?float
     {
@@ -106,9 +107,9 @@ class HargaDolar
     /**
      * Harga dolar dari sebuah produk: varian aktif termurah.
      *
-     * Ini pengganti `Product::hargaMulai()` untuk tampilan. Dipisah, bukan
-     * ditambahkan ke model, karena model itu juga dipakai panel admin dan
-     * laporan — dan di sana rupiah tetap satu-satunya angka yang sah.
+     * Ini pengganti `Product::hargaMulai()` untuk tampilan. Dipisah dari model
+     * karena model juga dipakai panel admin dan laporan, yang membaca kolom
+     * dolar yang sama.
      */
     public static function mulai(Product $produk): float
     {

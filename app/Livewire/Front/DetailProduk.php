@@ -50,13 +50,15 @@ class DetailProduk extends Component
             ->id
             ?? $this->product->variants->where('is_active', true)->first()?->id;
 
-        // Dihitung sekali per tampilan, bukan per render. Penulisan per render
-        // akan menghasilkan ribuan UPDATE per hari untuk satu produk populer.
-        //
-        // Kenaikan langsung pada kolom (increment) dipilih, bukan membaca nilai
-        // lalu menulisnya kembali: dua permintaan yang tiba bersamaan dengan
-        // cara baca-lalu-tulis menghasilkan satu kenaikan yang hilang.
-        $this->product->increment('view_count');
+        // Dihitung sekali per sesi per produk. Sebelumnya setiap kunjungan
+        // menulis satu UPDATE; halaman populer menjadi target write berulang
+        // yang tidak diperlukan untuk pengalaman pembeli.
+        $kunciDilihat = 'produk.dilihat.'.$this->product->id;
+
+        if (! session()->has($kunciDilihat)) {
+            $this->product->increment('view_count');
+            session()->put($kunciDilihat, true);
+        }
     }
 
     public function pilihVarian(int $id): void
@@ -197,9 +199,20 @@ class DetailProduk extends Component
             ->terbit()
             ->where('category_id', $this->product->category_id)
             ->whereKeyNot($this->product->id)
-            ->with(['media', 'variants'])
+            // category ikut dimuat: kartu produk membaca nama kategori, dan
+            // tanpa eager load setiap kartu melakukan satu kueri sendiri.
+            ->with(['media', 'variants', 'category'])
             ->take(4)
             ->get();
+
+        // Satu kueri untuk hitungan dan satu untuk status suka, mencakup
+        // produk utama DAN kartu terkait. Sebelumnya kartu terkait dirender
+        // tanpa data suka sehingga angkanya selalu nol.
+        $suka = ProductLike::propsUntuk(
+            collect([$this->product])->concat($terkait),
+            auth()->user(),
+            session()->getId(),
+        );
 
         $judul = $this->product->judul();
         $mediaUtama = $this->product->gambarUtama();
@@ -224,13 +237,7 @@ class DetailProduk extends Component
             'tautanWhatsApp' => $this->tautanWhatsApp(),
             'media3d' => $media3d,
             'audio' => $audio,
-            // Status suka produk ini. Satu kueri hitung + satu kueri status,
-            // keduanya indeks — halaman detail memang memuat satu produk.
-            'suka' => ProductLike::propsUntuk(
-                collect([$this->product]),
-                auth()->user(),
-                session()->getId(),
-            ),
+            'suka' => $suka,
         ])
             ->title($judul.' · '.$toko->teks('site_name'))
             ->layoutData([
@@ -256,7 +263,7 @@ class DetailProduk extends Component
                         ->map(fn (ProductVariant $v) => [
                             'sku' => $v->sku_variant,
                             'nama' => $v->nama(),
-                            'harga' => number_format($v->hargaAkhir(), 2, '.', ''),
+                            'harga_usd' => (float) ($v->hargaAkhirUsd() ?? 0),
                             'stok' => $v->stokTersedia(),
                         ])
                         ->values()
@@ -290,7 +297,7 @@ class DetailProduk extends Component
     {
         $nama = $this->product->judul();
         $kategori = $this->product->category?->nama();
-        $toko = app(Pengaturan::class)->teks('site_name', 'Bites Exhaust');
+        $toko = app(Pengaturan::class)->teks('site_name', 'Ipunk Exhaust');
 
         $bagian = ["{$nama}".($kategori ? " is a {$kategori} product" : '')." from {$toko}."];
 

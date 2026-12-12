@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\PunyaUlid;
+use App\Support\HargaDolar;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,6 +45,30 @@ class CartItem extends Model
     public function hargaSatuan(): float
     {
         return $this->variant?->hargaAkhir() ?? (float) ($this->product->base_price ?? 0.0);
+    }
+
+    /**
+     * Harga jual yang benar-benar dibaca pembeli, dalam dolar.
+     *
+     * hargaSatuan() masih memakai rupiah karena panel admin dan laporan
+     * membutuhkannya. Storefront harus memakai metode ini agar harga tidak
+     * berubah mengikuti kurs setelah base_price_usd dikunci.
+     */
+    public function hargaSatuanUsd(): float
+    {
+        if ($this->variant !== null) {
+            return HargaDolar::dariVarian($this->variant);
+        }
+
+        return HargaDolar::dariRupiah(
+            $this->product?->base_price,
+            $this->product?->base_price_usd,
+        ) ?? 0.0;
+    }
+
+    public function subtotalUsd(): float
+    {
+        return round($this->hargaSatuanUsd() * $this->quantity, 2);
     }
 
     public function subtotal(): float

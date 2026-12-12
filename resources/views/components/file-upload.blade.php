@@ -3,10 +3,12 @@
     'accept' => null,
     'multiple' => false,
     'crop' => null,
+    'compress' => null,
     'id' => null,
     'title' => 'Choose a file or drop it here',
     'hint' => null,
     'loading' => 'Reading file…',
+    'required' => false,
 ])
 
 {{--
@@ -26,9 +28,11 @@
     <input @if ($id) id="{{ $id }}" @endif
            type="file"
            wire:model="{{ $model }}"
+           @if ($required) required aria-required="true" @endif
            @if ($accept) accept="{{ $accept }}" @endif
            @if ($multiple) multiple @endif
-           @if ($crop) data-crop="{{ $crop }}" @endif>
+           @if ($crop) data-crop="{{ $crop }}" @endif
+           @if ($compress) data-compress="{{ $compress }}" @endif>
 
     <span class="upload-icon" aria-hidden="true">
         <x-ikon name="upload" :size="22" />

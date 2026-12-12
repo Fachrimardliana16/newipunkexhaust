@@ -57,7 +57,7 @@ class OrderSeeder extends Seeder
         }
 
         $pelanggan = User::query()->where('role', 'customer')->get();
-        $kupon = Coupon::query()->where('code', 'IKSAN10')->first();
+        $kupon = Coupon::query()->where('code', 'IPUNK10')->first();
 
         foreach (self::STATUS as $i => $status) {
             $hariLalu = 89 - (int) round($i * (89 / max(1, count(self::STATUS) - 1)));

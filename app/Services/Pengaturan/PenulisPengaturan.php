@@ -4,6 +4,7 @@ namespace App\Services\Pengaturan;
 
 use App\Models\Setting;
 use App\Services\Gambar\PengecilGambar;
+use App\Support\CacheKatalog;
 use App\Support\CatatanAktivitas;
 use App\Support\Pengaturan;
 use Illuminate\Http\UploadedFile;
@@ -79,6 +80,11 @@ class PenulisPengaturan
         // halaman depan masih menampilkan nilai lama sampai cache kedaluwarsa.
         Pengaturan::segarkan();
 
+        // Data terstruktur, sitemap, dan cache halaman memuat nama, alamat,
+        // logo, dan tautan toko. Versi katalog dipakai sebagai kunci cache
+        // bersama; tanpa kenaikan ini, JSON-LD masih menunjuk logo lama.
+        CacheKatalog::tandaiBerubah('pengaturan disimpan');
+
         return ['diubah' => array_keys($perubahan), 'dilewati' => []];
     }
 
@@ -101,12 +107,24 @@ class PenulisPengaturan
         $folder = 'settings';
         $namaDasar = $kunci.'-'.now()->format('YmdHis');
 
-        $hasil = $pengecil->proses(
-            $berkas->getRealPath() ?: $berkas->getPathname(),
-            $folder,
-            $namaDasar,
-            lebarMaks: $kunci === 'site_favicon' ? 512 : 1600,
-        );
+        // Logo dan favicon tidak boleh dipotong ke bingkai 4:3: wordmark
+        // panjang akan tampak pendek, dan latar transparan PNG berubah hitam
+        // bila kanvas tidak menyimpan alpha. Favicon memakai PNG agar ikon tab
+        // tetap terbaca di peramban yang belum mendukung favicon WebP.
+        $hasil = $kunci === 'site_favicon'
+            ? $pengecil->prosesFavicon(
+                $berkas->getRealPath() ?: $berkas->getPathname(),
+                $folder,
+                $namaDasar,
+                lebarMaks: 512,
+            )
+            : $pengecil->prosesLogo(
+                $berkas->getRealPath() ?: $berkas->getPathname(),
+                $folder,
+                $namaDasar,
+                lebarMaks: 1600,
+                tinggiMaks: 800,
+            );
 
         $lama = $setting->value;
 
@@ -123,6 +141,10 @@ class PenulisPengaturan
         }
 
         Pengaturan::segarkan();
+
+        // Logo lama masih tersimpan di cache data terstruktur dan di HTML
+        // halaman yang sudah di-cache. Naikkan versi katalog bersama.
+        CacheKatalog::tandaiBerubah('gambar pengaturan diubah');
 
         return $hasil['paths']['full'];
     }
@@ -266,10 +288,15 @@ class PenulisPengaturan
      */
     private function hapusTurunan(string $jalur, string $turunan): void
     {
-        $tanpaEkstensi = preg_replace('/-full\.webp$/', '', $jalur);
+        $tanpaEkstensi = preg_replace('/-full\.[a-z0-9]+$/i', '', $jalur);
 
         try {
-            Storage::disk('public')->delete($tanpaEkstensi.'-'.$turunan.'.webp');
+            // Logo disimpan sebagai WebP, favicon sebagai PNG. Keduanya
+            // dihapus supaya mengganti jenis berkas tidak meninggalkan
+            // turunan lama yang masih dapat diakses.
+            foreach (['webp', 'png'] as $ekstensi) {
+                Storage::disk('public')->delete($tanpaEkstensi.'-'.$turunan.'.'.$ekstensi);
+            }
         } catch (Throwable) {
             // Penghapusan berkas lama bukan alasan untuk menggagalkan simpan.
         }

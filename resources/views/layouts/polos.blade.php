@@ -13,6 +13,7 @@
          dan seluruh sesi setelahnya diam-diam jatuh kembali ke halaman masuk. --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $judul ?? 'Masuk' }} · {{ $toko->teks('site_name', __('site.brand.fallback_name')) }}</title>
+    <x-favicon />
     <script nonce="{{ csp_nonce() }}">
         (function () {
             try {
@@ -24,7 +25,7 @@
             } catch (e) {}
         })();
     </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/admin.css', 'resources/js/app.js'])
 
     {{-- Livewire dimuat eksplisit; lihat catatan di layouts/front.blade.php. --}}
     @livewireStyles

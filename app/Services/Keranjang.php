@@ -7,12 +7,13 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Coupon;
 use App\Models\ProductVariant;
-use App\Models\User;
 use App\Support\HargaDolar;
+use App\Support\PembatasLaju;
 use App\Support\Pengaturan;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -98,16 +99,17 @@ class Keranjang
         //
         // Tanpa batas ini, satu skrip dapat memenuhi keranjang dengan ratusan
         // baris, dan setiap baris menahan koneksi ke basis data saat checkout.
-        $kunci = 'keranjang-tambah:'.session()->getId();
         $batas = (array) config('iksan.rate_limits.cart_add', [60, 1]);
+        $maks = (int) ($batas[0] ?? 60);
+        $tunggu = PembatasLaju::terlaluCepat('cart_add', $maks);
 
-        if (RateLimiter::tooManyAttempts($kunci, (int) ($batas[0] ?? 60))) {
+        if ($tunggu !== null) {
             throw ValidationException::withMessages([
-                'keranjang' => 'Terlalu banyak menambahkan barang. Tunggu sebentar, lalu coba lagi.',
+                'keranjang' => 'Too many items added in a short time. Please wait a moment and try again.',
             ]);
         }
 
-        RateLimiter::hit($kunci, (int) (($batas[1] ?? 1) * 60));
+        PembatasLaju::hit('cart_add', (int) ($batas[1] ?? 1));
 
         $cart = $this->ambilAtauBuat();
 
@@ -132,6 +134,10 @@ class Keranjang
                 'quantity' => $akhir,
             ]);
         }
+
+        // Perpanjang umur keranjang setiap kali dipakai. Keranjang yang
+        // benar-benar ditinggalkan akan dibersihkan penjadwal setelah 30 hari.
+        $cart->update(['expires_at' => now()->addDays(30)]);
 
         $this->segarkan();
 
@@ -264,77 +270,6 @@ class Keranjang
         return $catatan;
     }
 
-    /**
-     * Pindahkan keranjang tamu ke akun saat login.
-     *
-     * Varian yang sama di kedua keranjang digabung, bukan diduplikasi. Indeks
-     * unik (cart_id, product_variant_id) yang menjaminnya di tingkat basis data.
-     */
-    public function gabungkanKe(User $user): void
-    {
-        $sesiId = session()->getId();
-
-        $tamu = Cart::query()->where('session_id', $sesiId)->first();
-        $akun = Cart::query()->where('user_id', $user->id)->first();
-
-        if ($tamu === null) {
-            if ($akun === null) {
-                return;
-            }
-
-            $this->segarkan();
-
-            return;
-        }
-
-        if ($akun === null) {
-            $tamu->update(['user_id' => $user->id, 'session_id' => null]);
-            $this->segarkan();
-
-            return;
-        }
-
-        foreach ($tamu->items as $item) {
-            if ($item->product_variant_id === null) {
-                continue;
-            }
-
-            $ada = $akun->items()->where('product_variant_id', $item->product_variant_id)->first();
-            $tersedia = $item->variant?->stokTersedia() ?? 0;
-
-            if ($tersedia <= 0) {
-                // Varian sudah habis: jangan membuat baris berjumlah nol yang
-                // nantinya ditolak saat checkout.
-                continue;
-            }
-
-            if ($ada) {
-                $ada->update(['quantity' => min($tersedia, $ada->quantity + $item->quantity)]);
-            } else {
-                $akun->items()->create([
-                    'product_id' => $item->product_id,
-                    'product_variant_id' => $item->product_variant_id,
-                    'quantity' => min($tersedia, $item->quantity),
-                ]);
-            }
-        }
-
-        if ($akun->coupon_id === null) {
-            $akun->update(['coupon_id' => $tamu->coupon_id]);
-        }
-
-        // Catatan pembeli ikut pindah. Tanpa ini, catatan yang sudah ditulis
-        // di keranjang tamu hilang begitu ia masuk ke akunnya.
-        if (blank($akun->note) && filled($tamu->note)) {
-            $akun->update(['note' => $tamu->note]);
-        }
-
-        $tamu->items()->delete();
-        $tamu->delete();
-
-        $this->segarkan();
-    }
-
     // ── Internal ────────────────────────────────────────────────────
 
     /** @return Builder<Cart> */
@@ -351,10 +286,21 @@ class Keranjang
 
     private function buat(): Cart
     {
-        $cart = Cart::query()->create([
-            'user_id' => auth()->id(),
-            'session_id' => auth()->check() ? null : session()->getId(),
-        ]);
+        try {
+            $cart = DB::transaction(fn (): Cart => Cart::query()->create([
+                'user_id' => auth()->id(),
+                'session_id' => auth()->check() ? null : session()->getId(),
+                'expires_at' => now()->addDays(30),
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            // Request paralel sudah membuat keranjang untuk pemilik yang sama.
+            // Pakai baris yang menang, jangan gagalkan permintaan pengguna.
+            $cart = $this->query()->first();
+
+            if ($cart === null) {
+                throw new \RuntimeException('Cart could not be loaded after a concurrent create.');
+            }
+        }
 
         $this->segarkan();
 
@@ -386,14 +332,32 @@ class Keranjang
      * `base_price_usd` yang disalin dari kurs), tetapi perhitungan pesanan
      * berjalan penuh dalam dolar supaya konsisten dengan yang dibaca pembeli.
      */
-    public function ringkasan(): array
+    public function ringkasan(bool $sertakanOngkir = true): array
     {
-        $subtotal = $this->subtotalDolar();
+        return $this->biaya($this->subtotalDolar(), $sertakanOngkir ? null : 0.0);
+    }
 
+    /**
+     * Hitung diskon, ongkir, pajak, dan total dari subtotal tertentu.
+     *
+     * Satu-satunya tempat aturan biaya hidup. Keranjang memakai subtotal dari
+     * item yang tampil; checkout memakai subtotal yang dihitung ulang dari
+     * harga varian terbaru. Keduanya harus melewati rumus yang sama, kalau
+     * tidak perubahan aturan pajak/ongkir/kupon dapat membuat angka keranjang
+     * berbeda dari angka yang ditagih.
+     *
+     * @param  float|null  $ongkirPaksa  Null berarti tarif domestik dari
+     *                                   pengaturan; 0.0 dipakai pesanan
+     *                                   internasional yang ongkirnya belum
+     *                                   ditetapkan admin.
+     * @return array{item: int, subtotal: float, diskon: float, ongkir: float, pajak: float, total: float, kupon: Coupon|null}
+     */
+    public function biaya(float $subtotal, ?float $ongkirPaksa = null): array
+    {
         $kupon = $this->kupon();
-        $ongkir = HargaDolar::dariRupiah(
+        $ongkir = $ongkirPaksa ?? (HargaDolar::dariRupiah(
             Pengaturan::instance()->angka('shipping_flat_rate', 0),
-        ) ?? 0.0;
+        ) ?? 0.0);
         $persenPajak = (float) Pengaturan::instance()->angka('tax_percent', 0);
 
         // Kupon diterjemahkan ke dolar lebih dulu (lihat catatan di
@@ -416,7 +380,7 @@ class Keranjang
 
         return [
             'item' => $this->jumlahItem(),
-            'subtotal' => $subtotal,
+            'subtotal' => round($subtotal, 2),
             'diskon' => round($potonganBelanja, 2),
             'ongkir' => round($ongkirAkhir, 2),
             'pajak' => $pajak,

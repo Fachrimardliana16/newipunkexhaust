@@ -19,13 +19,13 @@
             wire:loading.attr="disabled"
             wire:target="alihkan"
             aria-pressed="{{ $disukai ? 'true' : 'false' }}"
-            aria-label="{{ $disukai ? 'Batalkan suka produk ini' : 'Sukai produk ini' }}"
-            title="{{ $disukai ? 'Batalkan suka' : 'Suka' }}"
+            aria-label="{{ $disukai ? __('site.product.unlike') : __('site.product.like') }}"
+            title="{{ $disukai ? __('site.product.unlike') : __('site.product.like') }}"
             class="flex h-11 w-11 items-center justify-center rounded-[var(--r-kecil)] border
-                   transition duration-200 active:scale-95 disabled:opacity-60
+                   transition duration-200 disabled:opacity-60
                    {{ $disukai
-                        ? 'border-accent bg-accent/10 text-accent'
-                        : 'border-line bg-surface/90 text-muted hover:text-accent' }}">
+                        ? 'border-accent bg-accent text-white'
+                        : 'border-line bg-surface/90 text-muted hover:border-accent hover:text-accent' }}">
 
         {{-- Ikon hati: terisi saat disukai, garis saat belum. --}}
         <svg viewBox="0 0 24 24" width="16" height="16" fill="{{ $disukai ? 'currentColor' : 'none' }}"

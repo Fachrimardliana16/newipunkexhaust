@@ -1,16 +1,18 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import './tokens.css';
-@import './hero-race.css';
-@import './navbar.css';
-@import './bottom-nav.css';
-@import './beranda-blok.css';
+@import './toko.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/livewire/src/Features/SupportPagination/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
-@source '../../app/Livewire/**/*.php';
+@source '../views/livewire/front/**/*.blade.php';
+@source '../views/partials/front/**/*.blade.php';
+@source '../views/components/**/*.blade.php';
+@source '../views/errors/**/*.blade.php';
+@source '../views/layouts/front.blade.php';
+@source '../js/app.js';
+@source '../js/bar-aksi.js';
+@source '../../app/Livewire/Front/**/*.php';
 
 /* Wajib untuk Alpine di Livewire.
  *
@@ -25,5 +27,15 @@
  * butuh !important untuk mengalahkan utilitas seperti .flex.
  */
 [x-cloak] {
+    display: none !important;
+}
+
+/* Tanpa JavaScript, konten FAQ yang dikendalikan Alpine harus tetap terbaca.
+   Aturan ini sengaja diletakkan setelah [x-cloak] agar menang urutan sumber. */
+html:not(.js) .faq-sisa {
+    display: block !important;
+}
+
+html:not(.js) [data-faq-toggle] {
     display: none !important;
 }

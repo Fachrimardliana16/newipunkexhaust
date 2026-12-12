@@ -1,10 +1,11 @@
-# Iksan Knalpot
+# Ipunk Exhaust
 
 Toko knalpot: katalog, keranjang, pemesanan, pembayaran transfer manual, dan
 panel admin. Laravel 12 + Livewire 3 + Tailwind 4.
 
 Spesifikasi lengkap ada di `PRD.md`, `DBSCHEMA.md`, dan `WORKFLOW.md`.
-Kemajuan per tugas ada di `CHECKLIST.md`.
+Kemajuan per tugas ada di `CHECKLIST.md`. Untuk produksi dan multi-node, lihat
+`docs/load-balancing.md`.
 
 ---
 
@@ -12,7 +13,7 @@ Kemajuan per tugas ada di `CHECKLIST.md`.
 
 ### 1. Yang harus ada di mesin
 
-- PHP **8.2 atau lebih baru** dengan ekstensi: `pdo_sqlite`, `sqlite3`,
+- PHP **8.5 atau lebih baru** dengan ekstensi: `pdo_sqlite`, `sqlite3`,
   `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `intl`, `gd`, `gmp`
 - Composer 2
 - Node.js 20 atau lebih baru
@@ -65,12 +66,18 @@ Dibuat oleh `db:seed`, semuanya bersandi `password`:
 
 | Peran | Surel |
 | :--- | :--- |
-| Super Admin | `admin@iksanknalpot.test` |
-| Admin (staf) | `staff@iksanknalpot.test` |
+| Super Admin | `admin@ipunkexhaust.test` |
+| Admin (staf) | `staff@ipunkexhaust.test` |
 
 Panel admin: `/admin/login`
 
 **Ganti kedua sandi ini sebelum dipakai sungguhan.**
+
+Akun di atas dibuat oleh `db:seed`. Database yang berasal dari seed lama dapat
+masih memakai domain `@bitesexhaust.test`; itu bukan alamat yang menjamin akun
+ada. Periksa daftar akun di `/admin/pengguna`, atau buat akun panel baru lewat
+halaman tersebut. Alamat **email admin** untuk notifikasi pesanan adalah
+pengaturan toko di `/admin/pengaturan`, bukan alamat akun login.
 
 Yang membedakan keduanya:
 
@@ -89,13 +96,15 @@ Nilai yang sering perlu diubah ada di `/admin/pengaturan`:
 
 - **Rekening tujuan transfer** dan nama pemiliknya
 - **Nama dan deskripsi situs**, logo, favicon
-- **Mode pembayaran** — `manual` (transfer + unggah bukti), `midtrans`,
+- **Mode pembayaran** — `manual` (transfer + unggah bukti), `paypal`,
   atau `both`
 - **Ongkir tetap** dan **persen pajak**
 - **Nomor WhatsApp** tujuan notifikasi
+- **Email admin** — alamat penerima notifikasi pesanan; ini pengaturan toko,
+  bukan akun login panel
 
-Kredensial (kunci Midtrans, sandi SMTP) disimpan **terenkripsi** dan tidak
-pernah ditampilkan kembali — hanya bisa ditimpa atau dihapus.
+Kredensial (Client ID/Secret PayPal, sandi SMTP) disimpan **terenkripsi** dan
+tidak pernah ditampilkan kembali — hanya bisa ditimpa atau dihapus.
 
 ---
 
@@ -158,11 +167,30 @@ location ~* \.(html|php)$ {
 }
 ```
 
-**Penyimpanan berkas.** Aplikasi menyajikan berkas `storage/` sendiri
-(disk `public` memakai `'serve' => true`). Jangan menjalankan
-`php artisan storage:link` di sini — pada berkas sistem exFAT tautan simbolik
-tidak didukung, dan perintah itu menghasilkan `Invalid argument` sambil
-melaporkan seolah berhasil.
+**Penyimpanan berkas.** Media publik disajikan langsung oleh web server/CDN
+lewat symlink `public/storage -> storage/app/public`. Jalankan sekali saat
+deploy:
+
+```bash
+php artisan storage:link
+```
+
+Disk `public` memakai `'serve' => false` supaya gambar tidak melewati PHP.
+Hanya bila symlink benar-benar tidak mungkin (misalnya volume exFAT), setel
+`FILESYSTEM_STORAGE_SERVE=true` sebagai kompromi.
+
+**Cache produksi.** Setelah setiap deploy, build ulang cache konfigurasi,
+rute, dan view:
+
+```bash
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+Jalankan `php artisan schedule:run` lewat cron setiap menit. Penjadwal juga
+menyegarkan kurs dan membersihkan keranjang kedaluwarsa.
 
 **Antrean.** Notifikasi tidak terkirim tanpa `queue:work`. Untuk mencoba cepat
 tanpa pekerja, setel `QUEUE_CONNECTION=sync` di `.env`.

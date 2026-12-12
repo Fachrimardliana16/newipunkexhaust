@@ -102,7 +102,7 @@ class NotifikasiAdmin
      * @param  array<string, mixed>  $butir
      * @return array<string, mixed>
      */
-    private static function lengkapi(array $butir, bool $dilihat, ?string $dilihatPada): array
+    private static function lengkapi(array $butir, bool $dilihat, ?\DateTimeInterface $dilihatPada): array
     {
         return [
             'sidik' => self::sidik($butir),

@@ -5,8 +5,8 @@ namespace App\Support;
 /**
  * Sakelar notifikasi yang dapat dinyalakan/dimatikan admin dari panel.
  *
- * Tujuh sakelar butir lonceng (NotifikasiAdmin) ditambah lima sakelar
- * pengiriman. Nilai dibaca dari tabel `settings` — admin yang mengubahnya di
+ * Tujuh sakelar butir lonceng (NotifikasiAdmin) ditambah sakelar pengiriman
+ * dan push. Nilai dibaca dari tabel `settings` — admin yang mengubahnya di
  * panel harus langsung berlaku tanpa menyentuh berkas .env — dan jatuh ke
  * config('iksan.notifikasi.*') bila barisnya belum ada.
  *
@@ -40,6 +40,9 @@ class SakelarNotifikasi
         'notif_kirim_dibuat' => 'kirim_saat_dibuat',
         'notif_kirim_dibayar' => 'kirim_saat_dibayar',
         'notif_kirim_dikirim' => 'kirim_saat_dikirim',
+        'notif_kirim_batal' => 'kirim_saat_batal',
+        'notif_kirim_ongkir' => 'kirim_saat_ongkir',
+        'notif_kirim_bukti_ditolak' => 'kirim_saat_bukti_ditolak',
         // Pesanan SELESAI: email penutup ke pembeli, dan rekap ke admin.
         // Dua sakelar terpisah karena pemilik toko mungkin tidak ingin email
         // rekap untuk setiap pesanan yang selesai, tetapi tetap ingin pembeli
@@ -92,6 +95,9 @@ class SakelarNotifikasi
             'notif_kirim_dibuat' => 'Surel/WA saat pesanan dibuat',
             'notif_kirim_dibayar' => 'Surel/WA saat pesanan dibayar',
             'notif_kirim_dikirim' => 'Surel/WA saat pesanan dikirim',
+            'notif_kirim_batal' => 'Surel/WA saat pesanan dibatalkan',
+            'notif_kirim_ongkir' => 'Surel/WA saat ongkir internasional siap',
+            'notif_kirim_bukti_ditolak' => 'Surel/WA saat bukti transfer ditolak',
             'notif_kirim_selesai' => 'Surel/WA saat pesanan selesai',
             'notif_kirim_admin_baru' => 'Email ke admin saat pesanan baru masuk',
             'notif_kirim_admin_selesai' => 'Email ke admin saat pesanan selesai',
@@ -113,6 +119,9 @@ class SakelarNotifikasi
             'notif_kirim_dibuat' => 'Dikirim ke pembeli saat pesanan baru masuk.',
             'notif_kirim_dibayar' => 'Dikirim ke pembeli setelah pembayaran diverifikasi.',
             'notif_kirim_dikirim' => 'Dikirim ke pembeli saat pesanan berubah menjadi dikirim.',
+            'notif_kirim_batal' => 'Dikirim ke pembeli saat pesanan dibatalkan, termasuk alasan pembatalannya.',
+            'notif_kirim_ongkir' => 'Dikirim ke pembeli saat ongkir internasional ditetapkan, agar ia bisa melanjutkan pembayaran.',
+            'notif_kirim_bukti_ditolak' => 'Dikirim ke pembeli saat bukti transfer ditolak, agar ia dapat mengunggah ulang.',
             'notif_kirim_selesai' => 'Dikirim ke pembeli sebagai penutup transaksi saat pesanan selesai.',
             'notif_kirim_admin_baru' => 'Ke alamat email admin (diisi di tab Pembayaran atau Kontak). Ini yang memberi tahu Anda ada pesanan masuk tanpa perlu membuka panel.',
             'notif_kirim_admin_selesai' => 'Rekap ke admin setiap pesanan tuntas. Matikan bila terasa terlalu ramai.',

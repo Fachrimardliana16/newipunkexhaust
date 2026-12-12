@@ -1,107 +1,116 @@
-{{--
-    COMMUNITY SHOWCASE — "Built with our parts" (blueprint bagian 5E).
-
-    Sumber foto: media produk yang sudah ada di basis data (`product_media`),
-    diambil dari produk unggulan. Alasannya: foto pelanggan yang benar-benar
-    terpasang di motor belum punya tabel sendiri (itu fitur baru), sedangkan
-    memajang foto karangan berlabel "motornya pelanggan" adalah klaim palsu.
-
-    Jadi judulnya jujur: foto PRODUK yang kami pasang kirim, dengan tautan
-    "beli part ini" yang memang berfungsi. Saat tabel foto pelanggan ada
-    (Tahap 3/4), hanya sumber query di bawah yang diganti.
-
-    Diambil maksimal 5, semuanya `loading="lazy"` — galeri ini di bawah
-    lipatan dan tidak boleh menahan muat halaman.
---}}
 @php
     $galeri = $unggulan ?? collect();
 
-    // Satu foto utama per produk, lewati yang tidak punya media.
+    // Satu foto utama per produk. Galeri ini memakai foto produk yang memang
+    // ada di basis data, bukan foto pelanggan karangan.
     $tampil = $galeri
         ->filter(fn ($p) => $p->media->isNotEmpty())
         ->take(5);
+
+    $utama = $tampil->first();
+    $sisanya = $tampil->skip(1);
+    $fotoUtama = $utama?->media->first();
 @endphp
 
 @if ($tampil->isNotEmpty())
-    {{-- Blok GELAP: jadi penutup visual sebelum CTA, dan memisahkan galeri
-         dari dua blok terang di atasnya.
-
-         Latar TIDAK ditulis dengan utility Tailwind. Sebelumnya kelas
-         `bg-gradient-to-b from-surface to-surface-sunken/60` menimpa
-         `.galeri-blok` yang berisi latar navy (#0a2540) — utility menang atas
-         komponen CSS. Akibatnya blok ini berlatar TERANG sementara CSS-nya
-         tetap mengecat judul putih (`.galeri-blok h2 { color:#fff }`), jadi
-         judul dan subjudul praktis tidak terbaca. Warna gelapnya sekarang
-         datang dari .galeri-blok saja. --}}
-    <section class="galeri-blok relative py-16 lg:py-24" data-reveal>
+    <section id="galeri" class="border-b border-slate-200 bg-slate-50 py-12 lg:py-24">
         <div class="container-page">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <span class="part-no">02 / {{ __('site.home.community_eyebrow') }}</span>
-                <h2 class="font-display mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
-                    {{ __('site.home.community_title') }}
-                </h2>
-                <p class="mt-3 max-w-2xl text-base text-muted lg:text-lg">
-                    {{ __('site.home.community_subtitle') }}
-                </p>
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <p class="part-no">03 / {{ __('site.home.community_eyebrow') }}</p>
+                    <h2 class="mt-3 text-3xl tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+                        {{ __('site.home.community_title') }}
+                    </h2>
+                    <p class="mt-3 max-w-xl text-base text-slate-600">
+                        {{ __('site.home.community_subtitle') }}
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <span class="tech text-xs text-slate-500">
+                        {{ __('site.home.gallery_photos', ['count' => $tampil->count()]) }}
+                    </span>
+                    <a href="{{ route('front.products.index') }}" wire:navigate
+                       class="inline-flex min-h-[44px] items-center text-sm font-semibold text-tech underline-offset-4 hover:underline">
+                        {{ __('site.home.view_all_products') }}
+                    </a>
+                </div>
             </div>
-        </div>
 
-        {{-- Grid dengan hierarki: foto pertama memimpin, sisanya mengisi.
-             Versi sebelumnya satu grid seragam tiga kolom — rapi, tetapi
-             kelima foto berbobot sama sehingga mata tidak punya tempat
-             berhenti, dan blok setinggi ini terbaca sebagai daftar thumbnail.
-
-             Yang ditambahkan BUKAN kembali ke "editorial grid" lama (lima
-             ukuran berbeda, tiap kartu bertransformasi dan berbayangan
-             sendiri). Hierarkinya hanya dua tingkat: satu foto besar, empat
-             pendamping. Sisanya tetap diam sampai kursor menyentuhnya. --}}
-        <div class="galeri-bersih mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
-            @foreach ($tampil as $i => $produk)
-                @php
-                    $foto = $produk->media->first();
-                    $judul = $produk->judul();
-                    $kategori = $produk->category?->nama();
-                    // Foto pertama memimpin dua kolom di layar lebar.
-                    $utama = $i === 0;
-                @endphp
-
-                <a href="{{ route('front.products.show', $produk) }}" wire:navigate
-                   class="galeri-bersih__item group relative block overflow-hidden rounded-[var(--r-card)] border border-white/10 bg-white/5
-                          {{ $utama ? 'col-span-2 lg:row-span-2' : '' }}"
-                   data-reveal style="transition-delay: {{ $i * 40 }}ms">
-                    <div class="{{ $utama ? 'aspect-square lg:aspect-auto lg:h-full' : 'aspect-[4/3]' }} overflow-hidden">
-                        <img src="{{ $foto->url('card') }}"
-                             srcset="{{ $foto->url('thumb') }} 320w, {{ $foto->url('card') }} 640w"
-                             sizes="{{ $utama ? '(min-width: 1024px) 50vw, 95vw' : '(min-width: 1024px) 25vw, 45vw' }}"
-                             width="{{ $foto->width ?: 640 }}" height="{{ $foto->height ?: 480 }}"
-                             alt="{{ $foto->alt() ?: $judul }}"
+            {{-- Foto utama selebar kontainer. Keterangan menimpa bagian bawah
+                 foto dengan scrim gelap supaya teks putih tetap terbaca di
+                 atas foto apa pun. --}}
+            @if ($utama && $fotoUtama)
+                <a href="{{ route('front.products.show', $utama) }}" wire:navigate
+                   class="group relative mt-6 block overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
+                   aria-label="{{ $utama->judul() }}">
+                    <div class="aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]">
+                        <img src="{{ $fotoUtama->url('full') }}"
+                             srcset="{{ $fotoUtama->url('card') }} 640w, {{ $fotoUtama->url('full') }} 1600w"
+                             sizes="(min-width: 1024px) 92vw, 95vw"
+                             width="{{ $fotoUtama->width ?: 1600 }}"
+                             height="{{ $fotoUtama->height ?: 1200 }}"
+                             alt="{{ $fotoUtama->alt() ?: $utama->judul() }}"
                              loading="lazy" decoding="async"
-                             class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]">
-                    </div>
+                             class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]">
 
-                    {{-- Keterangan MENIMPA bagian bawah foto, bukan baris
-                         terpisah di bawahnya. Alasannya bukan gaya: kartu
-                         gelap tanpa keterangan menyisakan ruang kosong yang
-                         membuat grid terlihat renggang, sementara keterangan
-                         di bawah foto menambah tinggi total dan memutus
-                         gambar dari namanya. Gradiennya hanya selebar tinggi
-                         teks, cukup untuk kontras, tidak menutupi produk. --}}
-                    <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-10">
-                        @if ($kategori)
-                            <p class="galeri-kategori">{{ $kategori }}</p>
-                        @endif
-                        <span class="flex items-center justify-between gap-2">
-                            <span class="line-clamp-1 {{ $utama ? 'text-sm font-semibold lg:text-base' : 'text-xs font-medium' }} text-white">
-                                {{ $judul }}
+                        <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-5 pt-20 sm:p-7">
+                            <span class="inline-flex items-center rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                                {{ __('site.home.gallery_featured') }}
                             </span>
-                            <x-ikon name="arrow-right" :size="14"
-                                    class="flex-none text-white/70 transition-transform duration-300 group-hover:translate-x-1 group-hover:text-white" />
-                        </span>
+
+                            @if ($utama->category?->nama())
+                                <p class="mt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-white/75">
+                                    {{ $utama->category->nama() }}
+                                </p>
+                            @endif
+
+                            <p class="mt-1 text-lg font-extrabold tracking-tight text-white sm:text-2xl">
+                                {{ $utama->judul() }}
+                            </p>
+
+                            <span class="mt-2 inline-flex items-center text-sm font-semibold text-white/90 underline-offset-4 group-hover:underline">
+                                {{ __('site.product.view') }}
+                            </span>
+                        </div>
                     </div>
                 </a>
-            @endforeach
-        </div>
+            @endif
+
+            @if ($sisanya->isNotEmpty())
+                <div class="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:grid-cols-4 sm:gap-4">
+                    @foreach ($sisanya as $produk)
+                        @php
+                            $foto = $produk->media->first();
+                            $judul = $produk->judul();
+                            $kategori = $produk->category?->nama();
+                        @endphp
+
+                        <a href="{{ route('front.products.show', $produk) }}" wire:navigate
+                           class="galeri-kartu group flex flex-col"
+                           aria-label="{{ $judul }}">
+                            <div class="aspect-[4/3] overflow-hidden">
+                                <img src="{{ $foto->url('card') }}"
+                                     srcset="{{ $foto->url('thumb') }} 320w, {{ $foto->url('card') }} 640w"
+                                     sizes="(min-width: 1024px) 23vw, 45vw"
+                                     width="{{ $foto->width ?: 640 }}"
+                                     height="{{ $foto->height ?: 480 }}"
+                                     alt="{{ $foto->alt() ?: $judul }}"
+                                     loading="lazy" decoding="async">
+                            </div>
+
+                            <div class="border-t border-slate-200 p-3">
+                                @if ($kategori)
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-tech">{{ $kategori }}</p>
+                                @endif
+                                <p class="mt-1 truncate text-sm font-semibold text-slate-900 transition group-hover:text-accent-hover">
+                                    {{ $judul }}
+                                </p>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            @endif
         </div>
     </section>
 @endif

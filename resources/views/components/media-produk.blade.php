@@ -22,7 +22,7 @@
 
         @if ($media3d)
             <div class="plate p-4" data-media-3d>
-                <p class="part-no">Pratinjau 3D</p>
+                <p class="part-no">{{ __('site.media.preview_3d') }}</p>
 
                 {{-- model-viewer memuat .glb lewat fetch: connect-src harus
                      mengizinkan asal tempat berkasnya disimpan. Berkasnya dari
@@ -42,7 +42,7 @@
                 </model-viewer>
 
                 <p class="mt-2 text-xs text-dim">
-                    Geser untuk memutar · cubit atau gulir untuk memperbesar
+                    {{ __('site.media.drag_rotate') }}
                 </p>
             </div>
         @endif
@@ -63,7 +63,7 @@
                         if (this.main) { el.play(); }
                     }
                  }" data-media-audio>
-                <p class="part-no">Contoh suara</p>
+                <p class="part-no">{{ __('site.media.audio_sample') }}</p>
 
                 <audio x-ref="pemutar" preload="metadata" class="mt-3 w-full"
                        src="{{ $audio->urlBerkas() }}"
@@ -72,14 +72,14 @@
                        @pause="main = false"
                        @timeupdate="posisi = $el.currentTime">
                     {{-- Tanpa dukungan elemen audio, tetap ada tautan unduh. --}}
-                    <a href="{{ $audio->urlBerkas() }}">Unduh contoh suara</a>
+                    <a href="{{ $audio->urlBerkas() }}">{{ __('site.media.download_sample') }}</a>
                 </audio>
 
                 <div class="mt-3 flex items-center gap-2">
                     <button type="button" class="btn btn-outline flex-1"
                             x-on:click="pindah('a')"
                             :class="aktif === 'a' ? 'btn-primary' : ''">
-                        Versi A
+                        {{ __('site.media.version_a') }}
                         @if ($audio->durasi_detik)
                             · {{ gmdate('i:s', (int) $audio->durasi_detik) }}
                         @endif
@@ -88,12 +88,12 @@
                             x-on:click="pindah('b')"
                             :class="aktif === 'b' ? 'btn-primary' : ''"
                             @disabled(! $audio->url('card'))>
-                        Versi B
+                        {{ __('site.media.version_b') }}
                     </button>
                 </div>
 
                 <p class="mt-2 text-xs text-dim">
-                    Dengarkan pada posisi yang sama saat berpindah versi.
+                    {{ __('site.media.compare_hint') }}
                 </p>
             </div>
         @endif

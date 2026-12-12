@@ -1,30 +1,3 @@
-{{-- 07 / FAQ — pertanyaan yang sering diajukan.
-
-     Diletakkan SETELAH CTA, bukan sebelum: pengunjung yang masih ragu biasanya
-     membaca CTA lalu mencari jawaban, dan FAQ adalah tempat terakhir sebelum ia
-     memutuskan menghubungi toko. Isinya dikelola dari panel (Situs · FAQ).
-
-     TIDAK SEMUA ditampilkan. Dulu delapan pertanyaan berderet menjadi satu
-     dinding teks yang mendorong katalog keluar layar. Sekarang hanya beberapa
-     butir pertama yang tampil; sisanya dibuka lewat tombol "Lihat lebih banyak".
-
-     Teknis yang perlu dicatat:
-
-     1. Butir yang disembunyikan TETAP DI DOM. Bukan `hidden`, yang
-        mengeluarkan elemen dari pohon aksesibilitas dan membuat Ctrl+F tidak
-        menemukannya. Yang dipakai adalah x-show, yang cuma mengatur
-        display — teksnya tetap ada dan tetap bisa dicari.
-     2. Transisi memakai grid-template-rows: 0fr → 1fr, bukan max-height.
-        Transisi max-height butuh angka piksel yang pasti, dan tinggi isi yang
-        berubah (jawaban panjang, font pembesaran) selalu memotongnya. 0fr/1fr
-        bekerja untuk tinggi berapa pun.
-     3. Tiap butir tetap memakai <details>/<summary> asli peramban. Accordion
-        buatan sendiri harus mengurus fokus, tombol Enter, dan pembaca layar;
-        <details> sudah punya semuanya dan bekerja tanpa JavaScript.
-
-     Batas tampil diambil dari konfigurasi, bukan angka di template, supaya
-     bisa diubah tanpa menyentuh berkas ini. --}}
-
 @php
     /** @var \Illuminate\Support\Collection $faq */
     $faq = $faq ?? collect();
@@ -32,92 +5,88 @@
 
 @if ($faq->isNotEmpty())
     @php
-        // Dikelompokkan supaya delapan pertanyaan berderet tidak menjadi satu
-        // dinding teks. Urutan kelompok mengikuti urutan kemunculan pertama,
-        // jadi admin tetap yang menentukan lewat display_order.
         $perKelompok = $faq->groupBy('group_key');
-
-        // Butir ke-berapa yang mulai disembunyikan. Dihitung dari seluruh FAQ
-        // beranda, bukan per kelompok, supaya jumlah yang tampil tetap sama
-        // walaupun isinya berasal dari beberapa kelompok.
         $tampil = (int) config('iksan.home.faq_visible', 4);
         $adaSisa = $faq->count() > $tampil;
     @endphp
 
-    <section id="faq" class="container-page race-faq py-10 lg:py-24" data-reveal x-data="{ terbuka: false }">
-        <div class="race-faq__heading flex flex-wrap items-end justify-between gap-4">
-            <div>
-                <span class="part-no">07 / {{ __('site.home.faq_title') }}</span>
-                <h2 class="section-heading mt-3 text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">{{ __('site.home.faq_title') }}</h2>
-                <p class="mt-2 max-w-2xl text-muted">{{ __('site.home.faq_subtitle') }}</p>
-            </div>
-        </div>
+    <section id="faq" class="bg-white py-12 lg:py-24" x-data="{ terbuka: false }">
+        <div class="container-page">
+            <div class="grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
 
-        <div class="mt-6 space-y-8 lg:mt-10">
-            @php
-                // Penghitung lintas kelompok: satu daftar utuh, bukan per
-                // kelompok. Ditulis sebagai blok, bukan @php($nomor = 0),
-                // karena Blade masih mengurai komentar Blade setelah baris itu
-                // sebagai bagian dari direktif yang sama.
-                $nomor = 0;
-            @endphp
-            @foreach ($perKelompok as $butir)
-                <div>
-                    <h3 class="part-no mb-2">{{ $butir->first()->labelKelompok() }}</h3>
+                <div class="lg:sticky lg:top-24 lg:self-start">
+                    <p class="part-no">07 / {{ __('site.home.faq_eyebrow') }}</p>
+                    <h2 class="mt-3 text-3xl tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+                        {{ __('site.home.faq_title') }}
+                    </h2>
+                    <p class="mt-3 max-w-md text-base leading-relaxed text-slate-600">
+                        {{ __('site.home.faq_subtitle') }}
+                    </p>
+                    <p class="tech mt-2 text-xs text-slate-500">
+                        {{ __('site.home.faq_count', ['count' => $faq->count()]) }}
+                    </p>
 
-                    <div class="divide-y divide-line-soft border-y border-line-soft">
-                        @foreach ($butir as $item)
-                            @php
-                                $sisa = $nomor >= $tampil;
-                                $nomor++;
-                            @endphp
-
-                            {{-- Butir sisa: dibuka oleh tombol. x-show menjaga
-                                 teksnya tetap ada di DOM — lihat catatan di
-                                 atas mengapa bukan `hidden`. --}}
-                            <div @if ($sisa) x-show="terbuka" x-cloak @endif
-                                 @if ($sisa && $adaSisa)
-                                     x-transition:enter="transition-[grid-template-rows] duration-300 ease-out"
-                                     x-transition:enter-start="grid grid-rows-[0fr]"
-                                     x-transition:enter-end="grid grid-rows-[1fr]"
-                                     x-transition:leave="transition-[grid-template-rows] duration-200 ease-in"
-                                     x-transition:leave-start="grid grid-rows-[1fr]"
-                                     x-transition:leave-end="grid grid-rows-[0fr]"
-                                 @endif>
-                                <details class="group faq-item">
-                                    <summary class="flex cursor-pointer items-center justify-between gap-4 py-4 text-left">
-                                        <span class="text-base font-medium sm:text-lg">{{ $item->pertanyaan() }}</span>
-                                        <x-ikon name="chevron-down" :size="18"
-                                                class="flex-none text-dim transition-transform duration-200 group-open:rotate-180" />
-                                    </summary>
-                                    <div class="pb-4 pr-8 text-sm leading-relaxed text-muted">
-                                        {!! nl2br(e($item->jawaban())) !!}
-                                    </div>
-                                </details>
-                            </div>
-                        @endforeach
+                    <div class="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                        <p class="text-sm font-bold text-slate-900">{{ __('site.home.cta_title') }}</p>
+                        <p class="mt-1 text-sm leading-relaxed text-slate-600">{{ __('site.home.cta_body') }}</p>
+                        <a href="{{ route('front.contact') }}" wire:navigate
+                           class="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-accent underline-offset-4 hover:underline">
+                            {{ __('site.nav.contact') }}
+                        </a>
                     </div>
                 </div>
-            @endforeach
-        </div>
 
-        {{-- Tombol hanya dirender bila memang ada yang disembunyikan. Label
-             berganti lewat x-text, dan aria-expanded memberi tahu pembaca
-             layar keadaan tombol, bukan hanya perubahan visual. --}}
-        @if ($adaSisa)
-            <div class="mt-6 flex justify-center">
-                <button type="button"
-                        class="btn btn-outline"
-                        x-on:click="terbuka = !terbuka"
-                        :aria-expanded="terbuka ? 'true' : 'false'">
-                    <span x-text="terbuka ? __('site.home.faq_less') : __('site.home.faq_more')">
-                        {{ __('site.home.faq_more') }}
-                    </span>
-                    <x-ikon name="chevron-down" :size="16"
-                            class="flex-none transition-transform duration-200"
-                            ::class="terbuka && 'rotate-180'" />
-                </button>
+                <div>
+                    @php $nomor = 0; @endphp
+
+                    @foreach ($perKelompok as $butir)
+                        @php $grupTersembunyi = $nomor >= $tampil; @endphp
+
+                        <div class="{{ $loop->first ? '' : 'mt-8' }} faq-sisa"
+                             @if ($grupTersembunyi) x-show="terbuka" x-cloak @endif>
+                            <h3 class="part-no mb-1">{{ $butir->first()->labelKelompok() }}</h3>
+
+                            <div class="border-t border-slate-200">
+                                @foreach ($butir as $item)
+                                    @php
+                                        $sisa = $nomor >= $tampil;
+                                        $nomor++;
+                                    @endphp
+
+                                    <div class="faq-sisa" @if ($sisa) x-show="terbuka" x-cloak @endif>
+                                        <details class="faq-item">
+                                            <summary>
+                                                <span class="text-base font-semibold">{{ $item->pertanyaan() }}</span>
+                                                <x-ikon name="chevron-down" :size="18"
+                                                        class="flex-none text-slate-400 transition-transform duration-200" />
+                                            </summary>
+                                            <div class="pb-4 pr-8 text-sm leading-relaxed text-slate-600">
+                                                {!! nl2br(e($item->jawaban())) !!}
+                                            </div>
+                                        </details>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+
+                    @if ($adaSisa)
+                        <div class="mt-6">
+                            <button type="button"
+                                    class="btn btn-outline"
+                                    data-faq-toggle
+                                    x-on:click="terbuka = !terbuka"
+                                    :aria-expanded="terbuka ? 'true' : 'false'">
+                                <span x-show="!terbuka">{{ __('site.home.faq_more') }}</span>
+                                <span x-show="terbuka" x-cloak>{{ __('site.home.faq_less') }}</span>
+                                <x-ikon name="chevron-down" :size="16"
+                                        class="flex-none transition-transform duration-200"
+                                        ::class="terbuka && 'rotate-180'" />
+                            </button>
+                        </div>
+                    @endif
+                </div>
             </div>
-        @endif
+        </div>
     </section>
 @endif

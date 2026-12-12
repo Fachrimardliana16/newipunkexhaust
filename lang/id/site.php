@@ -4,7 +4,7 @@ return [
 
     'brand' => [
         'tagline' => 'Knalpot presisi, diukur sebelum dipotong.',
-        'fallback_name' => 'Bites Exhaust',
+        'fallback_name' => 'Ipunk Exhaust',
     ],
 
     'nav' => [
@@ -99,6 +99,9 @@ return [
     ],
 
     'product' => [
+        'zoom_image' => 'Perbesar gambar',
+        'zoom_close' => 'Tutup gambar yang diperbesar',
+        'zoom_hint' => 'Klik di luar atau tekan Esc untuk menutup.',
         'liked' => 'Produk disukai',
         'add_to_cart' => 'Tambah ke Keranjang',
         'buy_now' => 'Beli Sekarang',
@@ -157,6 +160,7 @@ return [
     ],
 
     'cart' => [
+        'product' => 'Produk',
         'title' => 'Keranjang',
         'empty' => 'Keranjang masih kosong.',
         'empty_hint' => 'Mulai dari katalog untuk memilih produk.',
@@ -184,8 +188,14 @@ return [
     'checkout' => [
         'country' => 'Negara tujuan',
         'currency' => 'Mata uang',
-        'shipping_intl_quote' => 'ongkir internasional dihitung manual setelah pesanan masuk',
-        'intl_note' => 'Pengiriman ke luar negeri membutuhkan alamat dalam huruf Latin dan ongkir dihitung manual oleh admin.',
+        'shipping_intl_quote' => 'ongkir internasional ditagih sebelum pembayaran',
+        'shipping_after_quote' => 'Ditagih sebelum pembayaran',
+        'total_before_shipping' => 'Total sebelum ongkir',
+        'terms_agree' => 'Saya setuju dengan',
+        'terms_link' => 'Syarat dan Ketentuan',
+        'privacy_link' => 'Kebijakan Privasi',
+        'terms_and' => 'serta',
+        'intl_note' => 'Pengiriman ke luar negeri tersedia. Ongkir dihitung tim kami sebelum Anda membayar.',
 
         'title' => 'Checkout',
         'guest_note' => 'Tidak perlu membuat akun untuk memesan.',
@@ -215,6 +225,8 @@ return [
     'order' => [
         'success_title' => 'Pesanan diterima',
         'success_body' => 'Simpan nomor pesanan ini untuk melacak statusnya.',
+        'shipping_quote_pending_title' => 'Menunggu ongkir',
+        'shipping_quote_pending_body' => 'Ini pesanan internasional. Tim kami akan mengonfirmasi ongkir sebelum Anda membayar. Jangan transfer atau memulai pembayaran PayPal sampai ongkir tersedia.',
         'number' => 'Nomor pesanan',
         'track' => 'Lacak Pesanan',
         'track_hint' => 'Masukkan nomor pesanan dan email yang dipakai saat memesan.',
@@ -276,6 +288,28 @@ return [
         'required' => 'wajib',
     ],
 
+    'search' => [
+        'min_chars' => 'Ketik minimal dua karakter untuk mencari.',
+        'all_results' => 'Lihat semua hasil',
+        'no_categories' => 'Tidak ada kategori yang cocok.',
+        'results_count' => ':count produk ditemukan.',
+    ],
+
+    'maintenance' => [
+        'label' => 'Jendela layanan',
+        'status_label' => 'Status',
+        'offline' => 'Offline',
+        'status_title' => 'Toko sedang offline',
+        'status_body' => 'Toko ditutup sementara selama pemeliharaan. Halaman ini kembali setelah pekerjaan selesai.',
+        'contact_title' => 'Perlu menghubungi kami?',
+        'contact_body' => 'Kirim pesan dan sertakan nomor pesanan agar kami lebih cepat menemukannya.',
+        'whatsapp' => 'WhatsApp',
+        'email' => 'Email',
+        'hours' => 'Jam operasional',
+        'address' => 'Workshop',
+        'footer_status' => '503 / Jendela layanan',
+    ],
+
     'errors' => [
         '429_title' => 'Terlalu banyak permintaan',
         '429_body' => 'Coba lagi dalam :seconds detik.',
@@ -283,6 +317,8 @@ return [
         '403_title' => 'Akses ditolak',
         '419_title' => 'Sesi kedaluwarsa',
         '500_title' => 'Ada gangguan di sisi kami',
+        '503_title' => 'Situs sedang dalam pemeliharaan',
+        '503_body' => 'Situs sementara tidak dapat diakses. Kami segera kembali.',
         'back_home' => 'Kembali ke beranda',
     ],
 
@@ -295,15 +331,29 @@ return [
     'halaman' => [
         'kebijakan_privasi' => [
             'judul' => 'Kebijakan Privasi',
-            'isi' => 'Data yang kami simpan: nama, email, nomor WhatsApp, dan alamat pengiriman, hanya untuk memproses pesanan. '
-                .'Seluruh data pribadi disimpan dalam bentuk terenkripsi. Alamat IP dicatat sebagai hash, bukan alamat asli. '
-                .'Kami tidak menjual data pelanggan kepada pihak ketiga. Permintaan penghapusan data dapat dikirim ke :email',
+            'isi' => "Ipunk Exhaust hanya mengumpulkan informasi yang diperlukan untuk menjual, membuat, dan mengirim sistem knalpot, serta menjawab pertanyaan Anda.\n\n"
+                ."Data yang kami kumpulkan: nama, alamat email, nomor telepon atau WhatsApp, alamat pengiriman, isi dan total pesanan, status pembayaran, serta pesan yang Anda kirim melalui formulir kontak. Bila Anda membuat akun, kami juga menyimpan email masuk dan kata sandi yang telah di-hash. Bukti transfer yang diunggah disimpan sebagai berkas privat.\n\n"
+                ."Tujuan penggunaan: memproses dan mengirim pesanan, mengirim kabar transaksional lewat email atau WhatsApp, mengatur pengiriman dengan kurir, memverifikasi pembayaran manual, menjawab permintaan bantuan, mencegah penipuan dan penyalahgunaan, serta menyimpan catatan yang diwajibkan untuk pembukuan, garansi, dan pajak.\n\n"
+                ."Pembayaran: transfer manual diverifikasi dari bukti yang Anda unggah. PayPal memproses pembayaran kartu dan PayPal pada sistemnya sendiri; kami menerima nomor transaksi, status, email pembayar, dan nominal, tetapi tidak pernah nomor kartu atau kata sandi PayPal Anda.\n\n"
+                ."Cookie dan penyimpanan serupa: cookie esensial menjaga sesi, keranjang, bahasa, dan token keamanan tetap bekerja. Cookie zona pengiriman serta skrip analitik atau iklan hanya dipakai setelah Anda memilih Terima analitik pada pemberitahuan cookie. Memilih Hanya esensial membuat alat opsional tersebut tetap mati.\n\n"
+                ."Analitik dan iklan: bila diaktifkan dan disetujui, Google Analytics atau Meta Pixel dapat mengumpulkan data perangkat, peramban, halaman, dan perkiraan lokasi. Penyedia tersebut memproses data menurut ketentuan privasi mereka sendiri. Kami tidak menjual data pelanggan.\n\n"
+                ."Pihak yang menerima data: kurir menerima nama, alamat, dan nomor telepon yang diperlukan untuk pengiriman; penyedia pembayaran menerima data yang diperlukan untuk menyelesaikan pembayaran; penyedia pengiriman email dan WhatsApp memproses isi pesan dan kontak penerima; penyedia hosting menyimpan aplikasi dan basis data. Kami hanya memberikan data yang diperlukan masing-masing layanan.\n\n"
+                ."Keamanan dan penyimpanan: data pribadi di basis data dienkripsi pada bagian yang didukung aplikasi, alamat IP untuk pembatasan laju disimpan sebagai hash satu arah, akses dibatasi untuk staf toko yang berwenang, dan muatan pembayaran dienkripsi. Catatan pesanan dan pembayaran disimpan selama diperlukan untuk pemenuhan pesanan, garansi, pembukuan, pencegahan penipuan, dan kewajiban hukum, lalu dihapus atau dianonimkan.\n\n"
+                ."Pilihan Anda: Anda dapat meminta akses, perbaikan, atau penghapusan data pribadi, atau menolak pemrosesan opsional, dengan menulis ke :email. Kami dapat meminta verifikasi identitas. Sebagian catatan wajib dipertahankan bila hukum mewajibkannya, dan menghapus cookie opsional di peramban tidak mengganggu fungsi esensial toko.\n\n"
+                ."Toko ini tidak ditujukan untuk anak-anak. Kebijakan ini dapat diperbarui bila praktik kami berubah; versi terbaru selalu diterbitkan di halaman ini.\n\n"
+                ."Terakhir diperbarui: 24 November 2026.",
         ],
         'syarat_ketentuan' => [
             'judul' => 'Syarat dan Ketentuan',
-            'isi' => 'Pesanan dianggap sah setelah pembayaran diterima. Pesanan yang belum dibayar dalam 24 jam dibatalkan '
-                .'otomatis dan stok dikembalikan. Garansi berlaku untuk cacat produksi, bukan untuk kerusakan akibat '
-                .'pemasangan yang salah. Produk seri racing hanya untuk pemakaian lintasan.',
+            'isi' => "Syarat ini berlaku ketika Anda memesan dari Ipunk Exhaust. Dengan membuat pesanan, Anda menyatakan bahwa informasi yang diberikan benar dan bahwa Anda berhak menggunakan metode pembayaran yang dipilih.\n\n"
+                ."Produk: sistem knalpot dibuat atau disiapkan sesuai pesanan. Foto, render, dan ukuran bersifat ilustratif; las, finishing, dan selisih ukuran kecil adalah hal wajar pada produk buatan tangan. Periksa kecocokan untuk motor Anda dan pastikan produk sah untuk penggunaan yang dimaksud. Produk seri racing dapat ditujukan hanya untuk lintasan atau off-road dan mungkin tidak sah untuk jalan raya.\n\n"
+                ."Harga dan pembayaran: harga ditampilkan dalam dolar Amerika Serikat (USD). Pembayaran tersedia melalui transfer bank manual atau PayPal. Pesanan mengikat setelah pembayaran diterima dan disetujui. Ongkir internasional ditagih terpisah sebelum pembayaran; total pesanan diperbarui saat ongkir ditetapkan. Bea masuk, pajak, dan biaya kepabeanan di negara tujuan menjadi tanggung jawab pembeli.\n\n"
+                ."Penerimaan dan pembatalan pesanan: semua pesanan bergantung pada stok dan kapasitas produksi. Kami dapat membatalkan dan mengembalikan dana bila barang tidak tersedia, bila terdapat kesalahan harga atau deskripsi yang material, atau bila kami secara wajar mencurigai penipuan. Pesanan yang belum dibayar dalam 24 jam dibatalkan otomatis dan stok yang ditahan dilepas.\n\n"
+                ."Pengiriman: waktu pengiriman dalam dan luar negeri merupakan perkiraan, bukan jaminan. Risiko beralih kepada Anda saat kurir menyerahkan pesanan. Periksa paket saat tiba dan laporkan kerusakan atau kekurangan barang secepatnya, disertai foto dan nomor pesanan.\n\n"
+                ."Pengembalian, refund, dan garansi: hubungi kami sebelum mengirim barang kembali. Produk custom atau made-to-order tidak dapat dikembalikan karena berubah pikiran, tetapi produk cacat ditangani melalui garansi. Garansi mencakup cacat produksi; tidak mencakup pemasangan yang salah, keausan normal, kerusakan akibat kecelakaan, penyalahgunaan, atau modifikasi tanpa izin. Refund yang disetujui dikembalikan melalui metode pembayaran semula setelah pemeriksaan. Syarat ini tidak menghapus hak Anda berdasarkan hukum perlindungan konsumen yang berlaku.\n\n"
+                ."Konten dan tanggung jawab: nama toko, logo, foto, dan teks milik Ipunk Exhaust atau pemiliknya masing-masing dan tidak boleh dipakai ulang untuk tujuan komersial tanpa izin. Sejauh diizinkan hukum, kami tidak bertanggung jawab atas kerugian tidak langsung akibat keterlambatan di luar kendali kami. Tidak ada bagian dari syarat ini yang mengecualikan tanggung jawab yang tidak dapat dikecualikan secara hukum.\n\n"
+                ."Hukum yang berlaku dan kontak: syarat ini diatur oleh hukum Indonesia. Pertanyaan tentang pesanan, pengembalian, atau syarat ini dapat dikirim ke :email.\n\n"
+                ."Terakhir diperbarui: 24 November 2026.",
         ],
     ],
 ];

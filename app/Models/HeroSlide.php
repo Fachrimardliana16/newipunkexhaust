@@ -90,6 +90,32 @@ class HeroSlide extends Model
     }
 
     /**
+     * URL media dengan versi waktu ubah.
+     *
+     * Nama berkas hero stabil (hero-{ulid}-full.webp). Tanpa query versi,
+     * header cache setahun dan service worker cache-first akan menyajikan
+     * gambar lama setelah admin mengganti slide.
+     */
+    public function urlMedia(string $varian = 'full'): ?string
+    {
+        $jalur = match ($varian) {
+            'mobile' => $this->media_path_mobile,
+            'poster' => $this->poster_path,
+            default => $this->media_path,
+        };
+
+        $url = ProductMedia::urlMedia($jalur);
+
+        if ($url === null) {
+            return null;
+        }
+
+        $versi = $this->updated_at?->getTimestamp();
+
+        return $versi ? $url.'?v='.$versi : $url;
+    }
+
+    /**
      * URL tombol yang AMAN dipasang pada atribut href.
      *
      * Kolom ini diisi admin, dan admin bisa salah ketik atau sebuah akun panel

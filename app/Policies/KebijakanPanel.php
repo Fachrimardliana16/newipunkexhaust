@@ -69,10 +69,9 @@ class KebijakanPanel
     /**
      * Menghapus data yang menempel pada catatan uang.
      *
-     * Produk yang pernah dipesan tidak boleh hilang begitu saja, karena baris
-     * pesanan lama menunjuk ke sana. Yang diperiksa bukan perannya, melainkan
-     * apakah datanya masih dipakai — dan itu ditangani di masing-masing
-     * komponen. Di sini hanya dipastikan pemanggilnya pengguna panel.
+     * Baris pesanan menyimpan snapshot nama produk, varian, SKU, harga, dan
+     * berat. Karena itu produk boleh dihapus tanpa menghilangkan keterangan
+     * riwayat pesanan; foreign key produk disetel NULL oleh database.
      */
     public function hapus(User $user): bool
     {

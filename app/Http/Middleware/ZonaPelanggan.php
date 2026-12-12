@@ -44,7 +44,7 @@ class ZonaPelanggan
         // Nilai yang tidak dikenal dibuang, bukan dipercaya. Cookie dapat
         // diedit pembeli, dan mengizinkan sembarang teks masuk ke alur
         // checkout berarti kolom negara berisi kode yang tak ada di daftar.
-        if (! isset(Internasional::NEGARA[$zona])) {
+        if (! isset(Internasional::negara()[$zona])) {
             $zona = '';
         }
 
@@ -123,7 +123,7 @@ class ZonaPelanggan
             $zona = strtoupper(trim((string) request()->cookie(self::COOKIE, '')));
         }
 
-        if (! isset(Internasional::NEGARA[$zona])) {
+        if (! isset(Internasional::negara()[$zona])) {
             return '';
         }
 

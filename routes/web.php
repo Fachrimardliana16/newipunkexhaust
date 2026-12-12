@@ -8,16 +8,16 @@ use App\Http\Middleware\BlokirIp;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Front\About;
 use App\Livewire\Front\Beranda;
+use App\Livewire\Front\CartPage;
 use App\Livewire\Front\Checkout;
+use App\Livewire\Front\Contact;
 use App\Livewire\Front\DetailProduk;
 use App\Livewire\Front\HalamanStatis;
 use App\Livewire\Front\Kategori;
-use App\Livewire\Front\KeranjangHalaman;
-use App\Livewire\Front\Kontak;
-use App\Livewire\Front\LacakPesanan;
 use App\Livewire\Front\PaypalKembali;
 use App\Livewire\Front\PesananSukses;
 use App\Livewire\Front\ProdukDaftar;
+use App\Livewire\Front\TrackOrder;
 use App\Livewire\Front\UnggahBukti;
 use App\Models\Order;
 use App\Services\Pembayaran\PaypalGateway;
@@ -38,10 +38,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void {
     Route::get('/', Beranda::class)->name('front.home');
 
-    Route::get('/produk', ProdukDaftar::class)
+    Route::get('/products', ProdukDaftar::class)
         ->middleware('laju:search,q')
         ->name('front.products.index');
-    Route::get('/produk/{product:slug}', DetailProduk::class)->name('front.products.show');
+    Route::get('/products/{product:slug}', DetailProduk::class)->name('front.products.show');
 
     /*
     | Halaman kategori.
@@ -50,7 +50,7 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
     | memakai satu segmen, dan urutan pendaftaran menentukan siapa yang menang.
     | Awalan /kategori/ dipakai supaya tidak ada kemungkinan bentrok sama sekali.
     */
-    Route::get('/kategori/{slug}', Kategori::class)->name('front.category');
+    Route::get('/categories/{slug}', Kategori::class)->name('front.category');
 
     /*
     | Halaman unggah bukti transfer.
@@ -59,18 +59,37 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
     | menjaga aksesnya adalah ULID pesanan: 26 karakter acak yang tidak dapat
     | ditebak, dan hanya diketahui pembeli dari halaman sukses pesanannya.
     */
-    Route::get('/pesanan/{ulid}/bayar', UnggahBukti::class)
+    Route::get('/orders/{ulid}/pay', UnggahBukti::class)
         ->middleware('laju:payment_proof')
         ->name('front.payment.upload');
 
-    Route::get('/tentang', About::class)->name('front.about');
+    Route::get('/about', About::class)->name('front.about');
 
-    Route::get('/kontak', Kontak::class)->name('front.contact');
+    Route::get('/contact', Contact::class)->name('front.contact');
 
-    Route::get('/keranjang', KeranjangHalaman::class)->name('front.cart');
+    Route::get('/cart', CartPage::class)->name('front.cart');
     Route::get('/checkout', Checkout::class)->name('front.checkout');
 
-    Route::get('/pesanan/sukses/{order:ulid}', PesananSukses::class)->name('front.order.success');
+    // Tautan lama dipertahankan sebagai pengalihan permanen. Buku markah,
+    // hasil pencarian, dan tautan dari pesan WhatsApp lama tidak boleh menjadi
+    // 404 hanya karena nama halaman dipindahkan ke bahasa Inggris.
+    Route::permanentRedirect('/tentang', '/about');
+    Route::permanentRedirect('/kontak', '/contact');
+    Route::permanentRedirect('/keranjang', '/cart');
+    Route::permanentRedirect('/lacak', '/track');
+    Route::permanentRedirect('/produk', '/products');
+    Route::permanentRedirect('/produk/{slug}', '/products/{slug}');
+    Route::permanentRedirect('/kategori/{slug}', '/categories/{slug}');
+    Route::permanentRedirect('/pesanan/sukses/{order}', '/orders/success/{order}');
+    Route::permanentRedirect('/pesanan/{ulid}/bayar', '/orders/{ulid}/pay');
+    Route::permanentRedirect('/pesanan/{ulid}/paypal/kembali', '/orders/{ulid}/paypal/return');
+    Route::permanentRedirect('/pesanan/{ulid}/paypal/mulai', '/orders/{ulid}/paypal/start');
+    Route::permanentRedirect('/halaman/kebijakan-privasi', '/pages/privacy-policy');
+    Route::permanentRedirect('/halaman/syarat-ketentuan', '/pages/terms-and-conditions');
+    Route::permanentRedirect('/halaman/{slug}', '/pages/{slug}');
+    Route::permanentRedirect('/lang/{locale}', '/language/{locale}');
+
+    Route::get('/orders/success/{order:ulid}', PesananSukses::class)->name('front.order.success');
 
     /* Kembali dari PayPal.
      *
@@ -78,8 +97,9 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
      * Halaman ini menangkap dananya, lalu menampilkan hasilnya. Rute terpisah
      * dari halaman sukses supaya pembeli yang membayar lewat PayPal tidak
      * mendarat di halaman yang berbicara tentang transfer bank manual. */
-    Route::get('/pesanan/{ulid}/paypal/kembali', PaypalKembali::class)
-        ->name('front.paypal.kembali');
+    Route::get('/orders/{ulid}/paypal/return', PaypalKembali::class)
+        ->middleware('laju:paypal_return')
+        ->name('front.paypal.return');
 
     /* Memulai ulang pembayaran PayPal untuk pesanan yang sudah ada.
      *
@@ -87,7 +107,7 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
      * PayPal-nya, BUKAN pesanan toko — membuat pesanan toko baru akan
      * menahan stok dua kali untuk satu pembelian.
      */
-    Route::get('/pesanan/{ulid}/paypal/mulai', function (string $ulid) {
+    Route::get('/orders/{ulid}/paypal/start', function (string $ulid) {
         $pesanan = Order::query()
             ->where('ulid', $ulid)
             ->where('payment_method', MetodePembayaran::Paypal)
@@ -106,6 +126,14 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
                 ->with('galat', 'This order is no longer awaiting payment.');
         }
 
+        // Ongkir internasional harus dikutip sebelum pembayaran dimulai.
+        // Tanpa penjagaan ini, pembeli dapat membayar total tanpa ongkir.
+        if ($pesanan->shipping_is_intl && $pesanan->shipping_quoted_at === null) {
+            return redirect()
+                ->route('front.order.success', $pesanan)
+                ->with('galat', 'Wait for the international shipping quote before paying.');
+        }
+
         try {
             $hasil = app(PaypalGateway::class)->buatPesanan($pesanan);
 
@@ -120,12 +148,12 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
         }
 
         return redirect()
-            ->route('front.paypal.kembali', ['ulid' => $pesanan->ulid, 'gagal' => 1])
+            ->route('front.paypal.return', ['ulid' => $pesanan->ulid, 'gagal' => 1])
             ->with('galat', 'PayPal belum dapat dihubungi. Coba beberapa saat lagi.');
-    })->name('front.paypal.mulai');
-    Route::get('/lacak', LacakPesanan::class)->middleware('laju:track_order')->name('front.order.track');
+    })->middleware('laju:paypal_start')->name('front.paypal.start');
+    Route::get('/track', TrackOrder::class)->middleware('laju:track_order')->name('front.track');
 
-    Route::get('/halaman/{slug}', HalamanStatis::class)->name('front.page');
+    Route::get('/pages/{slug}', HalamanStatis::class)->name('front.pages.show');
 
     /* Webhook PayPal.
      *
@@ -156,9 +184,9 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
      * Dipertahankan sebagai rute yang mengarah ke beranda (bukan 404) supaya
      * tautan lama atau bookmark /lang/id tidak berakhir di halaman galat.
      */
-    Route::get('/lang/{locale}', function (): RedirectResponse {
+    Route::get('/language/{locale}', function (): RedirectResponse {
         return redirect()->route('front.home');
-    })->name('front.lang');
+    })->name('front.language');
 
     /*
     | SEO/GEO: peta situs dan robots.txt dilayani dari rute, bukan berkas statis.

@@ -78,6 +78,7 @@ class BatalkanKedaluwarsa extends Command
                     StatusPesanan::Cancelled,
                     null,
                     'Cancelled automatically: payment was not received before the deadline.',
+                    'The payment deadline passed before we received payment, so the order was cancelled and the reserved stock released. You are welcome to place a new order.',
                 );
             } catch (Throwable $e) {
                 // Satu pesanan yang gagal tidak boleh menghentikan sisanya.

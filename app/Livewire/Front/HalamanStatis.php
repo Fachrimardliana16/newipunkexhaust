@@ -32,17 +32,16 @@ class HalamanStatis extends Component
          * dengan titik, supaya kalimatnya tetap utuh di kedua bahasa —
          * urutan kata berbeda antara Indonesia dan Inggris.
          */
-        $sah = ['kebijakan-privasi', 'syarat-ketentuan'];
+        $sah = [
+            'privacy-policy' => 'kebijakan_privasi',
+            'terms-and-conditions' => 'syarat_ketentuan',
+        ];
 
-        abort_unless(in_array($this->slug, $sah, true), 404);
+        abort_unless(isset($sah[$this->slug]), 404);
 
-        /* Slug memakai tanda hubung ('kebijakan-privasi'), sedangkan kunci
-         * terjemahan memakai garis bawah ('kebijakan_privasi'). Tanpa
-         * pemetaan ini, Laravel membaca titik pada 'site.halaman.kebijakan-
-         * privasi.judul' sebagai kunci bersarang dan mengembalikan string
-         * mentahnya, bukan teks — halaman tampil sebagai
-         * "site.halaman.kebijakan-privasi.judul". */
-        $kunci = str_replace('-', '_', $this->slug);
+        // Slug URL berbahasa Inggris, sedangkan kunci terjemahan tetap memakai
+        // nama lama agar isi halaman tidak perlu diduplikasi.
+        $kunci = $sah[$this->slug];
 
         $judul = __('site.halaman.'.$kunci.'.judul');
         $isi = __('site.halaman.'.$kunci.'.isi', [

@@ -7,7 +7,11 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/css/admin.css',
                 'resources/js/app.js',
+                // Perilaku khusus panel admin. Dipisah supaya storefront tidak
+                // mengunduh crop image, dropzone, hero builder, dan print resi.
+                'resources/js/admin.js',
                 // Perilaku bar aksi lengket halaman produk. Berkas terpisah
                 // supaya tidak menambah berat app.js yang dimuat semua halaman.
                 'resources/js/bar-aksi.js',

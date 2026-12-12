@@ -43,7 +43,7 @@ class PesananAdmin extends Mailable
     public function envelope(): Envelope
     {
         $toko = Pengaturan::instance();
-        $nama = (string) $toko->teks('site_name', 'Bites Exhaust');
+        $nama = (string) $toko->teks('site_name', 'Ipunk Exhaust');
 
         $judul = $this->kejadian === self::SELESAI
             ? 'Order completed'

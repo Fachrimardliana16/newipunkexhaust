@@ -94,11 +94,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // melewati grup web, dan di sanalah sebagian besar bita berada.
         $middleware->append(CacheAset::class);
 
+        // Header keamanan juga GLOBAL. Sebelumnya hanya di grup web, sehingga
+        // route yang tidak cocok (404) dan route vendor seperti /storage
+        // melewati CSP, X-Frame-Options, dan nosniff.
+        $middleware->append(SecurityHeaders::class);
+
         // Mode pemeliharaan dari panel.
         $middleware->web(append: [ModePemeliharaan::class]);
 
         $middleware->web(append: [
-            SecurityHeaders::class,
             // Pencatatan dipasang di seluruh permintaan web, supaya
             // penolakan di mana pun meninggalkan jejak. Pemeriksaan blokir
             // TIDAK di sini: ia dipasang khusus pada rute publik di

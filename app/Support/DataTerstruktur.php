@@ -89,14 +89,14 @@ class DataTerstruktur
             $item = [
                 '@type' => 'ListItem',
                 'position' => $posisi++,
-                'url' => url('/produk/'.$produk->slug),
+                'url' => url('/products/'.$produk->slug),
                 'name' => $produk->judul(),
             ];
 
             $item['item'] = [
                 '@type' => 'Product',
                 'name' => $produk->judul(),
-                'url' => url('/produk/'.$produk->slug),
+                'url' => url('/products/'.$produk->slug),
                 'sku' => $produk->sku,
             ];
 
@@ -128,7 +128,7 @@ class DataTerstruktur
             function (): array {
                 $p = app(Pengaturan::class);
 
-                $nama = $p->teks('site_name', 'Bites Exhaust');
+                $nama = $p->teks('site_name', 'Ipunk Exhaust');
                 $deskripsi = $p->teks('site_description', '');
 
                 $data = [
@@ -140,14 +140,19 @@ class DataTerstruktur
                 ];
 
                 // Logo: mesin pencari menampilkannya di panel pengetahuan, dan
-                // hanya menerima URL absolut. Bila panel belum diisi, logo
-                // merek bawaan dipakai supaya data terstruktur tidak kosong.
+                // hanya menerima URL absolut. Bila panel belum diisi, blok
+                // logo DIHILANGKAN — memakai artwork merek lama berarti mesin
+                // pencari menampilkan logo yang bukan milik toko ini.
                 $logo = $p->teks('site_logo_light', '') ?: $p->teks('site_logo_dark', '');
 
-                $data['logo'] = str_starts_with($logo, 'http')
-                    ? $logo
-                    : url(ProductMedia::urlMedia($logo) ?: '/brand/logo-gelap.png');
-                $data['image'] = $data['logo'];
+                if (filled($logo)) {
+                    $logoUrl = str_starts_with($logo, 'http')
+                        ? $logo
+                        : url(ProductMedia::urlMedia($logo) ?: $logo);
+
+                    $data['logo'] = $logoUrl;
+                    $data['image'] = $logoUrl;
+                }
 
                 $telepon = $p->teks('phone_number', '');
 
@@ -210,19 +215,24 @@ class DataTerstruktur
                     $data['sameAs'] = $sosial;
                 }
 
-                // Wilayah layanan: toko knalpot menerima kiriman nasional lewat
-                // kurir, jadi cakupannya dinyatakan, bukan dibiarkan kosong.
+                // Wilayah layanan: pengiriman domestik dan internasional.
+                // Menyebut Indonesia saja bertentangan dengan alur checkout
+                // luar negeri yang benar-benar tersedia.
                 $data['areaServed'] = [
-                    '@type' => 'Country',
-                    'name' => 'Indonesia',
+                    ['@type' => 'Country', 'name' => 'Indonesia'],
+                    ['@type' => 'Place', 'name' => 'Worldwide'],
                 ];
 
                 // Dolar, bukan rupiah: harga yang dilihat pembeli di seluruh
                 // situs sudah dolar, dan Google memakai `priceRange` ini untuk
-                // potongan harga di hasil pencarian. Mencantumkan rupiah di sini
-                // memasang angka yang tidak pernah muncul di halaman mana pun.
+                // potongan harga di hasil pencarian. Metode pembayaran harus
+                // sama dengan yang benar-benar ditawarkan checkout.
                 $data['currenciesAccepted'] = HargaDolar::MATA;
-                $data['paymentAccepted'] = 'Transfer Bank, Tunai';
+                $data['paymentAccepted'] = match ($p->teks('payment_mode', 'manual')) {
+                    'paypal' => 'PayPal',
+                    'both' => 'Bank Transfer, PayPal',
+                    default => 'Bank Transfer',
+                };
 
                 /* ── Penanda untuk mesin jawaban (GEO) ────────────────────────
                  *
@@ -244,7 +254,14 @@ class DataTerstruktur
                     'struktur.topik',
                     ['bahasa' => app()->getLocale()],
                     600,
-                    fn () => Category::query()->aktif()->terurut()->limit(8)->pluck('name_id')->all(),
+                    fn () => Category::query()
+                        ->aktif()
+                        ->terurut()
+                        ->limit(8)
+                        ->get(['name_id', 'name_en'])
+                        ->map(fn (Category $k): string => filled($k->name_en) ? (string) $k->name_en : (string) $k->name_id)
+                        ->values()
+                        ->all(),
                 );
 
                 if ($topik !== []) {
@@ -255,14 +272,16 @@ class DataTerstruktur
                     $termurah = ProductVariant::query()
                         ->join('products', 'products.id', '=', 'product_variants.product_id')
                         ->where('products.is_published', true)
+                        ->where('products.base_price_usd', '>', 0)
                         ->where('product_variants.is_active', true)
-                        ->min(DB::raw('products.base_price + product_variants.price_adjustment'));
+                        ->min(DB::raw('products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0)'));
 
                     $termahal = ProductVariant::query()
                         ->join('products', 'products.id', '=', 'product_variants.product_id')
                         ->where('products.is_published', true)
+                        ->where('products.base_price_usd', '>', 0)
                         ->where('product_variants.is_active', true)
-                        ->max(DB::raw('products.base_price + product_variants.price_adjustment'));
+                        ->max(DB::raw('products.base_price_usd + coalesce(product_variants.price_adjustment_usd, 0)'));
 
                     if ($termurah === null || $termahal === null) {
                         return null;
@@ -273,13 +292,12 @@ class DataTerstruktur
 
                 if ($rentang !== null) {
                     // Bentuk yang diminta schema.org: "$25.00 – $282.25".
-                    // Dua angka, bukan satu, karena pembeli membandingkan
-                    // rentang. Nilai rupiah dari kueri di atas diterjemahkan
-                    // ke dolar lebih dulu — sama dengan harga di kartu produk.
+                    // Nilai sudah USD dari kolom yang dikunci; tidak ada kurs
+                    // yang boleh mengubahnya di sini.
                     $data['priceRange'] = sprintf(
                         '%s – %s',
-                        HargaDolar::format(HargaDolar::dariRupiah($rentang[0])),
-                        HargaDolar::format(HargaDolar::dariRupiah($rentang[1])),
+                        HargaDolar::format($rentang[0]),
+                        HargaDolar::format($rentang[1]),
                     );
                 }
 
@@ -290,9 +308,13 @@ class DataTerstruktur
     /**
      * Ubah teks jam operasional bebas menjadi openingHoursSpecification.
      *
-     * Format yang dikenali: "Senin - Sabtu, 08.00 - 17.00 WIB".
-     * Bila teks tidak dikenali, dikembalikan kosong — lebih baik tidak ada
-     * jam buka daripada jam buka yang salah.
+     * Menerima nama hari Indonesia DAN Inggris, karena panel dapat diisi
+     * "Senin - Sabtu" maupun "Monday - Saturday". Sebelumnya hanya nama
+     * Indonesia yang dikenali; teks Inggris jatuh ke cabang "tanpa rentang"
+     * dan menghasilkan tujuh hari buka — termasuk Minggu yang sebenarnya tutup.
+     *
+     * Bila teks tidak dikenali, dikembalikan kosong. Lebih baik tidak ada jam
+     * buka daripada jam buka yang salah.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -303,51 +325,65 @@ class DataTerstruktur
         }
 
         $hari = [
-            'senin' => 'Monday', 'selasa' => 'Tuesday', 'rabu' => 'Wednesday',
-            'kamis' => 'Thursday', 'jumat' => 'Friday', 'sabtu' => 'Saturday',
-            'minggu' => 'Sunday',
+            'senin' => 'Monday', 'monday' => 'Monday',
+            'selasa' => 'Tuesday', 'tuesday' => 'Tuesday',
+            'rabu' => 'Wednesday', 'wednesday' => 'Wednesday',
+            'kamis' => 'Thursday', 'thursday' => 'Thursday',
+            'jumat' => 'Friday', 'friday' => 'Friday',
+            'sabtu' => 'Saturday', 'saturday' => 'Saturday',
+            'minggu' => 'Sunday', 'sunday' => 'Sunday',
         ];
 
-        $rendah = strtolower($teks);
+        $rendah = strtolower(str_replace(['–', '—'], '-', $teks));
+        $nama = implode('|', array_keys($hari));
 
-        // Rentang hari: "senin - sabtu"
-        preg_match('/(senin|selasa|rabu|kamis|jumat|sabtu|minggu)\s*[-–sampai]+\s*(senin|selasa|rabu|kamis|jumat|sabtu|minggu)/u', $rendah, $rentang);
+        preg_match('/(?:'.$nama.')\s*(?:-|to|sampai|s\/d|hingga)\s*(?:'.$nama.')/u', $rendah, $rentang);
+        preg_match('/\b('.$nama.')\b/u', $rendah, $satuHari);
 
-        // Jam: "08.00 - 17.00" atau "08:00 - 17:00"
-        preg_match('/(\d{1,2})[.:](\d{2})\s*[-–]\s*(\d{1,2})[.:](\d{2})/u', $rendah, $waktu);
+        // Jam: "08.00 - 17.00" atau "08:00 - 17:00", dengan AM/PM opsional.
+        preg_match(
+            '/(\d{1,2})[.:](\d{2})\s*(am|pm)?\s*(?:-|to|sampai|hingga)\s*(\d{1,2})[.:](\d{2})\s*(am|pm)?/i',
+            $rendah,
+            $waktu,
+        );
 
         if ($waktu === []) {
             return [];
         }
 
-        $buka = str_pad($waktu[1], 2, '0', STR_PAD_LEFT).':'.$waktu[2];
-        $tutup = str_pad($waktu[3], 2, '0', STR_PAD_LEFT).':'.$waktu[4];
+        $buka = self::jam24($waktu[1], $waktu[2], $waktu[3]);
+        $tutup = self::jam24($waktu[4], $waktu[5], $waktu[6] ?? '');
 
-        if ($rentang === []) {
-            return [[
-                '@type' => 'OpeningHoursSpecification',
-                'dayOfWeek' => array_values($hari),
-                'opens' => $buka,
-                'closes' => $tutup,
-            ]];
-        }
+        if ($rentang !== []) {
+            $potongan = preg_split('/\s*(?:-|to|sampai|s\/d|hingga)\s*/u', $rentang[0]) ?: [];
+            $dari = $hari[trim($potongan[0] ?? '')] ?? null;
+            $sampai = $hari[trim($potongan[1] ?? '')] ?? null;
 
-        $urut = array_keys($hari);
-        $dari = array_search($rentang[1], $urut, true);
-        $sampai = array_search($rentang[2], $urut, true);
-
-        if ($dari === false || $sampai === false) {
-            return [];
-        }
-
-        $daftar = [];
-
-        for ($i = $dari; ; $i = ($i + 1) % 7) {
-            $daftar[] = $hari[$urut[$i]];
-
-            if ($i === $sampai || count($daftar) > 7) {
-                break;
+            if ($dari === null || $sampai === null) {
+                return [];
             }
+
+            $semua = array_values(array_unique(array_values($hari)));
+            $mulai = array_search($dari, $semua, true);
+            $akhir = array_search($sampai, $semua, true);
+
+            if ($mulai === false || $akhir === false) {
+                return [];
+            }
+
+            $daftar = [];
+
+            for ($i = $mulai; ; $i = ($i + 1) % 7) {
+                $daftar[] = $semua[$i];
+
+                if ($i === $akhir || count($daftar) > 7) {
+                    break;
+                }
+            }
+        } elseif ($satuHari !== []) {
+            $daftar = [$hari[$satuHari[1]]];
+        } else {
+            return [];
         }
 
         return [[
@@ -358,6 +394,20 @@ class DataTerstruktur
         ]];
     }
 
+    private static function jam24(string $jam, string $menit, string $penanda): string
+    {
+        $angka = (int) $jam;
+        $penanda = strtolower(trim($penanda));
+
+        if ($penanda === 'pm' && $angka < 12) {
+            $angka += 12;
+        } elseif ($penanda === 'am' && $angka === 12) {
+            $angka = 0;
+        }
+
+        return str_pad((string) $angka, 2, '0', STR_PAD_LEFT).':'.$menit;
+    }
+
     /** Jalur navigasi (breadcrumb) untuk halaman produk. */
     public static function remah(Product $produk): array
     {
@@ -365,13 +415,13 @@ class DataTerstruktur
             [
                 '@type' => 'ListItem',
                 'position' => 1,
-                'name' => 'Beranda',
+                'name' => 'Home',
                 'item' => route('front.home'),
             ],
             [
                 '@type' => 'ListItem',
                 'position' => 2,
-                'name' => 'Produk',
+                'name' => 'Products',
                 'item' => route('front.products.index'),
             ],
         ];

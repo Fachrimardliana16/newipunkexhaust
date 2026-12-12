@@ -33,35 +33,31 @@
          Tinggi bilah keranjang lengket (halaman detail produk) dihitung di
          tokens.css lewat `.wa-melayang[data-bar-tampil]`; statusnya ditulis
          oleh resources/js/bar-aksi.js ke atribut data pada <html>. --}}
-    <div class="fixed z-30 wa-melayang" style="right: 20px;">
+    <div class="fixed z-30 hidden wa-melayang lg:block" style="right: 20px;">
         <div id="wa-melayang"
              x-data="{
                 buka: false,
-                mulai() {
-                    this.buka = !sessionStorage.getItem('iksan.wa.tutup');
-                },
-                setuju() { this.buka = true; sessionStorage.removeItem('iksan.wa.tutup'); },
-                tutup() { this.buka = false; sessionStorage.setItem('iksan.wa.tutup', '1'); }
+                setuju() { this.buka = true; },
+                tutup() { this.buka = false; }
              }"
-             x-init="mulai()"
              class="flex flex-col items-end">
 
             <div x-show="buka" x-transition.opacity
                  x-ref="panelWhatsapp"
                  @keydown.tab="jebakFokus($event, $refs.panelWhatsapp)"
+                 @keydown.escape.window="if (buka) tutup()"
                  class="plate-up plate-besar mb-3 w-[min(78vw,19rem)] p-4"
                  role="dialog" aria-label="{{ __('site.home.cta_primary') }}">
                 <div class="flex items-start justify-between gap-2">
                     <div>
-                        <p class="font-display text-lg font-semibold">
+                        <p class="font-display text-lg font-bold">
                             {{ $toko->teks('site_name', __('site.brand.fallback_name')) }}
                         </p>
-                        <p class="mt-1 flex items-center gap-2 text-xs text-muted">
-                            <span class="live-dot" aria-hidden="true"></span>
+                        <p class="mt-1 text-xs text-muted">
                             {{ $toko->teks('operational_hours', __('site.contact.hours')) }}
                         </p>
                     </div>
-                    <button type="button" class="btn-icon btn-icon-sm"
+                    <button type="button" class="btn-icon"
                             @click="tutup()">
                         <x-ikon name="close" :size="16" />
                         <span class="visually-hidden">{{ __('site.nav.close') }}</span>
@@ -72,7 +68,7 @@
 
                 <a href="https://wa.me/{{ $wa }}?text={{ rawurlencode($pesan) }}"
                    target="_blank" rel="noopener noreferrer"
-                   class="btn btn-primary mt-4 w-full">
+                   class="btn mt-4 w-full border-transparent bg-[#0b7a5c] text-white hover:bg-[#096b51]">
                     <x-ikon name="whatsapp" :size="18" />
                     {{ __('site.home.cta_primary') }}
                 </a>
@@ -83,7 +79,8 @@
                     :aria-expanded="buka ? 'true' : 'false'"
                     aria-controls="wa-melayang"
                     class="ml-auto flex h-14 w-14 items-center justify-center rounded-full
-                           bg-[#25D366] text-white shadow-[var(--shadow-3)]"
+                           bg-[#0b7a5c] text-white shadow-lg shadow-slate-900/20
+                           transition-colors hover:bg-[#096b51]"
                     title="{{ __('site.home.cta_primary') }}">
                 <x-ikon name="whatsapp" :size="26" />
                 <span class="visually-hidden">{{ __('site.home.cta_primary') }}</span>

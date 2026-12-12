@@ -37,5 +37,5 @@ Open in panel
 Verify payment for this order in the panel before processing it.
 @endif
 
-{{ $toko->teks('site_name', 'Bites Exhaust') }}
+{{ $toko->teks('site_name', 'Ipunk Exhaust') }}
 @endcomponent

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Cart;
 use App\Models\LoginAttempt;
 use App\Models\MediaUploadLog;
 use App\Models\SecurityLog;
@@ -88,12 +89,18 @@ Artisan::command('iksan:pangkas-data-lama {--hari=90 : Umur catatan keamanan yan
         ->where('created_at', '<', $batas)
         ->delete();
 
+    // Keranjang yang ditinggalkan. Item ikut terhapus lewat cascade.
+    $keranjang = Cart::query()
+        ->whereNotNull('expires_at')
+        ->where('expires_at', '<', now())
+        ->delete();
+
     $this->info(sprintf(
-        'Dipangkas: %d sesi, %d catatan keamanan, %d percobaan masuk, %d catatan unggahan.',
-        $sesi, $keamanan, $percobaan, $unggahan,
+        'Dipangkas: %d sesi, %d catatan keamanan, %d percobaan masuk, %d catatan unggahan, %d keranjang.',
+        $sesi, $keamanan, $percobaan, $unggahan, $keranjang,
     ));
 
-    return self::SUCCESS;
+    return 0;
 })->purpose('Membersihkan sesi, catatan keamanan, dan log lama');
 
 Schedule::command('iksan:pangkas-data-lama')
@@ -111,6 +118,17 @@ Schedule::command('iksan:pangkas-data-lama')
 */
 Schedule::command('iksan:batalkan-kedaluwarsa')
     ->everyTenMinutes()
+    ->withoutOverlapping();
+
+/*
+| Kurs USD→IDR.
+|
+| Halaman tidak pernah memanggil API kurs secara langsung: cache dingin yang
+| tiba bersamaan dapat memblokir beberapa request sampai 8 detik. Penjadwal
+| ini mengisi cache lebih dulu, dan render hanya membaca nilai tersimpan.
+*/
+Schedule::command('iksan:perbarui-kurs')
+    ->everySixHours()
     ->withoutOverlapping();
 
 /*

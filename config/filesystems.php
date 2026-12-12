@@ -33,7 +33,6 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
             'throw' => false,
             'report' => false,
         ],
@@ -41,16 +40,12 @@ return [
         /*
          * Disk publik untuk media katalog, hero, dan logo.
          *
-         * 'serve' => true WAJIB ada di sini. Disk ini dipasang di proyek pada
-         * D:, yang berformat exFAT — symlink tidak didukung, sehingga
-         * `php artisan storage:link` melaporkan berhasil padahal tautannya
-         * tidak pernah terbentuk. Tanpa symlink, berkas di public/storage tidak
-         * ada, dan tanpa 'serve' rute /storage/{path} yang dibangkitkan Laravel
-         * menolak setiap permintaan dengan 403. Akibatnya seluruh gambar
-         * katalog gagal dimuat.
-         *
-         * Dengan 'serve', Laravel menyajikan berkasnya sendiri sehingga
-         * aplikasi tidak bergantung pada symlink maupun format volume.
+         * Media publik harus disajikan web server/CDN, bukan PHP. `serve`
+         * dimatikan secara bawaan; deployment membuat symlink
+         * `public/storage -> storage/app/public` (atau memasang volume
+         * bersama). Hanya bila symlink benar-benar tidak mungkin — misalnya
+         * volume exFAT — nyalakan FILESYSTEM_STORAGE_SERVE=true sebagai
+         * kompromi, dengan biaya satu worker PHP per gambar.
          *
          * 'url' sengaja berupa jalur relatif, bukan APP_URL absolut. APP_URL di
          * mesin ini masih menunjuk port 8000 sementara aplikasi dilayani di
@@ -62,7 +57,10 @@ return [
             'root' => storage_path('app/public'),
             'url' => '/storage',
             'visibility' => 'public',
-            'serve' => true,
+            // Produksi: biarkan web server/CDN menyajikan /storage langsung.
+            // Aktifkan hanya bila symlink public/storage tidak mungkin dibuat
+            // dan seluruh gambar harus melewati PHP.
+            'serve' => (bool) env('FILESYSTEM_STORAGE_SERVE', false),
             'throw' => false,
             'report' => false,
         ],

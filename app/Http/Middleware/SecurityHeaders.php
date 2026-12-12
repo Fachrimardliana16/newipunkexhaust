@@ -60,6 +60,13 @@ class SecurityHeaders
 
         $response->headers->remove('X-Powered-By');
 
+        // PHP menambahkan header ini di lapisan SAPI saat expose_php aktif.
+        // Menghapusnya dari objek Response saja tidak cukup: header asli dari
+        // PHP tetap dikirim. header_remove() membersihkan sumbernya.
+        if (! headers_sent()) {
+            header_remove('X-Powered-By');
+        }
+
         return $response;
     }
 

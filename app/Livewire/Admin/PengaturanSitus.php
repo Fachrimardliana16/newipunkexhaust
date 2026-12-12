@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Enums\GrupPengaturan;
 use App\Enums\TipeKejadianKeamanan;
+use App\Models\ProductMedia;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Gambar\PengecilGambar;
@@ -320,6 +321,17 @@ class PengaturanSitus extends KomponenAdmin
             ], [], [$kunci => 'Berkas '.$kunci]);
 
             $jalur = $penulis->simpanGambar($kunci, $unggahan, $pengecil);
+
+            if ($kunci === 'site_favicon') {
+                // <link rel="icon"> berada di <head>, di luar DOM komponen
+                // Livewire. Tanpa event ini, ikon tab baru terlihat setelah
+                // halaman dimuat ulang — padahal berkasnya sudah tersimpan.
+                $url = ProductMedia::urlMedia($jalur);
+
+                if ($url !== null) {
+                    $this->dispatch('favicon-berubah', url: $url.'?v='.now()->timestamp);
+                }
+            }
 
             $this->nilai[$kunci] = $jalur;
             $this->berkas[$kunci] = null;
