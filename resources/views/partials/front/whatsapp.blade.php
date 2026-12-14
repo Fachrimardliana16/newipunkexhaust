@@ -33,7 +33,7 @@
          Tinggi bilah keranjang lengket (halaman detail produk) dihitung di
          tokens.css lewat `.wa-melayang[data-bar-tampil]`; statusnya ditulis
          oleh resources/js/bar-aksi.js ke atribut data pada <html>. --}}
-    <div class="fixed z-30 hidden wa-melayang lg:block" style="right: 20px;">
+    <div class="fixed z-30 wa-melayang" style="right: 20px;">
         <div id="wa-melayang"
              x-data="{
                 buka: false,
