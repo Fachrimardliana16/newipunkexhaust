@@ -75,10 +75,3 @@
     # Header always set Strict-Transport-Security "max-age=15552000; includeSubDomains"
 </IfModule>
 
-# ── Berkas lampiran tidak boleh pernah dijalankan ──────────────────
-# Bukti pembayaran dan berkas unggahan disimpan di storage/ sebagai berkas
-# biasa. Bila ada yang lolos ke direktori publik, berkas itu harus tetap
-# dikirim apa adanya, tidak pernah dieksekusi sebagai skrip.
-<IfModule mod_php.c>
-    php_flag engine off
-</IfModule>
