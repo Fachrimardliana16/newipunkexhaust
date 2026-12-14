@@ -38,3 +38,11 @@ public/robots.txt.bawaan
 
 # Log tidak pernah masuk riwayat.
 /storage/logs/
+
+# Dokumen internal — tidak ikut repo/deploy.
+/CHECKLIST.md
+/DBSCHEMA.md
+/PRD.md
+/WORKFLOW.md
+/qa/
+/docs/
