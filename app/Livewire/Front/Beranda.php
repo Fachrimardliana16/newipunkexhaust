@@ -42,6 +42,7 @@ class Beranda extends Component
         ]);
 
         $gambarHero = $this->gambarHeroPertama($isi['slides'], $isi['unggulan']);
+        $gambarHeroMobile = $this->gambarHeroPertamaMobile($isi['slides']);
         $judulSitus = $toko->teks('site_name').' · '.$toko->teks('site_tagline');
         $deskripsiSitus = $toko->teks('site_description', __('site.brand.tagline'));
 
@@ -63,6 +64,7 @@ class Beranda extends Component
                 // Gambar terbesar di layar pertama. Slide video memakai poster;
                 // URL video tidak boleh masuk ke preload gambar.
                 'heroPertama' => $gambarHero,
+                'heroPertamaMobile' => $gambarHeroMobile,
 
                 // Beranda adalah halaman yang paling sering dibagikan, tetapi
                 // sebelumnya hanya mengirim og:url. Tanpa judul, deskripsi,
@@ -106,6 +108,24 @@ class Beranda extends Component
         $media = $unggulan->first()?->gambarUtama();
 
         return $media ? $media->url('card') : null;
+    }
+
+    /**
+     * Varian mobile slide hero pertama, bila ada. Preload desktop tanpa
+     * pembatas media membuat ponsel mengunduh gambar 1600px yang tidak pernah
+     * dipakai karena <picture> memilih sumber mobile.
+     */
+    private function gambarHeroPertamaMobile($slides): ?string
+    {
+        $slide = $slides->first();
+
+        if ($slide === null || $slide->media_type === 'video') {
+            return null;
+        }
+
+        $url = $slide->urlMedia('mobile');
+
+        return filled($url) ? $url : null;
     }
 
     /**

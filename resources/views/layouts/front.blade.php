@@ -93,7 +93,13 @@
          gambar terbesar di beranda baru diminta paling akhir. --}}
     @isset($heroPertama)
         @if (filled($heroPertama))
-            <link rel="preload" as="image" href="{{ $heroPertama }}" fetchpriority="high">
+            @if (filled($heroPertamaMobile ?? null) && $heroPertamaMobile !== $heroPertama)
+                <link rel="preload" as="image" href="{{ $heroPertamaMobile }}"
+                      media="(max-width: 639px)" fetchpriority="high">
+            @endif
+            <link rel="preload" as="image" href="{{ $heroPertama }}"
+                  @if (filled($heroPertamaMobile ?? null) && $heroPertamaMobile !== $heroPertama) media="(min-width: 640px)" @endif
+                  fetchpriority="high">
         @endif
     @endisset
 
