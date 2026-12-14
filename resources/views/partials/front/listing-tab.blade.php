@@ -42,7 +42,7 @@
 
             @if ($kategoriTab->isNotEmpty())
                 <div class="mt-6 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none"
-                     role="list" aria-label="{{ __('site.nav.categories') }}">
+                     role="group" aria-label="{{ __('site.nav.categories') }}">
                     <a href="{{ route('front.products.index') }}"
                        class="inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-accent px-4 text-xs font-bold uppercase tracking-wider text-white">
                         {{ __('site.common.all') }}

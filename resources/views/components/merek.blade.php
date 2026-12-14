@@ -46,6 +46,7 @@
 @if (filled($logo))
     <img src="{{ $logo }}"
          alt="{{ $nama }}"
+         width="948" height="263"
          class="h-7 w-auto max-w-[54vw] object-contain sm:h-8">
 @else
     <span {{ $attributes->merge(['class' => 'inline-flex items-center gap-2 sm:gap-2.5']) }}>

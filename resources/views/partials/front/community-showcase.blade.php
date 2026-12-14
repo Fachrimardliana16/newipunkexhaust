@@ -42,8 +42,7 @@
                  atas foto apa pun. --}}
             @if ($utama && $fotoUtama)
                 <a href="{{ route('front.products.show', $utama) }}" wire:navigate
-                   class="group relative mt-6 block overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
-                   aria-label="{{ $utama->judul() }}">
+                   class="group relative mt-6 block overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
                     <div class="aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]">
                         <img src="{{ $fotoUtama->url('full') }}"
                              srcset="{{ $fotoUtama->url('card') }} 640w, {{ $fotoUtama->url('full') }} 1600w"
@@ -87,8 +86,7 @@
                         @endphp
 
                         <a href="{{ route('front.products.show', $produk) }}" wire:navigate
-                           class="galeri-kartu group flex flex-col"
-                           aria-label="{{ $judul }}">
+                           class="galeri-kartu group flex flex-col">
                             <div class="aspect-[4/3] overflow-hidden">
                                 <img src="{{ $foto->url('card') }}"
                                      srcset="{{ $foto->url('thumb') }} 320w, {{ $foto->url('card') }} 640w"

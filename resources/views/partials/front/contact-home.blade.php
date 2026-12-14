@@ -35,17 +35,17 @@
                     </p>
 
                     @if ($info->isNotEmpty())
-                        <dl class="mt-6 grid gap-3 sm:grid-cols-2">
+                        <div class="mt-6 grid gap-3 sm:grid-cols-2">
                             @foreach ($info as $item)
                                 <div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4">
                                     <x-ikon :name="$item['ikon']" :size="18" class="mt-0.5 flex-none text-accent" />
                                     <div class="min-w-0">
-                                        <dt class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ $item['label'] }}</dt>
-                                        <dd class="mt-1 break-words text-sm font-semibold text-slate-800">{{ $item['nilai'] }}</dd>
+                                        <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{{ $item['label'] }}</p>
+                                        <p class="mt-1 break-words text-sm font-semibold text-slate-800">{{ $item['nilai'] }}</p>
                                     </div>
                                 </div>
                             @endforeach
-                        </dl>
+                        </div>
                     @endif
                 </div>
 

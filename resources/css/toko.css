@@ -809,6 +809,12 @@ html[data-theme='dark'] .situs-depan .aksi-kontak {
     border-color: #26303b;
 }
 
+/* Teks aksi non-WA mewarisi warna gelap dari aturan terang; tanpa override
+   kontrasnya jatuh ke 1.01:1 di atas latar gelap. */
+html[data-theme='dark'] .situs-depan .aksi-kontak:not(.aksi-kontak--wa) {
+    color: #f1f5f9;
+}
+
 html[data-theme='dark'] .situs-depan .aksi-kontak--wa {
     background: #0b7a5c;
     border-color: #0b7a5c;
