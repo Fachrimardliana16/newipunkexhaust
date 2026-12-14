@@ -11,6 +11,9 @@
         fn () => \App\Models\Category::query()
             ->aktif()
             ->terurut()
+            // Kategori tanpa produk terbit dijawab 404 oleh halaman kategori;
+            // jangan tautkan dari footer.
+            ->whereHas('products', fn ($q) => $q->terbit())
             ->take($batasFooter)
             ->get(),
     );

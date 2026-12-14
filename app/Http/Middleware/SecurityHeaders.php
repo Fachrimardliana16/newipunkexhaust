@@ -102,8 +102,9 @@ class SecurityHeaders
         // Bootstrap tema di <head> disalin ulang oleh wire:navigate. Nonce
         // halaman baru tidak berlaku untuk dokumen yang sedang berjalan
         // (CSP milik dokumen lama), jadi salinan itu diblokir. Hash tetap
-        // membuat skrip yang isinya persis ini tetap boleh berjalan.
-        $hashTema = "'sha256-qIGaP8RvxlwBf6tS0T8+OtjojJ+n55n2gGR3EVkFXPQ='";
+        // membuat skrip yang isinya persis ini tetap boleh berjalan. Ada dua
+        // varian: toko memakai fallback di blok catch, panel tidak.
+        $hashTema = "'sha256-qIGaP8RvxlwBf6tS0T8+OtjojJ+n55n2gGR3EVkFXPQ=' 'sha256-2bpyyc3WMhllFA95Kry6d2DSEBTF4AbRvQZi3RmeGCA='";
 
         $directives = [
             "default-src 'self'",

@@ -68,6 +68,41 @@ window.iksanTheme = {
 window.iksanTheme.perbaruiIkon();
 window.iksanTheme.perbaruiMeta();
 
+/* Status PWA dibaca dari <meta>, bukan skrip inline: skrip inline pada halaman
+   hasil wire:navigate membawa nonce baru yang tidak cocok dengan CSP dokumen
+   lama, sehingga diblokir peramban. */
+(function () {
+    if (!('serviceWorker' in navigator)) return;
+
+    // Panel dan halaman masuk tidak memasang meta ini; jangan sentuh service
+    // worker yang dikelola admin.js di sana.
+    const meta = document.querySelector('meta[name="pwa-aktif"]');
+    if (!meta) return;
+
+    const aktif = meta.content === '1';
+
+    if (!aktif) {
+        // Cabut service worker lama dan bersihkan cache-nya.
+        navigator.serviceWorker.getRegistrations().then((daftar) => {
+            daftar.forEach((sw) => sw.unregister());
+        }).catch(() => {});
+
+        if (window.caches && caches.keys) {
+            caches.keys().then((kunci) => {
+                kunci.forEach((k) => caches.delete(k));
+            }).catch(() => {});
+        }
+
+        return;
+    }
+
+    window.addEventListener('load', () => {
+        // Versi di URL memaksa peramban memperlakukan sw.js sebagai worker baru.
+        const versi = document.querySelector('meta[name="sw-version"]')?.content || '';
+        navigator.serviceWorker.register('/sw.js?v=' + encodeURIComponent(versi), { scope: '/' }).catch(() => {});
+    });
+})();
+
 /* Header admin dirender ulang setiap wire:navigate. Markup barunya kembali ke
    keadaan awal (ikon matahari tersembunyi), jadi ikon harus disesuaikan lagi
    setelah navigasi — kalau tidak, tema gelap menampilkan ikon bulan dan

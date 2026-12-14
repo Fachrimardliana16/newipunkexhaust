@@ -138,47 +138,10 @@
 
     <meta name="theme-color" content="#FFFFFF" data-tema-meta>
 
-    <script nonce="{{ csp_nonce() }}">
-        var pwaAktif = {{ $pwaAktif ? 'true' : 'false' }};
-
-        if ('serviceWorker' in navigator) {
-            if (!pwaAktif) {
-                /* PWA dimatikan di panel: cabut service worker yang mungkin
-                 * sudah terpasang di perangkat ini, lalu bersihkan cache-nya.
-                 * Tanpa langkah ini, pengunjung lama tetap menerima aset dari
-                 * cache walau pemilik toko sudah mematikan fiturnya. */
-                navigator.serviceWorker.getRegistrations().then(function (daftar) {
-                    daftar.forEach(function (sw) { sw.unregister(); });
-                }).catch(function () {});
-
-                if (window.caches && caches.keys) {
-                    caches.keys().then(function (kunci) {
-                        kunci.forEach(function (k) { caches.delete(k); });
-                    }).catch(function () {});
-                }
-            } else {
-                window.addEventListener('load', function () {
-                    /* Versi DI URL, bukan hanya di dalam berkas.
-                     *
-                     * Peramban hanya memeriksa ulang sw.js secara berkala, dan
-                     * selama alamatnya sama ia boleh memakai salinan lama tanpa
-                     * bertanya ke server. Akibatnya service worker versi lama
-                     * tetap aktif dan terus menyajikan CSS/JS dari cache-nya
-                     * sendiri; tampilan pengunjung tidak berubah walaupun
-                     * server sudah diperbaiki.
-                     *
-                     * Dengan menaruh versi di query string, alamatnya berubah
-                     * setiap rilis, sehingga peramban memperlakukannya sebagai
-                     * service worker BARU. */
-                    var versi = '{{ \App\Support\VersiAset::serviceWorker() }}';
-
-                    navigator.serviceWorker.register('/sw.js?v=' + versi, { scope: '/' }).catch(function () {
-                        /* Pendaftaran gagal tidak boleh menghentikan halaman. */
-                    });
-                });
-            }
-        }
-    </script>
+    {{-- Status PWA dibaca resources/js/app.js. Skrip inline di sini akan
+         diblokir CSP setelah wire:navigate karena nonce dokumen berubah. --}}
+    <meta name="pwa-aktif" content="{{ $pwaAktif ? '1' : '0' }}">
+    <meta name="sw-version" content="{{ \App\Support\VersiAset::serviceWorker() }}">
 
     {{-- ═══ ANALITIK — HANYA BILA ID DIISI ══════════════════════════════
          *
