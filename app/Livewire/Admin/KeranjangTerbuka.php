@@ -127,13 +127,12 @@ class KeranjangTerbuka extends KomponenAdmin
         // bukan memuat seluruh baris ke memori.
         //
         // Harga dasar selalu positif dan penyesuaian varian boleh negatif, jadi
-        // hasilnya dijepit di nol. Penjepitan dilakukan lewat MAX(), bukan
-        // GREATEST(): SQLite tidak mengenal GREATEST, dan basis data proyek ini
-        // SQLite. MAX() dengan dua argumen bekerja di SQLite maupun MySQL.
+        // hasilnya dijepit di nol. CASE dipakai, bukan MAX(a, b): MAX dengan dua
+        // argumen hanya ada di SQLite; MySQL/MariaDB menganggapnya galat.
         $nilai = (float) DB::table('cart_items')
             ->join('product_variants', 'product_variants.id', '=', 'cart_items.product_variant_id')
             ->join('products', 'products.id', '=', 'cart_items.product_id')
-            ->selectRaw('coalesce(sum(max(products.base_price + product_variants.price_adjustment, 0) * cart_items.quantity), 0) as nilai')
+            ->selectRaw('coalesce(sum(case when products.base_price + product_variants.price_adjustment > 0 then products.base_price + product_variants.price_adjustment else 0 end * cart_items.quantity), 0) as nilai')
             ->value('nilai');
 
         // Varian yang paling sering tertinggal di keranjang.

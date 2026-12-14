@@ -11,6 +11,7 @@ use App\Support\CatatanAktivitas;
 use App\Support\Keamanan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
@@ -173,9 +174,15 @@ class KeamananPanel extends KomponenAdmin
     {
         $sejak = now()->subHours(24);
 
+        // Format jam berbeda antara SQLite (pengembangan) dan MySQL/MariaDB
+        // (produksi); strftime tidak dikenal MariaDB dan membuat halaman 500.
+        $formatJam = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m-%d %H', created_at)"
+            : "date_format(created_at, '%Y-%m-%d %H')";
+
         $baris = SecurityLog::query()
             ->where('created_at', '>=', $sejak)
-            ->selectRaw("strftime('%Y-%m-%d %H', created_at) as jam, count(*) as jumlah")
+            ->selectRaw("{$formatJam} as jam, count(*) as jumlah")
             ->groupBy('jam')
             ->pluck('jumlah', 'jam');
 
