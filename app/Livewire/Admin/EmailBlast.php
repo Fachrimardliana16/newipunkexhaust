@@ -117,7 +117,7 @@ class EmailBlast extends KomponenAdmin
         $penerima = PenerimaBlast::email();
 
         return view('livewire.admin.email-blast', [
-            'produk' => Product::query()->terbit()->orderBy('title_id')->get(),
+            'daftarProduk' => Product::query()->terbit()->orderBy('title_id')->get(),
             'jumlahPenerima' => $penerima->count(),
             'contohPenerima' => $penerima->take(8),
         ])->layout('layouts.admin', ['judul' => 'Email Blast', 'bagian' => 'Sales']);

@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Enums\GrupPengaturan;
 use App\Enums\TipeKejadianKeamanan;
+use App\Mail\EmailUji;
 use App\Models\ProductMedia;
 use App\Models\Setting;
 use App\Models\User;
@@ -220,14 +221,7 @@ class PengaturanSitus extends KomponenAdmin
         $this->terapkanKonfigurasiSementara();
 
         try {
-            Mail::raw(
-                'This is a test email from the '.config('app.name').' panel.'."\n\n"
-                ."If you receive this email, the SMTP settings are correct and\n"
-                .'order notifications will be delivered to this address.',
-                function ($m) use ($tujuan): void {
-                    $m->to($tujuan)->subject('Test email · SMTP configuration works');
-                },
-            );
+            Mail::to($tujuan)->send(new EmailUji($tujuan));
 
             $this->pesanSukses = 'Test email sent to '.$tujuan.'. Check the inbox (and spam folder) in a few minutes.';
         } catch (Throwable $e) {

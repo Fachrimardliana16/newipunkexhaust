@@ -24,7 +24,7 @@
                 <span class="text-sm">Product (optional)</span>
                 <select wire:model.live="produk" class="field mt-1">
                     <option value="">— No product, plain message —</option>
-                    @foreach ($produk as $p)
+                    @foreach ($daftarProduk as $p)
                         <option value="{{ $p->id }}">{{ $p->judul() }} · {{ $p->sku }}</option>
                     @endforeach
                 </select>
