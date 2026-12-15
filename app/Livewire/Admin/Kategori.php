@@ -369,6 +369,6 @@ class Kategori extends KomponenAdmin
             'daftar' => $daftar,
             'jumlah' => Category::query()->count(),
             'totalProduk' => Product::query()->count(),
-        ])->layout('layouts.admin', ['judul' => 'Categories', 'bagian' => 'Katalog']);
+        ])->layout('layouts.admin', ['judul' => 'Categories', 'bagian' => __('site.admin.nav.katalog')]);
     }
 }

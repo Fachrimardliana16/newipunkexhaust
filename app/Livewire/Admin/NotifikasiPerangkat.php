@@ -149,6 +149,9 @@ class NotifikasiPerangkat extends KomponenAdmin
                 ->count(),
             'kunciPublik' => config('services.vapid.public_key'),
             'siap' => NotifikasiPush::siap(),
-        ])->title('Devices · Panel');
+        ])->layout('layouts.admin', [
+            'judul' => __('site.admin.notifikasi_perangkat.judul'),
+            'bagian' => __('site.admin.nav.sistem'),
+        ]);
     }
 }

@@ -48,7 +48,7 @@
         @endif
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-[1fr_380px]">
+    <div @class(['grid gap-5', 'lg:grid-cols-[1fr_380px]' => $formTerbuka])>
 
         {{-- ── Tabel ───────────────────────────────────────────────── --}}
         <div class="plate overflow-hidden">
@@ -61,7 +61,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                    <table class="w-full min-w-[560px] text-sm">
                         <thead>
                             <tr class="border-b border-line-soft text-left">
                                 <th class="p-3 font-medium"><span class="part-no">Order</span></th>

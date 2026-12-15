@@ -216,13 +216,16 @@ class PenggunaPeran extends KomponenAdmin
     {
         return view('livewire.admin.pengguna-peran', [
             'judul' => 'Users & Roles',
-            'bagian' => 'Access',
+            'bagian' => __('site.admin.nav.sistem'),
             'akun' => $this->akunPanel(),
             'hitungan' => $this->hitungan(),
             'matriks' => $this->matriks(),
             'dipilihDetail' => $this->dipilih === null
                 ? null
                 : User::query()->withCount('orders')->find($this->dipilih),
+        ])->layout('layouts.admin', [
+            'judul' => 'Users & Roles',
+            'bagian' => __('site.admin.nav.sistem'),
         ]);
     }
 }

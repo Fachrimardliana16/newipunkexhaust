@@ -44,7 +44,7 @@
         @endforeach
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-[1fr_360px]">
+    <div @class(['grid gap-5', 'lg:grid-cols-[1fr_360px]' => $formTerbuka])>
 
         <div class="plate overflow-hidden">
             @if ($daftar->total() === 0)
@@ -54,7 +54,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                    <table class="w-full min-w-[820px] text-sm">
                         <thead>
                             <tr class="border-b border-line-soft text-left">
                                 <th class="p-3 font-medium"><span class="part-no">{{ __('site.admin.kupon.kode') }}</span></th>
@@ -108,7 +108,7 @@
                                         @endif
                                     </td>
 
-                                    <td class="p-3 text-xs text-muted">
+                                    <td class="whitespace-nowrap p-3 text-xs text-muted">
                                         @if ($k->starts_at || $k->ends_at)
                                             {{ $k->starts_at?->format('M j, Y') ?? '—' }}
                                             <span class="text-dim">to</span>

@@ -163,6 +163,6 @@ class EmailBlast extends KomponenAdmin
             'daftarProduk' => Product::query()->terbit()->orderBy('title_id')->get(),
             'jumlahPenerima' => $penerima->count(),
             'contohPenerima' => $penerima->take(8),
-        ])->layout('layouts.admin', ['judul' => 'Email Blast', 'bagian' => 'Sales']);
+        ])->layout('layouts.admin', ['judul' => 'Email Blast', 'bagian' => __('site.admin.nav.penjualan')]);
     }
 }

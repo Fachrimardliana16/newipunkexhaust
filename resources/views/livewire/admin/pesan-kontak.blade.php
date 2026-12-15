@@ -16,6 +16,9 @@
                 @if ($jumlah['belum'] > 0)
                     · <span class="text-warn">{{ number_format($jumlah['belum'], 0, ',', '.') }} {{ __('site.admin.umum.belum_dibaca') }}</span>
                 @endif
+                @if ($rinci === null)
+                    · {{ __('site.admin.pesan_kontak.pilih_pesan') }}
+                @endif
             </p>
         </div>
     </div>
@@ -55,7 +58,7 @@
         @endif
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
+    <div @class(['grid gap-5', 'lg:grid-cols-[1fr_1.1fr]' => $rinci !== null])>
 
         {{-- Daftar --}}
         <div class="plate overflow-hidden">
@@ -107,13 +110,8 @@
         </div>
 
         {{-- Rincian --}}
+        @if ($rinci !== null)
         <div class="plate h-fit p-4 lg:sticky lg:top-20">
-            @if ($rinci === null)
-                <div class="py-10 text-center">
-                    <x-ikon name="mail" :size="28" class="mx-auto text-dim" />
-                    <p class="mt-3 text-sm text-muted">{{ __('site.admin.pesan_kontak.pilih_pesan') }}</p>
-                </div>
-            @else
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <p class="part-no">Pesan #{{ $rinci->id }}</p>
@@ -199,7 +197,7 @@
                         {{ __('site.admin.pesan_kontak.hapus') }}
                     </button>
                 </div>
-            @endif
         </div>
+        @endif
     </div>
 </div>

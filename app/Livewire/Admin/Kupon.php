@@ -401,7 +401,7 @@ class Kupon extends KomponenAdmin
             // tersimpan, tautan tetap ditunjukkan supaya pengelola tahu bentuk
             // alamat yang akan dibagikan KOL — dari kode yang sedang diketik.
             'tautanKol' => $this->tautanKol(),
-        ])->layout('layouts.admin', ['judul' => 'Coupons', 'bagian' => 'Sales']);
+        ])->layout('layouts.admin', ['judul' => 'Coupons', 'bagian' => __('site.admin.nav.katalog')]);
     }
 
     /**

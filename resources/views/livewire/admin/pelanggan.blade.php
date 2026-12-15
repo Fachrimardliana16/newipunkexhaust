@@ -17,6 +17,9 @@
                 @if ($jumlah['diblokir'] > 0)
                     · <span class="text-danger">{{ $jumlah['diblokir'] }} blocked</span>
                 @endif
+                @if ($rinci === null)
+                    · {{ __('site.admin.pelanggan.pilih_akun') }}
+                @endif
             </p>
         </div>
     </div>
@@ -64,7 +67,7 @@
         @endif
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+    <div @class(['grid gap-5', 'lg:grid-cols-[1.4fr_1fr]' => $rinci !== null])>
         <div class="plate overflow-hidden">
             @if ($daftar->total() === 0)
                 <div class="p-8 text-center">
@@ -73,7 +76,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
+                    <table class="w-full min-w-[640px] text-sm">
                         <thead>
                             <tr class="border-b border-line-soft text-left">
                                 <th class="p-3 font-medium"><span class="part-no">{{ __('site.admin.pelanggan.nama') }}</span></th>
@@ -106,7 +109,7 @@
                                         @if (auth()->user()?->role->bisaUbahKredensial() && auth()->id() !== $u->id)
                                             <select wire:change="ubahPeran({{ $u->id }}, $event.target.value)"
                                                     class="field w-auto py-1 text-[length:var(--t-xs)]" aria-label="{{ __('site.admin.pelanggan.peran') }} {{ $u->name }}">
-                                                <option value="customer" @selected($u->role->value === 'customer')>{{ __('site.admin.pelanggan.judul') }}</option>
+                                                <option value="customer" @selected($u->role->value === 'customer')>Customer</option>
                                                 <option value="admin" @selected($u->role->value === 'admin')>Admin</option>
                                                 <option value="super_admin" @selected($u->role->value === 'super_admin')>Super Admin</option>
                                             </select>
@@ -124,7 +127,7 @@
                                         @endif
                                     </td>
 
-                                    <td class="p-3">
+                                    <td class="whitespace-nowrap p-3">
                                         @if ($u->last_login_at)
                                             <span class="text-xs text-muted">{{ $u->last_login_at->diffForHumans() }}</span>
                                         @else
@@ -164,13 +167,8 @@
         </div>
 
         {{-- Rincian --}}
+        @if ($rinci !== null)
         <div class="plate h-fit p-4 lg:sticky lg:top-20">
-            @if ($rinci === null)
-                <div class="py-10 text-center">
-                    <x-ikon name="users" :size="28" class="mx-auto text-dim" />
-                    <p class="mt-3 text-sm text-muted">{{ __('site.admin.pelanggan.pilih_akun') }}</p>
-                </div>
-            @else
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <p class="part-no">Account #{{ $rinci->id }}</p>
@@ -239,7 +237,7 @@
                         </ul>
                     @endif
                 </div>
-            @endif
         </div>
+        @endif
     </div>
 </div>

@@ -161,6 +161,9 @@ class CadanganPanel extends KomponenAdmin
             'folder' => storage_path('app/backup'),
             'sisaDiskMb' => (int) floor(@disk_free_space(storage_path('app/backup')) / 1024 / 1024),
             'ukuranDb' => (int) @filesize((string) config('database.connections.'.config('database.default').'.database')),
-        ])->title('Cadangan · Panel');
+        ])->layout('layouts.admin', [
+            'judul' => __('site.admin.cadangan.judul'),
+            'bagian' => __('site.admin.nav.sistem'),
+        ]);
     }
 }

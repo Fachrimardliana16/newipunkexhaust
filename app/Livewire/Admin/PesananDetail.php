@@ -343,12 +343,12 @@ class PesananDetail extends KomponenAdmin
 
         return view('livewire.admin.pesanan-detail', [
             'judul' => 'Order '.$order->order_number,
-            'bagian' => 'Sales',
+            'bagian' => __('site.admin.nav.penjualan'),
             'order' => $order,
             'alamat' => $order->alamat(),
             'tujuanSah' => $tujuanSah,
             'langkahBerikutnya' => $langkahBerikutnya,
             'daftarKurir' => Courier::aktifNama(),
-        ])->layout('layouts.admin', ['judul' => 'Order '.$order->order_number, 'bagian' => 'Sales']);
+        ])->layout('layouts.admin', ['judul' => 'Order '.$order->order_number, 'bagian' => __('site.admin.nav.penjualan')]);
     }
 }

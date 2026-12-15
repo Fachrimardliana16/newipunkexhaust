@@ -35,6 +35,7 @@ class KomponenPengaturan
         'paypal_client_id_live',
         'paypal_client_secret_live',
         'manual_bank_accounts',
+        'recaptcha_secret_key',
     ];
 
     /**

@@ -113,11 +113,14 @@
                 </label>
             </div>
 
-            <label class="block">
+            <div>
                 <span class="text-sm">Photo {{ $suntingId ? '(leave empty to keep current)' : '*' }}</span>
-                <input type="file" wire:model="berkas" accept="image/jpeg,image/png,image/webp,image/avif" class="mt-1 block w-full text-sm">
+                <x-file-upload model="berkas" accept="image/jpeg,image/png,image/webp,image/avif"
+                               title="Choose a photo or drop it here"
+                               hint="JPG, PNG, WebP, or AVIF · up to 5 MB"
+                               class="mt-1" />
                 @error('berkas') <span class="field-error">{{ $message }}</span> @enderror
-            </label>
+            </div>
 
             <div class="flex flex-wrap items-center gap-2 pt-1">
                 <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">

@@ -280,6 +280,6 @@ class Pelanggan extends KomponenAdmin
                 'diblokir' => User::query()->where('is_blocked', true)->count(),
             ],
             'superAdminTerakhir' => $this->superAdminTersisa(),
-        ])->layout('layouts.admin', ['judul' => 'Customers', 'bagian' => 'Sales']);
+        ])->layout('layouts.admin', ['judul' => 'Customers', 'bagian' => __('site.admin.nav.penjualan')]);
     }
 }

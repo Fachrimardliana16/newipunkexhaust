@@ -733,3 +733,92 @@ window.jebakFokus = function (peristiwa, panel) {
         pertama.focus();
     }
 };
+
+/* ── reCAPTCHA v2 di checkout ─────────────────────────────────────
+ *
+ * Skrip Google baru dimuat bila halaman benar-benar memuat wadah
+ * [data-recaptcha] (checkout dengan kunci terisi), bukan di semua halaman.
+ * Widget dirender eksplisit supaya tetap hidup setelah wire:navigate dan
+ * setelah Livewire memperbarui bagian lain formulir (wadah diberi wire:ignore).
+ */
+(function () {
+    let menunggu = [];
+
+    function muatGoogle(cb) {
+        if (window.grecaptcha && typeof window.grecaptcha.render === 'function') {
+            cb();
+            return;
+        }
+
+        menunggu.push(cb);
+
+        if (document.querySelector('script[data-recaptcha-script]')) return;
+
+        const s = document.createElement('script');
+        s.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
+        s.async = true;
+        s.defer = true;
+        s.dataset.recaptchaScript = '1';
+        s.onload = function () {
+            const jalankan = function () {
+                const daftar = menunggu.splice(0);
+                daftar.forEach(function (fn) { fn(); });
+            };
+            if (window.grecaptcha && typeof window.grecaptcha.ready === 'function') {
+                window.grecaptcha.ready(jalankan);
+            } else {
+                jalankan();
+            }
+        };
+        s.onerror = function () { menunggu = []; };
+        document.head.appendChild(s);
+    }
+
+    function pasangRecaptcha() {
+        document.querySelectorAll('[data-recaptcha]').forEach(function (wadah) {
+            if (wadah.dataset.terpasang === '1') return;
+
+            const sitekey = wadah.dataset.sitekey;
+            if (!sitekey) return;
+
+            muatGoogle(function () {
+                if (wadah.dataset.terpasang === '1' || !wadah.isConnected) return;
+
+                try {
+                    wadah._widget = window.grecaptcha.render(wadah, {
+                        sitekey: sitekey,
+                        hl: wadah.dataset.lang || document.documentElement.lang || 'en',
+                        callback: function (token) {
+                            window.dispatchEvent(new CustomEvent('recaptcha-token', { detail: { token: token } }));
+                        },
+                        'expired-callback': function () {
+                            window.dispatchEvent(new CustomEvent('recaptcha-token', { detail: { token: '' } }));
+                        },
+                        'error-callback': function () {
+                            window.dispatchEvent(new CustomEvent('recaptcha-token', { detail: { token: '' } }));
+                        },
+                    });
+                    wadah.dataset.terpasang = '1';
+                } catch (e) {
+                    // Wadah mungkin sudah dirender oleh percobaan sebelumnya.
+                    wadah.dataset.terpasang = '1';
+                }
+            });
+        });
+    }
+
+    window.iksanRecaptchaReset = function () {
+        document.querySelectorAll('[data-recaptcha]').forEach(function (wadah) {
+            if (wadah.dataset.terpasang === '1' && window.grecaptcha && typeof wadah._widget === 'number') {
+                try { window.grecaptcha.reset(wadah._widget); } catch (e) {}
+            }
+        });
+    };
+
+    document.addEventListener('livewire:navigated', pasangRecaptcha);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', pasangRecaptcha);
+    } else {
+        pasangRecaptcha();
+    }
+})();

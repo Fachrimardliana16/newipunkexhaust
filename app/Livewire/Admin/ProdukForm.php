@@ -486,7 +486,7 @@ class ProdukForm extends KomponenAdmin
             'sedangDiproses' => $sedangDiproses,
         ])->layout('layouts.admin', [
             'judul' => $produk === null ? 'New Product' : 'Edit '.$produk->title_id,
-            'bagian' => 'Catalog',
+            'bagian' => __('site.admin.nav.katalog'),
         ]);
     }
 }

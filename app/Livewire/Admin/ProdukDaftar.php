@@ -498,6 +498,6 @@ class ProdukDaftar extends KomponenAdmin
                     ->whereRaw('COALESCE((select sum(stock_quantity - reserved_quantity) from product_variants where product_variants.product_id = products.id and is_active = 1), 0) <= 0')
                     ->count(),
             ],
-        ])->layout('layouts.admin', ['judul' => 'Products', 'bagian' => 'Catalog']);
+        ])->layout('layouts.admin', ['judul' => 'Products', 'bagian' => __('site.admin.nav.katalog')]);
     }
 }

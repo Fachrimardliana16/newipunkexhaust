@@ -251,6 +251,6 @@ class KeamananPanel extends KomponenAdmin
                 'blokirAktif' => $blokir->where('aktif', true)->count(),
                 'aksesTidakSah' => (int) ($perJenis[TipeKejadianKeamanan::AksesTidakSah->value] ?? 0),
             ],
-        ])->layout('layouts.admin', ['judul' => 'Security', 'bagian' => 'Site']);
+        ])->layout('layouts.admin', ['judul' => 'Security', 'bagian' => __('site.admin.nav.sistem')]);
     }
 }

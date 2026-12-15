@@ -267,7 +267,7 @@ class HeroBuilder extends KomponenAdmin
             'judul' => 'Homepage Hero',
             'slides' => $slides,
             'maksSlide' => (int) config('iksan.hero.max_slides'),
-        ])->layout('layouts.admin', ['judul' => 'Homepage Hero', 'bagian' => 'Site']);
+        ])->layout('layouts.admin', ['judul' => 'Homepage Hero', 'bagian' => __('site.admin.nav.situs')]);
     }
 
     /** URL gambar untuk pratinjau. Jalur kosong berarti belum ada berkas. */

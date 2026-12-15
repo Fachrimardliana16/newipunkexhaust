@@ -8,6 +8,7 @@ use App\Http\Middleware\ZonaPelanggan;
 use App\Models\Courier;
 use App\Models\Order;
 use App\Services\Keranjang;
+use App\Services\Keamanan\KlienRecaptcha;
 use App\Services\Pembayaran\PaypalGateway;
 use App\Services\PesananService;
 use App\Support\CatatanAktivitas;
@@ -79,6 +80,9 @@ class Checkout extends Component
 
     /** Persetujuan syarat dan kebijakan privasi. */
     public bool $setujuSyarat = false;
+
+    /** Token reCAPTCHA v2 dari widget checkout. */
+    public string $recaptchaToken = '';
 
     /**
      * Jebakan bot. Kolom ini tersembunyi dan wajib kosong.
@@ -346,6 +350,24 @@ class Checkout extends Component
             return;
         }
 
+        // Verifikasi reCAPTCHA (bila Site Key & Secret Key terisi). Dilakukan
+        // setelah validasi kolom supaya token tidak hangus karena salah ketik.
+        $recaptcha = app(KlienRecaptcha::class);
+
+        if ($recaptcha->aktif() && ! $recaptcha->verifikasi($this->recaptchaToken, request()->ip())) {
+            $this->recaptchaToken = '';
+            $this->galat = 'Please complete the reCAPTCHA verification and try again.';
+            $this->dispatch('recaptcha-gagal');
+
+            Keamanan::catat(
+                TipeKejadianKeamanan::BatasLaju,
+                request(),
+                ringkasan: 'Checkout ditolak: verifikasi reCAPTCHA tidak sah.',
+            );
+
+            return;
+        }
+
         // Pesanan dibuat sekali saja (checklist F7-07).
         //
         // Tanpa penanda ini, satu klik ganda atau satu percobaan ulang setelah
@@ -506,7 +528,11 @@ class Checkout extends Component
 
         $danNegeri = Internasional::dalamNegeri($this->negara);
 
+        $recaptcha = app(KlienRecaptcha::class);
+
         return view('livewire.front.checkout', [
+            'recaptchaAktif' => $recaptcha->aktif(),
+            'recaptchaSiteKey' => $recaptcha->siteKey(),
             // Untuk luar negeri, ongkir belum sah sampai admin memasukkan
             // penawaran. Checkout tidak boleh menagih tarif domestik.
             'ringkasan' => $keranjang->ringkasan($danNegeri),

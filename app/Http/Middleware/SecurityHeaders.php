@@ -98,6 +98,8 @@ class SecurityHeaders
     private function csp(string $nonce): string
     {
         $paymentHosts = 'https://www.paypal.com https://www.sandbox.paypal.com';
+        $recaptchaHosts = 'https://www.google.com https://www.gstatic.com https://recaptcha.google.com';
+        $recaptchaFrames = 'https://www.google.com https://recaptcha.google.com';
 
         // Bootstrap tema di <head> disalin ulang oleh wire:navigate. Nonce
         // halaman baru tidak berlaku untuk dokumen yang sedang berjalan
@@ -115,16 +117,16 @@ class SecurityHeaders
             // 'strict-dynamic' berlaku untuk skrip, tetapi modul yang dimuat
             // <model-viewer> tetap memerlukan asalnya terdaftar — tanpa itu
             // pemutar 3D (Fase 2: P2-01) tidak pernah muncul, tanpa pesan.
-            "script-src 'self' 'nonce-{$nonce}' {$hashTema} 'strict-dynamic' 'unsafe-eval' https://www.paypal.com https://www.sandbox.paypal.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://connect.facebook.net",
-            "script-src-elem 'self' 'nonce-{$nonce}' {$hashTema} https://www.paypal.com https://www.sandbox.paypal.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://connect.facebook.net",
+            "script-src 'self' 'nonce-{$nonce}' {$hashTema} 'strict-dynamic' 'unsafe-eval' https://www.paypal.com https://www.sandbox.paypal.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://connect.facebook.net {$recaptchaHosts}",
+            "script-src-elem 'self' 'nonce-{$nonce}' {$hashTema} https://www.paypal.com https://www.sandbox.paypal.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://connect.facebook.net {$recaptchaHosts}",
             // Tailwind dan Livewire memasang gaya lewat atribut style, bukan tag.
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: blob: https://www.google-analytics.com https://www.facebook.com",
+            "img-src 'self' data: blob: https://www.google-analytics.com https://www.facebook.com https://www.gstatic.com https://www.google.com",
             "font-src 'self' data:",
             // model-viewer mengambil .glb lewat fetch, jadi asalnya harus
             // diizinkan di connect-src, bukan hanya di script-src.
-            "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://cdn.jsdelivr.net https://www.google-analytics.com https://region1.google-analytics.com https://connect.facebook.net",
-            'frame-src '.$paymentHosts,
+            "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://cdn.jsdelivr.net https://www.google-analytics.com https://region1.google-analytics.com https://connect.facebook.net {$recaptchaHosts}",
+            "frame-src {$paymentHosts} {$recaptchaFrames}",
             "media-src 'self'",
             "worker-src 'self' blob:",
             "manifest-src 'self'",

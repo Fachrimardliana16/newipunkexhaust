@@ -500,7 +500,7 @@ class PengaturanSitus extends KomponenAdmin
             ]),
             'grup' => $grup,
             'baris' => $this->barisTampil($grup),
-        ])->layout('layouts.admin', ['judul' => 'Site Settings', 'bagian' => 'Site']);
+        ])->layout('layouts.admin', ['judul' => 'Site Settings', 'bagian' => __('site.admin.nav.situs')]);
     }
 
     /**
@@ -542,6 +542,8 @@ class PengaturanSitus extends KomponenAdmin
             'paypal_mode' => 'Sandbox untuk uji coba, Live untuk transaksi sungguhan. Pastikan kredensial dan webhook ID untuk mode yang dipilih sudah terisi.',
             'payment_mode' => 'PayPal = hanya PayPal; Both = PayPal + transfer manual; Manual = transfer saja.',
             'manual_bank_accounts' => 'Rekening tampil di footer dan halaman pembayaran manual. Hanya dipakai bila Payment mode manual atau both; PayPal tampil otomatis untuk paypal atau both.',
+            'recaptcha_site_key' => "Google reCAPTCHA v2 (checkbox \"I'm not a robot\") di form checkout. Daftarkan domain di Google reCAPTCHA Admin Console, pilih reCAPTCHA v2 → Checkbox, lalu tempel Site Key di sini dan Secret Key di bawah.",
+            'recaptcha_secret_key' => 'Secret key disimpan terenkripsi dan tidak pernah ditampilkan lagi. reCAPTCHA aktif di checkout otomatis bila Site Key dan Secret Key keduanya terisi; kosongkan salah satunya untuk menonaktifkan.',
             'order_prefix' => 'Used as the order number prefix, e.g. IK-20261017-0001.',
             'low_stock_threshold' => 'The low-stock warning appears when remaining stock reaches this number.',
             'maintenance_mode' => 'When enabled, visitors see the maintenance page. The admin panel remains accessible.',

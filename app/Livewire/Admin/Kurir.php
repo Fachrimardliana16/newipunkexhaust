@@ -376,6 +376,6 @@ class Kurir extends KomponenAdmin
             'daftar' => $daftar,
             'jumlah' => Courier::query()->count(),
             'jumlahAktif' => Courier::query()->aktif()->count(),
-        ])->layout('layouts.admin', ['judul' => 'Couriers', 'bagian' => 'Penjualan']);
+        ])->layout('layouts.admin', ['judul' => 'Couriers', 'bagian' => __('site.admin.nav.katalog')]);
     }
 }

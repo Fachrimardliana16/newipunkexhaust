@@ -265,6 +265,9 @@ class FaqPanel extends KomponenAdmin
             'kelompokTersedia' => Faq::KELOMPOK,
             'jumlahAktif' => Faq::query()->where('is_active', true)->count(),
             'jumlahBeranda' => Faq::query()->where('is_active', true)->where('tampil_di_beranda', true)->count(),
-        ])->title('FAQ · Panel');
+        ])->layout('layouts.admin', [
+            'judul' => __('site.admin.faq_panel.judul'),
+            'bagian' => __('site.admin.nav.situs'),
+        ]);
     }
 }

@@ -15,7 +15,15 @@
 
     {{-- Kartu angka. Hanya yang bernilai lebih dari nol yang ditampilkan. --}}
     @if ($kartu !== [])
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        @php
+            $gridKartu = match (count($kartu)) {
+                1 => 'grid-cols-1',
+                2 => 'grid-cols-1 sm:grid-cols-2',
+                3 => 'grid-cols-1 sm:grid-cols-3',
+                default => 'grid-cols-2 lg:grid-cols-4',
+            };
+        @endphp
+        <div class="grid gap-3 lg:gap-4 {{ $gridKartu }}">
             @foreach ($kartu as $k)
                 <div class="plate p-4">
                     <div class="flex items-center justify-between">

@@ -277,6 +277,6 @@ class HeroSunting extends KomponenAdmin
             'judul' => 'Edit Slide',
             'videoMaksKb' => (int) config('iksan.hero.video_max_kb'),
             'videoMaksDetik' => (int) config('iksan.hero.video_max_detik'),
-        ])->layout('layouts.admin', ['judul' => 'Edit Slide', 'bagian' => 'Site']);
+        ])->layout('layouts.admin', ['judul' => 'Edit Slide', 'bagian' => __('site.admin.nav.situs')]);
     }
 }

@@ -105,10 +105,10 @@ class KeranjangTerbuka extends KomponenAdmin
             ->paginate(15);
 
         return view('livewire.admin.keranjang-terbuka', [
-            'bagian' => 'Sales',
+            'bagian' => __('site.admin.nav.penjualan'),
             'keranjang' => $keranjang,
             'ringkas' => $this->ringkasan(),
-        ])->layout('layouts.admin', ['judul' => __('site.admin.keranjang_terbuka.judul'), 'bagian' => 'Sales']);
+        ])->layout('layouts.admin', ['judul' => __('site.admin.keranjang_terbuka.judul'), 'bagian' => __('site.admin.nav.penjualan')]);
     }
 
     /**

@@ -1,4 +1,6 @@
-<div>
+<div x-data
+     x-on:recaptcha-token.window="$wire.set('recaptchaToken', $event.detail?.token ?? '')"
+     x-on:recaptcha-gagal.window="window.iksanRecaptchaReset && window.iksanRecaptchaReset()">
     <div class="container-page py-8 lg:py-12">
 
         <span class="part-no">01 / {{ __('site.checkout.title') }}</span>
@@ -288,6 +290,22 @@
                     </span>
                 </label>
                 @error('setuju') <p class="field-error">{{ $message }}</p> @enderror
+
+                @if ($recaptchaAktif)
+                    <div class="mt-4">
+                        <div wire:ignore class="inline-block rounded-lg bg-white p-1">
+                            <div id="recaptcha-checkout"
+                                 data-recaptcha
+                                 data-sitekey="{{ $recaptchaSiteKey }}"
+                                 data-lang="{{ app()->getLocale() }}"></div>
+                        </div>
+                        <p class="mt-1.5 text-xs text-dim">
+                            This site is protected by reCAPTCHA and the Google
+                            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline">Privacy Policy</a> and
+                            <a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="underline">Terms of Service</a> apply.
+                        </p>
+                    </div>
+                @endif
 
                 <button type="submit" class="btn btn-primary mt-5 w-full" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="buatPesanan">{{ __('site.checkout.place_order') }}</span>

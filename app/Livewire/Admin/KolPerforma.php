@@ -107,9 +107,12 @@ class KolPerforma extends KomponenAdmin
     {
         return view('livewire.admin.kol-performa', [
             'judul' => 'KOL Performance',
-            'bagian' => 'Sales',
+            'bagian' => __('site.admin.nav.penjualan'),
             'daftar' => $this->daftarKol(),
             'ringkas' => $this->ringkasan(),
+        ])->layout('layouts.admin', [
+            'judul' => 'KOL Performance',
+            'bagian' => __('site.admin.nav.penjualan'),
         ]);
     }
 }

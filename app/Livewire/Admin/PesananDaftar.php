@@ -216,11 +216,11 @@ class PesananDaftar extends KomponenAdmin
 
         return view('livewire.admin.pesanan-daftar', [
             'judul' => 'Orders',
-            'bagian' => 'Sales',
+            'bagian' => __('site.admin.nav.penjualan'),
             'pesanan' => $halaman,
             'ringkas' => $this->ringkasan(),
             'cocokNama' => $cocokNama->count(),
-        ])->layout('layouts.admin', ['judul' => 'Orders', 'bagian' => 'Sales']);
+        ])->layout('layouts.admin', ['judul' => 'Orders', 'bagian' => __('site.admin.nav.penjualan')]);
     }
 
     /**
