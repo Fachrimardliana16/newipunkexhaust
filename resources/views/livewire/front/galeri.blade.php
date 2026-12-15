@@ -46,7 +46,7 @@
                             $kategori = $item->category?->nama();
                         @endphp
 
-                        <a href="{{ route('front.products.show', $item) }}" wire:navigate
+                        <a href="{{ route('front.gallery.show', $item) }}" wire:navigate
                            class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-accent">
                             <div class="aspect-[4/3] overflow-hidden bg-slate-100">
                                 <img src="{{ $foto->url('card') }}"

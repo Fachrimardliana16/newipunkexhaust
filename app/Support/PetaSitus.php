@@ -118,6 +118,19 @@ class PetaSitus
             ];
         }
 
+        foreach (Product::query()
+            ->where('is_published', true)
+            ->whereHas('media')
+            ->orderByDesc('updated_at')
+            ->cursor() as $p) {
+            $hasil[] = [
+                'lok' => route('front.gallery.show', $p),
+                'ubah' => self::waktu($p->updated_at),
+                'prioritas' => '0.6',
+                'frekuensi' => 'weekly',
+            ];
+        }
+
         foreach ([
             ['front.about', '0.5', 'monthly'],
             ['front.contact', '0.5', 'monthly'],

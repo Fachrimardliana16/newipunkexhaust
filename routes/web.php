@@ -13,6 +13,7 @@ use App\Livewire\Front\Checkout;
 use App\Livewire\Front\Contact;
 use App\Livewire\Front\DetailProduk;
 use App\Livewire\Front\Galeri;
+use App\Livewire\Front\GaleriDetail;
 use App\Livewire\Front\HalamanStatis;
 use App\Livewire\Front\Kategori;
 use App\Livewire\Front\PaypalKembali;
@@ -46,6 +47,7 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
 
     // Galeri adalah halaman tersendiri, terpisah dari katalog produk.
     Route::get('/gallery', Galeri::class)->name('front.gallery');
+    Route::get('/gallery/{product:slug}', GaleriDetail::class)->name('front.gallery.show');
 
     /* Daftar produk yang disukai pengunjung ini.
      *
