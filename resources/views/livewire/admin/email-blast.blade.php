@@ -45,12 +45,21 @@
                 @error('isi') <span class="field-error">{{ $message }}</span> @enderror
             </label>
 
-            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled"
-                    wire:confirm="Kirim email blast ini ke {{ $jumlahPenerima }} pembeli?">
-                <x-ikon name="mail" :size="16" />
-                <span wire:loading.remove wire:target="kirim">Send email blast</span>
-                <span wire:loading wire:target="kirim">Mengantrekan…</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" class="btn btn-primary" wire:loading.attr="disabled"
+                        wire:confirm="Kirim email blast ini ke {{ $jumlahPenerima }} pembeli?">
+                    <x-ikon name="mail" :size="16" />
+                    <span wire:loading.remove wire:target="kirim">Send email blast</span>
+                    <span wire:loading wire:target="kirim">Mengantrekan…</span>
+                </button>
+
+                <button type="button" class="btn btn-outline" wire:click="uji"
+                        wire:loading.attr="disabled" wire:target="uji">
+                    <x-ikon name="eye" :size="16" />
+                    <span wire:loading.remove wire:target="uji">Send test to admin email</span>
+                    <span wire:loading wire:target="uji">Mengirim…</span>
+                </button>
+            </div>
         </form>
 
         <aside class="plate space-y-3 p-4">

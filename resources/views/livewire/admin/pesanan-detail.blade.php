@@ -172,35 +172,58 @@
                         {{ __('site.admin.pesanan_detail.judul') }} is already in a final state. No transitions available.
                     </p>
                 @else
-                    <div class="mt-3 flex flex-wrap items-center gap-2">
-                        @foreach ($tujuanSah as $t)
+                    @if ($langkahBerikutnya)
+                        <div class="mt-3 rounded border border-line-soft bg-sunken p-3">
+                            <p class="text-sm font-medium">Next step: {{ $langkahBerikutnya->label() }}</p>
+                            <p class="mt-0.5 text-xs text-muted">
+                                Status saat ini: {{ $order->status->label() }}. Tekan tombol ini setelah tahapnya selesai.
+                            </p>
                             <button type="button"
-                                    wire:click="$set('statusTujuan', '{{ $t->value }}')"
-                                    class="btn {{ $statusTujuan === $t->value ? 'btn-primary' : 'btn-outline' }}">
-                                {{ $t->label() }}
+                                    class="btn btn-primary mt-3 w-full sm:w-auto"
+                                    wire:click="pindahCepat('{{ $langkahBerikutnya->value }}')"
+                                    wire:loading.attr="disabled" wire:target="pindahCepat">
+                                <x-ikon name="check" :size="16" />
+                                <span wire:loading.remove wire:target="pindahCepat">Tandai {{ $langkahBerikutnya->label() }}</span>
+                                <span wire:loading wire:target="pindahCepat">{{ __('site.admin.pesanan_detail.memproses') }}</span>
                             </button>
-                        @endforeach
-                    </div>
+                        </div>
+                    @endif
 
-                    <label class="mt-3 block">
-                        <span class="part-no">{{ __('site.admin.pesanan_detail.catatan_perpindahan') }}</span>
-                        <input type="text" wire:model="catatanStatus" class="field mt-1.5"
-                               placeholder="{{ __('site.admin.pesanan_detail.contoh_catatan') }}" maxlength="200" />
-                    </label>
+                    <details class="mt-3" @if ($statusTujuan !== '') open @endif>
+                        <summary class="cursor-pointer text-sm text-muted hover:text-ink">
+                            Ubah status lain / tambah catatan
+                        </summary>
 
-                    <button type="button" class="btn btn-primary mt-3 w-full sm:w-auto"
-                            wire:click="pindahStatus"
-                            wire:loading.attr="disabled" wire:target="pindahStatus"
-                            @disabled($statusTujuan === '')>
-                        <x-ikon name="check" :size="16" />
-                        <span wire:loading.remove wire:target="pindahStatus">{{ __('site.admin.pesanan_detail.terapkan_status') }}</span>
-                        <span wire:loading wire:target="pindahStatus">{{ __('site.admin.pesanan_detail.memproses') }}</span>
-                    </button>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            @foreach ($tujuanSah as $t)
+                                <button type="button"
+                                        wire:click="$set('statusTujuan', '{{ $t->value }}')"
+                                        class="btn {{ $statusTujuan === $t->value ? 'btn-primary' : 'btn-outline' }}">
+                                    {{ $t->label() }}
+                                </button>
+                            @endforeach
+                        </div>
 
-                    <p class="mt-2 text-xs text-dim">
-                        Marking an order completed reduces physical stock. Cancelling it releases
-                        reserved stock back to sale.
-                    </p>
+                        <label class="mt-3 block">
+                            <span class="part-no">{{ __('site.admin.pesanan_detail.catatan_perpindahan') }}</span>
+                            <input type="text" wire:model="catatanStatus" class="field mt-1.5"
+                                   placeholder="{{ __('site.admin.pesanan_detail.contoh_catatan') }}" maxlength="200" />
+                        </label>
+
+                        <button type="button" class="btn btn-primary mt-3 w-full sm:w-auto"
+                                wire:click="pindahStatus"
+                                wire:loading.attr="disabled" wire:target="pindahStatus"
+                                @disabled($statusTujuan === '')>
+                            <x-ikon name="check" :size="16" />
+                            <span wire:loading.remove wire:target="pindahStatus">{{ __('site.admin.pesanan_detail.terapkan_status') }}</span>
+                            <span wire:loading wire:target="pindahStatus">{{ __('site.admin.pesanan_detail.memproses') }}</span>
+                        </button>
+
+                        <p class="mt-2 text-xs text-dim">
+                            Marking an order completed reduces physical stock. Cancelling it releases
+                            reserved stock back to sale.
+                        </p>
+                    </details>
                 @endif
             </div>
 

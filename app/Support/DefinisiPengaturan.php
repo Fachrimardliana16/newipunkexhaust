@@ -135,7 +135,6 @@ class DefinisiPengaturan
             ['meta_pixel_id', null, $G(GrupPengaturan::Lanjutan), 'text', 'ID Meta Pixel', false, true],
             ['order_prefix', 'IK', $G(GrupPengaturan::Lanjutan), 'text', 'Order number prefix', false, true],
             ['low_stock_threshold', '3', $G(GrupPengaturan::Lanjutan), 'number', 'Low stock threshold', false, true],
-            ['enable_pwa', '0', $G(GrupPengaturan::Lanjutan), 'boolean', 'Enable PWA', false, true],
             ['date_format', 'd M Y', $G(GrupPengaturan::Lanjutan), 'text', 'Date format', false, true],
         ];
     }

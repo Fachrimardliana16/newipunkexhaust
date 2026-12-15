@@ -133,6 +133,13 @@ class PesananDetail extends KomponenAdmin
         }
     }
 
+    /** Pindahkan pesanan langsung ke satu tahap berikutnya. */
+    public function pindahCepat(string $tujuan, StatusPesananService $layanan): void
+    {
+        $this->statusTujuan = $tujuan;
+        $this->pindahStatus($layanan);
+    }
+
     /** Simpan data pengiriman tanpa mengubah status. */
     public function simpanPengiriman(): void
     {
@@ -329,12 +336,18 @@ class PesananDetail extends KomponenAdmin
     {
         $order = $this->cari($this->ulid);
 
+        $tujuanSah = $order->status->transisiSah();
+        $langkahBerikutnya = collect($tujuanSah)->first(
+            fn (StatusPesanan $s): bool => $s !== StatusPesanan::Cancelled,
+        );
+
         return view('livewire.admin.pesanan-detail', [
             'judul' => 'Order '.$order->order_number,
             'bagian' => 'Sales',
             'order' => $order,
             'alamat' => $order->alamat(),
-            'tujuanSah' => $order->status->transisiSah(),
+            'tujuanSah' => $tujuanSah,
+            'langkahBerikutnya' => $langkahBerikutnya,
             'daftarKurir' => Courier::aktifNama(),
         ])->layout('layouts.admin', ['judul' => 'Order '.$order->order_number, 'bagian' => 'Sales']);
     }

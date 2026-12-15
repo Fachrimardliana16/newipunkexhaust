@@ -46,19 +46,6 @@ class PengaturanTokoSeeder extends Seeder
         "updated_at": "2026-11-24 02:35:45"
     },
     {
-        "key": "enable_pwa",
-        "value": "1",
-        "group_name": "advanced",
-        "type": "boolean",
-        "label": "Enable PWA",
-        "options_json": null,
-        "is_encrypted": 0,
-        "is_public": 1,
-        "updated_by": 1,
-        "created_at": "2026-11-24 02:35:45",
-        "updated_at": "2026-11-25 07:05:17"
-    },
-    {
         "key": "low_stock_threshold",
         "value": "3",
         "group_name": "advanced",

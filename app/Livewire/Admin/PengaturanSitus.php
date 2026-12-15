@@ -63,6 +63,15 @@ class PengaturanSitus extends KomponenAdmin
     /** Nomor versi data, dipakai untuk memuat ulang formulir setelah simpan. */
     public int $versi = 0;
 
+    /**
+     * Baris rekening transfer manual, disunting sebagai daftar terstruktur
+     * alih-alih JSON mentah. Disimpan ke `manual_bank_accounts` sebagai JSON
+     * [{bank, nomor, atas_nama}] saat Simpan ditekan.
+     *
+     * @var array<int, array{bank: string, number: string, holder: string}>
+     */
+    public array $bankRows = [];
+
     public function mount(?string $tab = null): void
     {
 
@@ -97,6 +106,10 @@ class PengaturanSitus extends KomponenAdmin
         $this->authorize('aturSitus', User::class);
 
         $this->bersihkanPesan();
+
+        if ($this->tab === GrupPengaturan::Pembayaran->value) {
+            $this->siapkanRekening();
+        }
 
         $aturan = $this->aturanBerprefiks();
 
@@ -348,6 +361,88 @@ class PengaturanSitus extends KomponenAdmin
 
         $this->nilai = KomponenPengaturan::formulir($this->tab);
         $this->berkas = [];
+
+        if ($this->tab === GrupPengaturan::Pembayaran->value) {
+            $this->muatRekening();
+        }
+    }
+
+    private function muatRekening(): void
+    {
+        $mentah = KomponenPengaturan::mentah('manual_bank_accounts');
+        $data = json_decode((string) $mentah, true);
+
+        $this->bankRows = [];
+
+        if (is_array($data)) {
+            foreach ($data as $satu) {
+                if (! is_array($satu)) {
+                    continue;
+                }
+
+                $bank = trim((string) ($satu['bank'] ?? ''));
+                $nomor = trim((string) ($satu['nomor'] ?? $satu['number'] ?? ''));
+                $nama = trim((string) ($satu['atas_nama'] ?? $satu['holder'] ?? ''));
+
+                if ($bank === '' && $nomor === '' && $nama === '') {
+                    continue;
+                }
+
+                $this->bankRows[] = ['bank' => $bank, 'number' => $nomor, 'holder' => $nama];
+            }
+        }
+
+        if ($this->bankRows === []) {
+            $this->bankRows[] = ['bank' => '', 'number' => '', 'holder' => ''];
+        }
+    }
+
+    public function tambahRekening(): void
+    {
+        $this->bankRows[] = ['bank' => '', 'number' => '', 'holder' => ''];
+    }
+
+    public function hapusRekening(int $index): void
+    {
+        unset($this->bankRows[$index]);
+        $this->bankRows = array_values($this->bankRows);
+
+        if ($this->bankRows === []) {
+            $this->bankRows[] = ['bank' => '', 'number' => '', 'holder' => ''];
+        }
+    }
+
+    /** Ubah baris rekening menjadi JSON pengaturan dan validasi isian parsial. */
+    private function siapkanRekening(): void
+    {
+        $bersih = [];
+        $galat = null;
+
+        foreach ($this->bankRows as $i => $baris) {
+            $bank = trim((string) ($baris['bank'] ?? ''));
+            $nomor = trim((string) ($baris['number'] ?? ''));
+            $nama = trim((string) ($baris['holder'] ?? ''));
+
+            if ($bank === '' && $nomor === '' && $nama === '') {
+                continue;
+            }
+
+            if ($bank === '' || $nomor === '') {
+                $galat ??= 'Rekening baris '.($i + 1).': Bank dan nomor rekening wajib diisi (atau kosongkan seluruh baris).';
+
+                continue;
+            }
+
+            $bersih[] = ['bank' => $bank, 'nomor' => $nomor, 'atas_nama' => $nama];
+        }
+
+        if ($galat !== null) {
+            $this->addError('bankRows', $galat);
+
+            throw \Illuminate\Validation\ValidationException::withMessages(['bankRows' => $galat]);
+        }
+
+        $this->nilai['manual_bank_accounts'] = json_encode($bersih, JSON_UNESCAPED_UNICODE) ?: '[]';
     }
 
     /**
@@ -446,7 +541,7 @@ class PengaturanSitus extends KomponenAdmin
             'paypal_webhook_id_live' => 'URL webhook: '.route('front.paypal.webhook').' — buat di PayPal Developer → aplikasi Live → Webhooks, lalu salin Webhook ID ke sini.',
             'paypal_mode' => 'Sandbox untuk uji coba, Live untuk transaksi sungguhan. Pastikan kredensial dan webhook ID untuk mode yang dipilih sudah terisi.',
             'payment_mode' => 'PayPal = hanya PayPal; Both = PayPal + transfer manual; Manual = transfer saja.',
-            'manual_bank_accounts' => 'Save as a JSON array: [{"bank":"BCA","nomor":"123","atas_nama":"Name"}]. Bank names appear in the footer only when Payment mode is manual or both; PayPal appears automatically for paypal or both.',
+            'manual_bank_accounts' => 'Rekening tampil di footer dan halaman pembayaran manual. Hanya dipakai bila Payment mode manual atau both; PayPal tampil otomatis untuk paypal atau both.',
             'order_prefix' => 'Used as the order number prefix, e.g. IK-20261017-0001.',
             'low_stock_threshold' => 'The low-stock warning appears when remaining stock reaches this number.',
             'maintenance_mode' => 'When enabled, visitors see the maintenance page. The admin panel remains accessible.',

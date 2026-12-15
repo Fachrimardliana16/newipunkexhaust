@@ -3,12 +3,15 @@
 namespace App\Livewire\Admin;
 
 use App\Jobs\KirimEmailBlast;
+use App\Mail\EmailBlast as EmailBlastMail;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\PenerimaBlast;
 use App\Support\Pengaturan;
+use App\Support\SurelAman;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Throwable;
@@ -110,6 +113,46 @@ class EmailBlast extends KomponenAdmin
         }
 
         $this->pesan = 'Email blast diantrekan untuk '.$penerima->count().' pembeli.';
+    }
+
+    /** Kirim satu salinan uji ke email admin, tanpa mengantre ke pembeli. */
+    public function uji(): void
+    {
+        $this->authorize('aturSitus', User::class);
+
+        $this->pesan = null;
+        $this->galat = null;
+
+        $this->validate([
+            'subjek' => ['required', 'string', 'max:150'],
+            'isi' => ['required', 'string', 'max:5000'],
+            'produk' => ['nullable', 'string'],
+        ]);
+
+        $tujuan = trim((string) Pengaturan::instance()->teks('admin_email', ''));
+
+        if ($tujuan === '' || ! SurelAman::valid($tujuan)) {
+            $tujuan = trim((string) (auth()->user()?->email ?? ''));
+        }
+
+        if ($tujuan === '' || ! SurelAman::valid($tujuan)) {
+            $this->galat = 'Email admin belum diisi atau tidak valid. Atur di Site Settings → Email.';
+
+            return;
+        }
+
+        $produkId = ctype_digit($this->produk) ? (int) $this->produk : null;
+
+        try {
+            Mail::to($tujuan)->send(new EmailBlastMail('[TEST] '.trim($this->subjek), trim($this->isi), $produkId));
+        } catch (Throwable $e) {
+            Log::error('Email uji blast gagal dikirim', ['sebab' => $e->getMessage()]);
+            $this->galat = 'Email uji gagal dikirim. Periksa pengaturan SMTP dan log aplikasi.';
+
+            return;
+        }
+
+        $this->pesan = 'Email uji blast dikirim ke '.$tujuan.'.';
     }
 
     public function render(): View

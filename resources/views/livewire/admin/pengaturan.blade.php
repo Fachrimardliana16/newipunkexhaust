@@ -98,7 +98,38 @@
                         <code class="part-no flex-none">{{ $b['kunci'] }}</code>
                     </div>
 
-                    @if ($b['rahasia'])
+                    @if ($b['kunci'] === 'manual_bank_accounts')
+                        <div class="mt-3 space-y-2">
+                            @foreach ($bankRows as $i => $rek)
+                                <div class="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" wire:key="rekening-{{ $i }}">
+                                    <input type="text" wire:model="bankRows.{{ $i }}.bank"
+                                           class="field" placeholder="Bank (e.g. BCA)" aria-label="Bank"
+                                           maxlength="80" />
+                                    <input type="text" wire:model="bankRows.{{ $i }}.number"
+                                           class="field tech" placeholder="Account number" aria-label="Account number"
+                                           maxlength="60" />
+                                    <input type="text" wire:model="bankRows.{{ $i }}.holder"
+                                           class="field" placeholder="Account holder" aria-label="Account holder"
+                                           maxlength="120" />
+                                    <button type="button" wire:click="hapusRekening({{ $i }})"
+                                            class="btn-icon text-danger" title="Remove account">
+                                        <x-ikon name="trash" :size="17" />
+                                        <span class="visually-hidden">Remove bank account {{ $i + 1 }}</span>
+                                    </button>
+                                </div>
+                            @endforeach
+
+                            @error('bankRows')
+                                <p class="field-error">{{ $message }}</p>
+                            @enderror
+
+                            <button type="button" wire:click="tambahRekening" class="btn btn-outline btn-sm">
+                                <x-ikon name="plus" :size="15" />
+                                Add bank account
+                            </button>
+                        </div>
+
+                    @elseif ($b['rahasia'])
                         {{-- Kredensial: {{ __('site.admin.pengaturan.kosong') }} berarti "jangan ubah". Nilai
                              {{ __('site.admin.pengaturan.tersimpan') }} tidak pernah dikirim ke peramban. --}}
                         <div class="mt-2 flex flex-wrap items-center gap-2">

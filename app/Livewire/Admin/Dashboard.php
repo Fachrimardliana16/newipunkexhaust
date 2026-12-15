@@ -199,15 +199,25 @@ class Dashboard extends KomponenAdmin
             }
         }
 
+        $kartu = [];
+
+        if ($pesananHariIni > 0) {
+            $kartu[] = ['label' => __('site.msg.dashboard.pesanan_hari_ini'), 'nilai' => (string) $pesananHariIni, 'ikon' => 'receipt'];
+        }
+        if ($pendapatanHariIni > 0) {
+            $kartu[] = ['label' => "Today's revenue", 'nilai' => dolar($pendapatanHariIni), 'ikon' => 'chart'];
+        }
+        if ($menungguProses > 0) {
+            $kartu[] = ['label' => 'Awaiting processing', 'nilai' => (string) $menungguProses, 'ikon' => 'box'];
+        }
+        if ($stokMenipis > 0) {
+            $kartu[] = ['label' => __('site.msg.dashboard.stok_menipis'), 'nilai' => (string) $stokMenipis, 'ikon' => 'alert'];
+        }
+
         return view('livewire.admin.dashboard', [
             'judul' => 'Dashboard',
             'bagian' => 'Overview',
-            'kartu' => [
-                ['label' => __('site.msg.dashboard.pesanan_hari_ini'), 'nilai' => (string) $pesananHariIni, 'ikon' => 'receipt'],
-                ['label' => "Today's revenue", 'nilai' => dolar($pendapatanHariIni), 'ikon' => 'chart'],
-                ['label' => 'Awaiting processing', 'nilai' => (string) $menungguProses, 'ikon' => 'box'],
-                ['label' => __('site.msg.dashboard.stok_menipis'), 'nilai' => (string) $stokMenipis, 'ikon' => 'alert'],
-            ],
+            'kartu' => $kartu,
             'seri' => $seri,
             'maksNilai' => $maksNilai,
             'terbaru' => $terbaru,

@@ -13,18 +13,20 @@
         </div>
     @endif
 
-    {{-- Kartu angka. Di mobile dua kolom, bukan satu kolom panjang. --}}
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        @foreach ($kartu as $k)
-            <div class="plate p-4">
-                <div class="flex items-center justify-between">
-                    <p class="part-no">{{ $k['label'] }}</p>
-                    <x-ikon :name="$k['ikon']" :size="18" class="text-dim" />
+    {{-- Kartu angka. Hanya yang bernilai lebih dari nol yang ditampilkan. --}}
+    @if ($kartu !== [])
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            @foreach ($kartu as $k)
+                <div class="plate p-4">
+                    <div class="flex items-center justify-between">
+                        <p class="part-no">{{ $k['label'] }}</p>
+                        <x-ikon :name="$k['ikon']" :size="18" class="text-dim" />
+                    </div>
+                    <p class="tech mt-3 text-2xl font-medium lg:text-3xl">{{ $k['nilai'] }}</p>
                 </div>
-                <p class="tech mt-3 text-2xl font-medium lg:text-3xl">{{ $k['nilai'] }}</p>
-            </div>
-        @endforeach
-    </div>
+            @endforeach
+        </div>
+    @endif
 
     {{-- Grafik 30 hari. SVG sederhana, tanpa pustaka grafik. --}}
     <div class="plate p-4 lg:p-6">

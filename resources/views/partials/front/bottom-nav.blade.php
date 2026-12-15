@@ -1,12 +1,12 @@
 @php
     $aktif = fn (string $pola) => request()->routeIs($pola);
 
-    // Lima slot navigasi bawah. Slot ketiga memakai hati karena halaman
-    // "produk disukai" sekarang ada; kontak tetap tersedia di drawer dan footer.
+    // Lima slot navigasi bawah. Slot ketiga adalah Galeri; halaman disukai
+    // tetap tersedia lewat ikon hati di navbar dan menu footer.
     $slotNav = [
         ['nama' => 'home', 'pola' => 'front.home', 'rute' => route('front.home'), 'label' => __('site.nav.home')],
         ['nama' => 'grid', 'pola' => 'front.products.*', 'rute' => route('front.products.index'), 'label' => __('site.nav.products')],
-        ['nama' => 'heart', 'pola' => 'front.liked', 'rute' => route('front.liked'), 'label' => __('site.nav.liked')],
+        ['nama' => 'image', 'pola' => 'front.gallery*', 'rute' => route('front.gallery'), 'label' => __('site.nav.gallery')],
         ['nama' => 'search', 'pola' => null, 'rute' => null, 'label' => __('site.nav.search')],
         ['nama' => 'cart', 'pola' => 'front.cart*', 'rute' => route('front.cart'), 'label' => __('site.nav.cart')],
     ];
