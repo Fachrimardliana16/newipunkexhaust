@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Mail\PesananAdmin;
 use App\Models\Order;
 use App\Support\Pengaturan;
+use App\Support\SurelAman;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -115,7 +116,7 @@ class KirimNotifikasiAdmin implements ShouldQueue
 
         $kandidat = collect(explode(',', (string) $toko->teks('contact_email_cc', '')))
             ->map(fn (string $s) => trim($s))
-            ->filter(fn (string $s) => filter_var($s, FILTER_VALIDATE_EMAIL) !== false)
+            ->filter(fn (string $s) => SurelAman::valid($s))
             ->unique()
             ->values()
             ->all();
@@ -167,7 +168,7 @@ class KirimNotifikasiAdmin implements ShouldQueue
 
         return collect($kandidat)
             ->map(fn (string $s) => trim($s))
-            ->filter(fn (string $s) => filter_var($s, FILTER_VALIDATE_EMAIL) !== false)
+            ->filter(fn (string $s) => SurelAman::valid($s))
             ->unique()
             ->values()
             ->all();

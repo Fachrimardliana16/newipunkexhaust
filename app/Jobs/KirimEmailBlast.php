@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Mail\EmailBlast as EmailBlastMail;
+use App\Support\SurelAman;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -27,6 +28,10 @@ class KirimEmailBlast implements ShouldQueue
 
     public function handle(): void
     {
+        if (! SurelAman::valid($this->email)) {
+            return;
+        }
+
         try {
             Mail::to($this->email)->send(new EmailBlastMail($this->subjek, $this->isi, $this->produkId));
         } catch (Throwable $e) {

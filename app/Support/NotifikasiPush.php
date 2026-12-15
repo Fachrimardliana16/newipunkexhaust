@@ -217,7 +217,7 @@ class NotifikasiPush
 
     private static function kirimSurel(User $admin, string $judul, string $isi, string $url = ''): void
     {
-        if (blank($admin->email)) {
+        if (! SurelAman::valid($admin->email)) {
             return;
         }
 

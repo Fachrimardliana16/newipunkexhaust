@@ -3,6 +3,7 @@
 namespace App\Jobs\Concerns;
 
 use App\Models\Order;
+use App\Support\SurelAman;
 
 /**
  * Data kontak pembeli untuk job notifikasi.
@@ -29,7 +30,7 @@ trait MenghubungiPembeli
     {
         $surel = $pesanan->guest_email ?: $pesanan->user?->email;
 
-        return filled($surel) ? (string) $surel : null;
+        return SurelAman::valid($surel) ? (string) $surel : null;
     }
 
     protected function teleponPembeli(Order $pesanan): ?string

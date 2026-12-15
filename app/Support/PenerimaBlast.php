@@ -43,7 +43,7 @@ class PenerimaBlast
 
                     $email = trim((string) $email);
 
-                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+                    if (SurelAman::valid($email)) {
                         $unik[strtolower($email)] ??= $email;
                     }
                 }
