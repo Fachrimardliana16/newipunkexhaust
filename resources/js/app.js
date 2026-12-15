@@ -734,17 +734,25 @@ window.jebakFokus = function (peristiwa, panel) {
     }
 };
 
-/* ── reCAPTCHA v2 di checkout ─────────────────────────────────────
+/* ── reCAPTCHA di checkout (v3 atau v2 Checkbox) ─────────────────
  *
- * Skrip Google baru dimuat bila halaman benar-benar memuat wadah
- * [data-recaptcha] (checkout dengan kunci terisi), bukan di semua halaman.
- * Widget dirender eksplisit supaya tetap hidup setelah wire:navigate dan
- * setelah Livewire memperbarui bagian lain formulir (wadah diberi wire:ignore).
+ * Kunci reCAPTCHA tidak membawa penanda versi yang bisa dibaca dari
+ * peramban. Karena itu skrip dimuat dengan parameter render=SITEKEY: untuk
+ * kunci v3, execute() langsung mengembalikan token; untuk kunci v2 (script
+ * yang sama tetap menyediakan render()), execute() ditolak lalu widget
+ * checkbox dirender sebagai cadangan. Dengan begitu kunci v2 maupun v3
+ * sama-sama bekerja tanpa pengaturan tambahan.
  */
 (function () {
     let menunggu = [];
+    const NAMA_EVENT = 'recaptcha-token';
 
-    function muatGoogle(cb) {
+    function kirimToken(token) {
+        window.iksanRecaptchaToken = token || '';
+        window.dispatchEvent(new CustomEvent(NAMA_EVENT, { detail: { token: token || '' } }));
+    }
+
+    function muatGoogle(sitekey, cb) {
         if (window.grecaptcha && typeof window.grecaptcha.render === 'function') {
             cb();
             return;
@@ -752,13 +760,19 @@ window.jebakFokus = function (peristiwa, panel) {
 
         menunggu.push(cb);
 
-        if (document.querySelector('script[data-recaptcha-script]')) return;
+        const lama = document.querySelector('script[data-recaptcha-script]');
+        if (lama) {
+            if (lama.dataset.sitekey === sitekey) return;
+            lama.remove();
+            menunggu = [cb];
+        }
 
         const s = document.createElement('script');
-        s.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
+        s.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(sitekey);
         s.async = true;
         s.defer = true;
         s.dataset.recaptchaScript = '1';
+        s.dataset.sitekey = sitekey;
         s.onload = function () {
             const jalankan = function () {
                 const daftar = menunggu.splice(0);
@@ -774,42 +788,89 @@ window.jebakFokus = function (peristiwa, panel) {
         document.head.appendChild(s);
     }
 
+    function pasangV2(wadah, sitekey) {
+        const bungkus = wadah.closest('[data-recaptcha-wrap]');
+        if (bungkus) bungkus.classList.remove('hidden');
+
+        try {
+            wadah._widget = window.grecaptcha.render(wadah, {
+                sitekey: sitekey,
+                hl: wadah.dataset.lang || document.documentElement.lang || 'en',
+                callback: function (token) { kirimToken(token); },
+                'expired-callback': function () { kirimToken(''); },
+                'error-callback': function () { kirimToken(''); },
+            });
+            wadah.dataset.terpasang = 'v2';
+        } catch (e) {
+            wadah.dataset.terpasang = 'gagal';
+        }
+    }
+
     function pasangRecaptcha() {
-        document.querySelectorAll('[data-recaptcha]').forEach(function (wadah) {
-            if (wadah.dataset.terpasang === '1') return;
+        const wadahList = document.querySelectorAll('[data-recaptcha]');
+        if (wadahList.length === 0) return;
+
+        // Navigasi baru: token halaman sebelumnya tidak boleh terbawa.
+        window.iksanRecaptchaToken = '';
+
+        wadahList.forEach(function (wadah) {
+            if (wadah.dataset.terpasang) return;
 
             const sitekey = wadah.dataset.sitekey;
             if (!sitekey) return;
 
-            muatGoogle(function () {
-                if (wadah.dataset.terpasang === '1' || !wadah.isConnected) return;
+            wadah.dataset.terpasang = 'memuat';
 
-                try {
-                    wadah._widget = window.grecaptcha.render(wadah, {
-                        sitekey: sitekey,
-                        hl: wadah.dataset.lang || document.documentElement.lang || 'en',
-                        callback: function (token) {
-                            window.dispatchEvent(new CustomEvent('recaptcha-token', { detail: { token: token } }));
-                        },
-                        'expired-callback': function () {
-                            window.dispatchEvent(new CustomEvent('recaptcha-token', { detail: { token: '' } }));
-                        },
-                        'error-callback': function () {
-                            window.dispatchEvent(new CustomEvent('recaptcha-token', { detail: { token: '' } }));
-                        },
-                    });
-                    wadah.dataset.terpasang = '1';
-                } catch (e) {
-                    // Wadah mungkin sudah dirender oleh percobaan sebelumnya.
-                    wadah.dataset.terpasang = '1';
+            muatGoogle(sitekey, function () {
+                if (wadah.dataset.terpasang !== 'memuat' || !wadah.isConnected) return;
+
+                const cobaV3 = (typeof window.grecaptcha.execute === 'function')
+                    ? window.grecaptcha.execute(sitekey, { action: 'checkout' })
+                    : null;
+
+                if (!cobaV3 || typeof cobaV3.then !== 'function') {
+                    pasangV2(wadah, sitekey);
+                    return;
                 }
+
+                cobaV3.then(function (token) {
+                    if (wadah.dataset.terpasang !== 'memuat') return;
+                    if (!token) throw new Error('token kosong');
+
+                    wadah.dataset.terpasang = 'v3';
+                    const bungkus = wadah.closest('[data-recaptcha-wrap]');
+                    if (bungkus) bungkus.classList.add('hidden');
+                    kirimToken(token);
+
+                    // Token v3 berlaku sekitar 2 menit; perbarui sebelum kedaluwarsa.
+                    wadah._timer = setInterval(function () {
+                        if (wadah.dataset.terpasang !== 'v3' || !wadah.isConnected) {
+                            clearInterval(wadah._timer);
+                            return;
+                        }
+                        window.grecaptcha.execute(sitekey, { action: 'checkout' })
+                            .then(function (t) { if (t) kirimToken(t); })
+                            .catch(function () {});
+                    }, 90000);
+                }).catch(function () {
+                    if (wadah.dataset.terpasang === 'memuat') pasangV2(wadah, sitekey);
+                });
             });
         });
     }
 
     window.iksanRecaptchaReset = function () {
         document.querySelectorAll('[data-recaptcha]').forEach(function (wadah) {
-            if (wadah.dataset.terpasang === '1' && window.grecaptcha && typeof wadah._widget === 'number') {
+            if (wadah.dataset.terpasang === 'v3' && window.grecaptcha && typeof window.grecaptcha.execute === 'function') {
+                kirimToken('');
+                const sitekey = wadah.dataset.sitekey;
+                window.grecaptcha.execute(sitekey, { action: 'checkout' })
+                    .then(function (t) { if (t) kirimToken(t); })
+                    .catch(function () {});
+                return;
+            }
+
+            if (wadah.dataset.terpasang === 'v2' && window.grecaptcha && typeof wadah._widget === 'number') {
                 try { window.grecaptcha.reset(wadah._widget); } catch (e) {}
             }
         });

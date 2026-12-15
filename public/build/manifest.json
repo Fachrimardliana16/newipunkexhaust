@@ -9,7 +9,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-21UhRMOT.css",
+    "file": "assets/app-CvNfiXn7.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -24,7 +24,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DCuUONwq.js",
+    "file": "assets/app-CUSxDtkV.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

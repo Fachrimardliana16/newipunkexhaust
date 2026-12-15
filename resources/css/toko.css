@@ -1088,3 +1088,10 @@ html[data-theme='dark'] .situs-depan .hover\:border-accent:hover {
     border-color: #dc2626;
 }
 
+
+
+/* Badge mengambang reCAPTCHA v3 disembunyikan; atribusi tetap tampil sebagai
+   teks di dekat tombol Place Order pada halaman checkout. */
+.situs-depan .grecaptcha-badge {
+    visibility: hidden !important;
+}

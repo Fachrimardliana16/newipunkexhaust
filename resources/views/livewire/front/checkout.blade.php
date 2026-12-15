@@ -1,5 +1,6 @@
 <div x-data
-     x-on:recaptcha-token.window="$wire.set('recaptchaToken', $event.detail?.token ?? '')"
+     x-init="if (window.iksanRecaptchaToken) $wire.recaptchaToken = window.iksanRecaptchaToken"
+     x-on:recaptcha-token.window="$wire.recaptchaToken = $event.detail?.token ?? ''"
      x-on:recaptcha-gagal.window="window.iksanRecaptchaReset && window.iksanRecaptchaReset()">
     <div class="container-page py-8 lg:py-12">
 
@@ -292,12 +293,14 @@
                 @error('setuju') <p class="field-error">{{ $message }}</p> @enderror
 
                 @if ($recaptchaAktif)
-                    <div class="mt-4">
-                        <div wire:ignore class="inline-block rounded-lg bg-white p-1">
-                            <div id="recaptcha-checkout"
-                                 data-recaptcha
-                                 data-sitekey="{{ $recaptchaSiteKey }}"
-                                 data-lang="{{ app()->getLocale() }}"></div>
+                    <div class="mt-4" wire:ignore>
+                        <div data-recaptcha-wrap class="hidden">
+                            <div class="inline-block rounded-lg bg-white p-1">
+                                <div id="recaptcha-checkout"
+                                     data-recaptcha
+                                     data-sitekey="{{ $recaptchaSiteKey }}"
+                                     data-lang="{{ app()->getLocale() }}"></div>
+                            </div>
                         </div>
                         <p class="mt-1.5 text-xs text-dim">
                             This site is protected by reCAPTCHA and the Google
