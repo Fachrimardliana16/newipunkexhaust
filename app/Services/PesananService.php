@@ -7,6 +7,7 @@ use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
 use App\Jobs\KirimNotifikasiAdmin;
 use App\Jobs\KirimNotifikasiPesanan;
+use App\Jobs\KirimPushAdmin;
 use App\Mail\PesananAdmin;
 use App\Models\Order;
 use App\Models\ProductVariant;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Support\BlindIndex;
 use App\Support\HargaDolar;
 use App\Support\Internasional;
+use App\Support\NotifikasiStok;
 use App\Support\Pengaturan;
 use App\Support\SakelarNotifikasi;
 use Illuminate\Support\Facades\DB;
@@ -272,6 +274,19 @@ class PesananService
          * boleh menjatuhkan yang lain. */
         if (SakelarNotifikasi::kirimAktif('kirim_admin_saat_baru')) {
             KirimNotifikasiAdmin::dispatch($pesanan->id, PesananAdmin::BARU);
+        }
+
+        // Push ke ponsel admin: pesanan masuk dan stok yang berkurang karena
+        // tahanan pesanan ini. Dikirim dari server agar sampai walau panel
+        // tidak sedang terbuka.
+        if (SakelarNotifikasi::kirimAktif('push_perangkat')) {
+            KirimPushAdmin::dispatch(
+                'New order',
+                $pesanan->order_number.' · '.$pesanan->items->count().' item(s) · '.dolar($pesanan->grand_total),
+                route('admin.orders.show', ['ulid' => $pesanan->ulid], false),
+            );
+
+            NotifikasiStok::periksa($pesanan->items->pluck('product_variant_id')->all());
         }
 
         return $pesanan;

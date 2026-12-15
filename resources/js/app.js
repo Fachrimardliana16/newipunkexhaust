@@ -68,39 +68,42 @@ window.iksanTheme = {
 window.iksanTheme.perbaruiIkon();
 window.iksanTheme.perbaruiMeta();
 
-/* Status PWA dibaca dari <meta>, bukan skrip inline: skrip inline pada halaman
-   hasil wire:navigate membawa nonce baru yang tidak cocok dengan CSP dokumen
-   lama, sehingga diblokir peramban. */
+/* Hanya panel /admin yang menjadi PWA.
+   Di panel, service worker admin dipasang agar langganan push bisa dibuat dan
+   panel dapat dipasang di layar utama. Di toko depan, service worker lama
+   (scope root dari PWA toko sebelumnya) dicabut beserta cache-nya. Panel tidak
+   pernah di-cache oleh service worker karena memuat data pesanan/pelanggan. */
 (function () {
     if (!('serviceWorker' in navigator)) return;
 
-    // Panel dan halaman masuk tidak memasang meta ini; jangan sentuh service
-    // worker yang dikelola admin.js di sana.
-    const meta = document.querySelector('meta[name="pwa-aktif"]');
-    if (!meta) return;
+    if (document.querySelector('meta[name="admin-pwa"]')) {
+        const versi = document.documentElement.getAttribute('data-sw-versi') || '';
 
-    const aktif = meta.content === '1';
-
-    if (!aktif) {
-        // Cabut service worker lama dan bersihkan cache-nya.
-        navigator.serviceWorker.getRegistrations().then((daftar) => {
-            daftar.forEach((sw) => sw.unregister());
+        // Buang pendaftaran lama scope root (/sw.js) yang dulu dipakai toko.
+        navigator.serviceWorker.getRegistration('/').then((root) => {
+            if (root && root.scope === location.origin + '/') {
+                return root.unregister();
+            }
+            return null;
         }).catch(() => {});
 
-        if (window.caches && caches.keys) {
-            caches.keys().then((kunci) => {
-                kunci.forEach((k) => caches.delete(k));
-            }).catch(() => {});
-        }
+        navigator.serviceWorker
+            .register('/admin-sw.js?v=' + encodeURIComponent(versi), { scope: '/admin' })
+            .catch(() => {});
 
         return;
     }
 
-    window.addEventListener('load', () => {
-        // Versi di URL memaksa peramban memperlakukan sw.js sebagai worker baru.
-        const versi = document.querySelector('meta[name="sw-version"]')?.content || '';
-        navigator.serviceWorker.register('/sw.js?v=' + encodeURIComponent(versi), { scope: '/' }).catch(() => {});
-    });
+    // Toko depan bukan PWA: lepaskan service worker scope root dan cache-nya.
+    navigator.serviceWorker.getRegistrations().then((daftar) => {
+        daftar.forEach((sw) => {
+            if (sw.scope === location.origin + '/') sw.unregister();
+        });
+    }).catch(() => {});
+
+    if (window.caches && caches.keys) {
+        caches.keys().then((kunci) => kunci.forEach((k) => caches.delete(k))).catch(() => {});
+    }
 })();
 
 /* Header admin dirender ulang setiap wire:navigate. Markup barunya kembali ke

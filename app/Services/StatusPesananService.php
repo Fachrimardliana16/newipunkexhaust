@@ -6,6 +6,7 @@ use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
 use App\Jobs\KirimNotifikasiAdmin;
 use App\Jobs\KirimNotifikasiPesanan;
+use App\Jobs\KirimPushAdmin;
 use App\Mail\PesananAdmin;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
@@ -128,6 +129,16 @@ class StatusPesananService
         // Notifikasi hanya untuk kejadian yang berarti bagi pembeli. Dikirim
         // setelah transaksi selesai: pekerjaan antrean di dalam transaksi dapat
         // berjalan sebelum datanya tersimpan.
+        if ($tujuan === StatusPesanan::Paid
+            && SakelarNotifikasi::kirimAktif('push_perangkat')
+            && SakelarNotifikasi::butirAktif('pesanan-perlu-dikirim')) {
+            KirimPushAdmin::dispatch(
+                'Payment received',
+                $hasil->order_number.' · '.dolar($hasil->grand_total).' · '.$hasil->items->count().' item(s)',
+                route('admin.orders.show', ['ulid' => $hasil->ulid], false),
+            );
+        }
+
         if ($tujuan === StatusPesanan::Shipped && SakelarNotifikasi::kirimAktif('kirim_saat_dikirim')) {
             KirimNotifikasiPesanan::dispatch($hasil->id, KirimNotifikasiPesanan::KEJADIAN_DIKIRIM);
         }

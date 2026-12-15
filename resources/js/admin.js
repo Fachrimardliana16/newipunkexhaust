@@ -179,20 +179,19 @@
                 return;
             }
 
-            // Service worker dipanggil dari root: pendaftaran halaman depan
-            // (layouts/front.blade.php) sudah memasanginya, dan hanya SW dengan
-            // scope '/' yang boleh menerima push untuk seluruh situs.
+            // Service worker khusus panel: /admin-sw.js dengan scope /admin.
+            // Toko depan bukan PWA lagi, jadi panel tidak boleh bergantung pada
+            // pendaftaran dari halaman depan.
             //
             // Versi di query string dibaca dari data-attribute <html> yang
             // ditulis layout (lihat App\Support\VersiAset). Alamat yang berubah
-            // memaksa peramban memasang SW baru dan membuang cache lama.
+            // memaksa peramban memasang SW baru.
             var versiSw = document.documentElement.getAttribute('data-sw-versi') || '';
 
-            navigator.serviceWorker.getRegistration('/').then(function (daftar) {
+            navigator.serviceWorker.getRegistration('/admin').then(function (daftar) {
                 if (!daftar) {
-                    // Belum ada? Daftarkan sekarang, jangan menuntut admin
-                    // mengunjungi halaman depan dulu.
-                    return navigator.serviceWorker.register('/sw.js?v=' + versiSw, { scope: '/' });
+                    // Belum ada? Daftarkan sekarang.
+                    return navigator.serviceWorker.register('/admin-sw.js?v=' + versiSw, { scope: '/admin' });
                 }
 
                 return daftar;

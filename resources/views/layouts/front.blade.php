@@ -1,9 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" data-theme="light"
-      {{-- Dibaca resources/js/app.js untuk mendaftarkan ulang service worker
-           dengan versi baru. Tanpa ini, peramban boleh memakai sw.js lama dan
-           cache aset tidak pernah dibuang. --}}
-      data-sw-versi="{{ \App\Support\VersiAset::serviceWorker() }}">
+<html lang="{{ app()->getLocale() }}" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -118,36 +114,9 @@
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="{{ asset('fonts/plus-jakarta-sans-var-latin.woff2') }}">
 
-    {{-- ═══ PWA — DIKENDALIKAN SAKELAR `enable_pwa` ══════════════════════
-         *
-         * Sebelumnya manifest, ikon, dan pendaftaran service worker dipasang
-         * TANPA SYARAT, sementara sakelar `enable_pwa` di panel tidak dibaca
-         * oleh kode mana pun. Pemilik toko bisa mematikannya dan tidak ada
-         * yang berubah — termasuk service worker yang tetap terpasang dan
-         * terus menyimpan aset di peramban pengunjung.
-         *
-         * Dua hal yang perlu diketahui saat mematikan:
-         *   1. Service worker yang SUDAH terpasang tidak bisa dicabut dari
-         *      sisi server. Pengunjung yang pernah membuka situs masih punya
-         *      salinannya. Karena itu, saat sakelar mati, halaman mengirim
-         *      perintah `unregister()` — inilah satu-satunya cara mencabutnya.
-         *   2. Manifest dan ikon ikut dilepas supaya peramban tidak lagi
-         *      menawarkan "pasang aplikasi". --}}
-    @php $pwaAktif = $toko->boolean('enable_pwa'); @endphp
-
-    @if ($pwaAktif)
-        <link rel="manifest" href="/manifest.webmanifest">
-        <link rel="apple-touch-icon" href="/ikon-pwa-192.png">
-        <meta name="apple-mobile-web-app-capable" content="yes">
-        <meta name="apple-mobile-web-app-title" content="{{ $toko->teks('site_name', __('site.brand.fallback_name')) }}">
-    @endif
-
+    {{-- Toko depan bukan PWA lagi; hanya panel /admin yang dapat dipasang.
+         Service worker lama di peramban pengunjung dilepas oleh app.js. --}}
     <meta name="theme-color" content="#FFFFFF" data-tema-meta>
-
-    {{-- Status PWA dibaca resources/js/app.js. Skrip inline di sini akan
-         diblokir CSP setelah wire:navigate karena nonce dokumen berubah. --}}
-    <meta name="pwa-aktif" content="{{ $pwaAktif ? '1' : '0' }}">
-    <meta name="sw-version" content="{{ \App\Support\VersiAset::serviceWorker() }}">
 
     {{-- ═══ ANALITIK — HANYA BILA ID DIISI ══════════════════════════════
          *
