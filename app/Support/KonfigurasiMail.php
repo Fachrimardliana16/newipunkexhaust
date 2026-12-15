@@ -62,7 +62,12 @@ class KonfigurasiMail
             ];
 
             foreach ($peta as $kunci => $jalurConfig) {
-                $nilai = trim((string) $toko->teks($kunci, ''));
+                // Password ditandai terenkripsi sehingga tidak pernah dimuat
+                // oleh Pengaturan::teks(); bacalah lewat KomponenPengaturan.
+                // Sebelumnya password selalu kosong dan SMTP menolak login 535.
+                $nilai = trim((string) ($kunci === 'mail_password'
+                    ? KomponenPengaturan::mentah($kunci)
+                    : $toko->teks($kunci, '')));
 
                 if ($nilai !== '') {
                     config([$jalurConfig => $nilai]);

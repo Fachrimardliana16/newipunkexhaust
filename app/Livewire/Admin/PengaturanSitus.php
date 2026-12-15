@@ -257,6 +257,12 @@ class PengaturanSitus extends KomponenAdmin
         foreach ($peta as $kunci => $jalur) {
             $nilai = trim((string) ($this->nilai[$kunci] ?? ''));
 
+            // Kolom password rahasia tidak pernah dikirim ke peramban sehingga
+            // kosong saat admin tidak menggantinya. Pakai yang tersimpan.
+            if ($kunci === 'mail_password' && $nilai === '') {
+                $nilai = trim((string) (KomponenPengaturan::mentah('mail_password') ?? ''));
+            }
+
             if ($nilai !== '') {
                 config([$jalur => $nilai]);
             }
