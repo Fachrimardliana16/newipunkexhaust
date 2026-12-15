@@ -1,7 +1,5 @@
 <div>
     @php
-        /** @var \App\Support\Pengaturan $toko */
-        $toko = $toko ?? \App\Support\Pengaturan::instance();
         $judul = __('site.home.gallery_title');
         $deskripsi = __('site.home.gallery_subtitle');
     @endphp
@@ -24,7 +22,7 @@
 
                 <div class="flex flex-wrap items-center gap-4">
                     <span class="tech text-xs text-slate-500">
-                        {{ __('site.home.gallery_photos', ['count' => $produk->count()]) }}
+                        {{ __('site.home.gallery_photos', ['count' => $galeri->count()]) }}
                     </span>
                     <a href="{{ route('front.products.index') }}" wire:navigate
                        class="inline-flex min-h-[44px] items-center text-sm font-semibold text-tech underline-offset-4 hover:underline">
@@ -37,38 +35,29 @@
 
     <section class="py-10 lg:py-16">
         <div class="container-page">
-            @if ($produk->isNotEmpty())
+            @if ($galeri->isNotEmpty())
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
-                    @foreach ($produk as $item)
-                        @php
-                            $foto = $item->media->first();
-                            $nama = $item->judul();
-                            $kategori = $item->category?->nama();
-                        @endphp
-
+                    @foreach ($galeri as $item)
                         <a href="{{ route('front.gallery.show', $item) }}" wire:navigate
                            class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:border-accent">
                             <div class="aspect-[4/3] overflow-hidden bg-slate-100">
-                                <img src="{{ $foto->url('card') }}"
-                                     srcset="{{ $foto->url('thumb') }} 320w, {{ $foto->url('card') }} 640w, {{ $foto->url('full') }} 1600w"
+                                <img src="{{ $item->url('card') }}"
+                                     srcset="{{ $item->url('thumb') }} 320w, {{ $item->url('card') }} 640w, {{ $item->url('full') }} 1600w"
                                      sizes="(min-width: 1024px) 23vw, (min-width: 640px) 31vw, 46vw"
-                                     width="{{ $foto->width ?: 640 }}"
-                                     height="{{ $foto->height ?: 480 }}"
-                                     alt="{{ $foto->alt() ?: $nama }}"
+                                     width="{{ $item->width ?: 640 }}"
+                                     height="{{ $item->height ?: 480 }}"
+                                     alt="{{ $item->alt_text ?: $item->title }}"
                                      loading="lazy" decoding="async"
                                      class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]">
                             </div>
 
                             <div class="flex flex-1 flex-col border-t border-slate-200 p-3">
-                                @if ($kategori)
-                                    <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-tech">{{ $kategori }}</p>
+                                @if (filled($item->category))
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-tech">{{ $item->category }}</p>
                                 @endif
                                 <p class="mt-1 line-clamp-2 text-sm font-semibold text-slate-900 transition group-hover:text-accent-hover">
-                                    {{ $nama }}
+                                    {{ $item->title }}
                                 </p>
-                                <span class="mt-2 inline-flex items-center text-xs font-semibold text-accent">
-                                    {{ __('site.product.view') }}
-                                </span>
                             </div>
                         </a>
                     @endforeach

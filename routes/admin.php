@@ -10,6 +10,7 @@ use App\Http\Middleware\PastikanAdmin;
 use App\Livewire\Admin\CadanganPanel;
 use App\Livewire\Admin\Dashboard;
 use App\Livewire\Admin\FaqPanel;
+use App\Livewire\Admin\GaleriPanel;
 use App\Livewire\Admin\HeroBuilder;
 use App\Livewire\Admin\HeroSunting;
 use App\Livewire\Admin\Kategori;
@@ -175,6 +176,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // tertukar, dan memakai ulid — bukan id — sama seperti slide di sisi
         // depan, sehingga alamat yang tersalin tidak dapat ditebak berurutan.
         Route::get('hero/{ulid}/sunting', HeroSunting::class)->name('hero.edit');
+        Route::get('gallery', GaleriPanel::class)->name('gallery.index');
         Route::get('faq', FaqPanel::class)->name('faq.index');
 
         // Halaman pendaftaran notifikasi perangkat. Tidak di bawah /pengaturan:

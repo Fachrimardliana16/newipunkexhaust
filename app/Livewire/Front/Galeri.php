@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Front;
 
-use App\Models\Product;
+use App\Models\GalleryItem;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -10,9 +10,8 @@ use Livewire\Component;
 /**
  * Halaman galeri terpisah dari katalog produk.
  *
- * Katalog (/products) adalah tempat membeli; galeri (/gallery) adalah tempat
- * melihat foto seluruh produk terbit yang punya media. Setiap foto tetap
- * menaut ke halaman detail produknya.
+ * Isinya berasal dari tabel `gallery_items` yang dikelola admin lewat menu
+ * Gallery, bukan lagi diambil langsung dari produk.
  */
 class Galeri extends Component
 {
@@ -20,16 +19,10 @@ class Galeri extends Component
     {
         $toko = Pengaturan::instance();
 
-        $produk = Product::query()
-            ->terbit()
-            ->whereHas('media')
-            ->with(['media', 'category'])
-            ->orderByDesc('is_featured')
-            ->orderByDesc('published_at')
-            ->get();
+        $galeri = GalleryItem::query()->aktif()->get();
 
         return view('livewire.front.galeri', [
-            'produk' => $produk,
+            'galeri' => $galeri,
         ])->title(__('site.nav.gallery').' · '.$toko->teks('site_name'))
             ->layoutData([
                 'kanonikal' => route('front.gallery'),

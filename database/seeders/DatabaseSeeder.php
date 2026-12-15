@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             PengaturanTokoSeeder::class,
             DataTokoSeeder::class,
+            GaleriSeeder::class,
             OrderSeeder::class,
             ContactMessageSeeder::class,
         ]);

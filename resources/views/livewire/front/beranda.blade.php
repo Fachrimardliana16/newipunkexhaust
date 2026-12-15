@@ -21,9 +21,9 @@
         'suka' => $suka,
     ])
 
-    {{-- 03 / GALERI — foto produk yang benar-benar ada di basis data. --}}
+    {{-- 03 / GALERI — data galeri mandiri yang dikelola dari menu admin Gallery. --}}
     @include('partials.front.community-showcase', [
-        'unggulan' => $unggulan,
+        'galeri' => $galeri,
     ])
 
     {{-- 04 / PROSES PESAN. --}}

@@ -4,6 +4,7 @@ namespace App\Livewire\Front;
 
 use App\Models\Category;
 use App\Models\Faq;
+use App\Models\GalleryItem;
 use App\Models\HeroSlide;
 use App\Models\Order;
 use App\Models\Product;
@@ -39,6 +40,9 @@ class Beranda extends Component
             'kategori' => Category::query()->aktif()->terurut()->take(6)->get(),
 
             'faq' => Faq::query()->beranda()->get(),
+
+            // Galeri kini data mandiri, bukan turunan produk.
+            'galeri' => GalleryItem::query()->aktif()->take(5)->get(),
         ]);
 
         $gambarHero = $this->gambarHeroPertama($isi['slides'], $isi['unggulan']);
@@ -50,6 +54,7 @@ class Beranda extends Component
             'slides' => $isi['slides'],
             'unggulan' => $isi['unggulan'],
             'kategori' => $isi['kategori'],
+            'galeri' => $isi['galeri'],
             'faq' => $isi['faq'],
             'angka' => $this->angkaNyata(),
             'suka' => ProductLike::propsUntuk(

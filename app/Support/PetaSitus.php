@@ -118,14 +118,12 @@ class PetaSitus
             ];
         }
 
-        foreach (Product::query()
-            ->where('is_published', true)
-            ->whereHas('media')
-            ->orderByDesc('updated_at')
-            ->cursor() as $p) {
+        foreach (\App\Models\GalleryItem::query()
+            ->aktif()
+            ->get() as $g) {
             $hasil[] = [
-                'lok' => route('front.gallery.show', $p),
-                'ubah' => self::waktu($p->updated_at),
+                'lok' => route('front.gallery.show', $g),
+                'ubah' => self::waktu($g->updated_at),
                 'prioritas' => '0.6',
                 'frekuensi' => 'weekly',
             ];

@@ -103,6 +103,7 @@
             'kelompok' => __('site.admin.nav.situs'),
             'butir' => [
                 ['rute' => 'admin.hero.index', 'pola' => 'admin.hero.*', 'ikon' => 'image', 'label' => __('site.admin.nav.hero'), 'bawah' => false, 'super' => false],
+                ['rute' => 'admin.gallery.index', 'pola' => 'admin.gallery.*', 'ikon' => 'image', 'label' => 'Gallery', 'bawah' => false, 'super' => false],
                 ['rute' => 'admin.faq.index', 'pola' => 'admin.faq.*', 'ikon' => 'info', 'label' => 'FAQ', 'bawah' => false, 'super' => false],
             ],
         ],

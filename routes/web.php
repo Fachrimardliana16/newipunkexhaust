@@ -47,7 +47,7 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
 
     // Galeri adalah halaman tersendiri, terpisah dari katalog produk.
     Route::get('/gallery', Galeri::class)->name('front.gallery');
-    Route::get('/gallery/{product:slug}', GaleriDetail::class)->name('front.gallery.show');
+    Route::get('/gallery/{galeri:slug}', GaleriDetail::class)->name('front.gallery.show');
 
     /* Daftar produk yang disukai pengunjung ini.
      *
