@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UnduhCadangan;
 use App\Http\Middleware\PastikanAdmin;
 use App\Livewire\Admin\CadanganPanel;
 use App\Livewire\Admin\Dashboard;
+use App\Livewire\Admin\EmailBlast;
 use App\Livewire\Admin\FaqPanel;
 use App\Livewire\Admin\GaleriPanel;
 use App\Livewire\Admin\HeroBuilder;
@@ -135,6 +136,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // Pengaturan; tautan pelacakan per kurir, urutan, dan status aktif
         // tidak punya tempat di sana.
         Route::get('kurir', Kurir::class)->name('couriers.index');
+        Route::get('email-blast', EmailBlast::class)
+            ->can('aturSitus', User::class)
+            ->name('blast.index');
 
         // Performa KOL. Terpisah dari halaman Kupon karena pertanyaannya
         // berbeda: halaman Kupon mengelola aturan diskon, halaman ini menjawab

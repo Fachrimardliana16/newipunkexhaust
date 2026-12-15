@@ -56,6 +56,13 @@
                     </a>
                 @endif
 
+                @if (auth()->user()?->role?->bisaUbahKredensial())
+                    <a href="{{ route('admin.blast.index', ['produk' => $produk->ulid]) }}"
+                       class="btn-icon" title="Email blast this product" aria-label="Email blast this product">
+                        <x-ikon name="mail" :size="18" />
+                    </a>
+                @endif
+
                 <button type="button" wire:click="ubahTerbit"
                         wire:confirm="{{ $produk->is_published ? 'Remove this product from the catalog?' : 'Publish this product?' }}"
                         class="btn {{ $produk->is_published ? 'btn-outline' : 'btn-primary' }} btn-sm"

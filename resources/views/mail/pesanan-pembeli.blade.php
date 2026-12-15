@@ -11,8 +11,6 @@
     order, not to admire the brand.
 --}}
 @component('mail::message')
-# {{ $toko->teks('site_name', 'Ipunk Exhaust') }}
-
 Hello **{{ $nama }}**,
 
 @if ($kejadian === 'dibayar')

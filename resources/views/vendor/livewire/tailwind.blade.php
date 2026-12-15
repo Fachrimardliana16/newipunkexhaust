@@ -1,5 +1,20 @@
 @php
     /** @var \Illuminate\Pagination\LengthAwarePaginator $paginator */
+
+    // Livewire mengisi path paginator dengan request()->path() tanpa garis
+    // miring awal (mis. "admin/pesanan"). Di halaman bertingkat, href relatif
+    // itu diselesaikan peramban menjadi /admin/admin/pesanan?page=2 → 404.
+    // Bangun ulang URL dari path asli dengan garis miring awal.
+    $pathHalaman = '/'.ltrim(\Livewire\Livewire::originalPath(), '/');
+    $urlHalaman = function (?string $url) use ($pathHalaman): ?string {
+        if ($url === null) {
+            return null;
+        }
+
+        $query = parse_url($url, PHP_URL_QUERY);
+
+        return $pathHalaman.($query ? '?'.$query : '');
+    };
 @endphp
 
 {{--
@@ -21,14 +36,14 @@
                         {!! __('pagination.previous') !!}
                     </span>
                 @else
-                    <a href="{{ $paginator->previousPageUrl() }}" rel="prev" wire:navigate
+                    <a href="{{ $urlHalaman($paginator->previousPageUrl()) }}" rel="prev" wire:navigate
                        class="btn btn-outline flex-1">
                         {!! __('pagination.previous') !!}
                     </a>
                 @endif
 
                 @if ($paginator->hasMorePages())
-                    <a href="{{ $paginator->nextPageUrl() }}" rel="next" wire:navigate
+                    <a href="{{ $urlHalaman($paginator->nextPageUrl()) }}" rel="next" wire:navigate
                        class="btn btn-outline flex-1">
                         {!! __('pagination.next') !!}
                     </a>
@@ -59,7 +74,7 @@
                             </svg>
                         </span>
                     @else
-                        <a href="{{ $paginator->previousPageUrl() }}" rel="prev" wire:navigate
+                        <a href="{{ $urlHalaman($paginator->previousPageUrl()) }}" rel="prev" wire:navigate
                            class="btn btn-outline px-0 w-11"
                            aria-label="{{ __('pagination.previous') }}">
                             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -84,7 +99,7 @@
                                             {{ $page }}
                                         </span>
                                     @else
-                                        <a href="{{ $url }}" wire:navigate
+                                        <a href="{{ $urlHalaman($url) }}" wire:navigate
                                            class="btn btn-outline px-0 w-11"
                                            aria-label="{{ __('Go to page :page', ['page' => $page]) }}">
                                             {{ $page }}
@@ -96,7 +111,7 @@
                     @endforeach
 
                     @if ($paginator->hasMorePages())
-                        <a href="{{ $paginator->nextPageUrl() }}" rel="next" wire:navigate
+                        <a href="{{ $urlHalaman($paginator->nextPageUrl()) }}" rel="next" wire:navigate
                            class="btn btn-outline px-0 w-11"
                            aria-label="{{ __('pagination.next') }}">
                             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
