@@ -710,7 +710,7 @@ class PengaturanTokoSeeder extends Seeder
     },
     {
         "key": "payment_mode",
-        "value": "manual",
+        "value": "paypal",
         "group_name": "payment",
         "type": "select",
         "label": "Payment mode",

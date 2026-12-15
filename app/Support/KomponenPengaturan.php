@@ -30,6 +30,10 @@ class KomponenPengaturan
     public const KUNCI_RAHASIA = [
         'paypal_client_id',
         'paypal_client_secret',
+        'paypal_client_id_sandbox',
+        'paypal_client_secret_sandbox',
+        'paypal_client_id_live',
+        'paypal_client_secret_live',
         'manual_bank_accounts',
     ];
 

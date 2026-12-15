@@ -10,7 +10,6 @@ use App\Models\Payment;
 use App\Services\StatusPesananService;
 use App\Support\CatatanAktivitas;
 use App\Support\HargaDolar;
-use App\Support\KomponenPengaturan;
 use App\Support\Pengaturan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -241,7 +240,7 @@ class PaypalGateway
         $tandaTangan = (string) $request->header('PAYPAL-TRANSMISSION-SIG', '');
         $sertifikat = (string) $request->header('PAYPAL-CERT-URL', '');
         $algo = (string) $request->header('PAYPAL-AUTH-ALGO', 'SHA256withRSA');
-        $idWebhook = (string) Pengaturan::instance()->teks('paypal_webhook_id');
+        $idWebhook = $this->klien()->idWebhook();
 
         // Tanpa id webhook, PayPal tidak dapat memastikan kiriman ini milik
         // toko ini. Menolak lebih baik daripada menerima tanpa dasar.
@@ -820,8 +819,7 @@ class PaypalGateway
             return $this->token;
         }
 
-        $id = (string) (KomponenPengaturan::mentah('paypal_client_id') ?? '');
-        $rahasia = (string) (KomponenPengaturan::mentah('paypal_client_secret') ?? '');
+        [$id, $rahasia] = $this->klien()->kredensial();
 
         if ($id === '' || $rahasia === '') {
             throw new RuntimeException('Kredensial PayPal belum diisi di pengaturan.');

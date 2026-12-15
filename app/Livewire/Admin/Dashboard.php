@@ -7,6 +7,7 @@ use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Services\Pembayaran\KlienPaypal;
 use App\Support\KomponenPengaturan;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
@@ -176,20 +177,12 @@ class Dashboard extends KomponenAdmin
         $modeBayar = (string) $toko->teks('payment_mode', 'manual');
 
         if (in_array($modeBayar, ['paypal', 'both'], true)) {
+            $klienPaypal = app(KlienPaypal::class);
+
             // Kredensial PayPal ditandai terenkripsi, dan Pembaca sengaja tidak
-            // pernah memuat baris terenkripsi ke cache publiknya. Membacanya
-            // lewat teks() karena itu SELALU mengembalikan string kosong —
-            // peringatan ini menyala walau Client ID dan Secret sudah diisi.
-            $idPaypal = strtoupper(trim((string) KomponenPengaturan::mentah('paypal_client_id')));
-            $rahasiaPaypal = strtoupper(trim((string) KomponenPengaturan::mentah('paypal_client_secret')));
-
-            // Placeholder bawaan seeder juga dianggap belum diisi: secara
-            // teknis ada isinya, tetapi PayPal akan menolaknya.
-            $paypalBelumSiap = $idPaypal === '' || $rahasiaPaypal === ''
-                || str_contains($idPaypal, 'CONTOH')
-                || str_contains($rahasiaPaypal, 'CONTOH');
-
-            if ($paypalBelumSiap) {
+            // pernah memuat baris terenkripsi ke cache publiknya. Pemeriksaan
+            // membaca pasangan aktif (sandbox/live) lewat KlienPaypal.
+            if (! $klienPaypal->kredensialSiap()) {
                 $peringatan[] = [
                     'nada' => 'danger',
                     'teks' => __('site.msg.dashboard.paypal_kredensial_belum'),
@@ -197,7 +190,7 @@ class Dashboard extends KomponenAdmin
                 ];
             }
 
-            if ($kosong('paypal_webhook_id')) {
+            if ($klienPaypal->idWebhook() === '') {
                 $peringatan[] = [
                     'nada' => 'warn',
                     'teks' => __('site.msg.dashboard.paypal_webhook_belum'),

@@ -84,11 +84,14 @@ class DefinisiPengaturan
             ['social_tokopedia_visible', '0', $G(GrupPengaturan::Sosial), 'boolean', 'Show Tokopedia', false, true],
 
             // ── Tab 5: Payment ────────────────────────────────────────
-            ['payment_mode', 'manual', $G(GrupPengaturan::Pembayaran), 'select', 'Payment mode', false, false, ['paypal', 'manual', 'both']],
-            ['paypal_client_id', 'SANDBOX-CLIENT-ID-CONTOH', $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Client ID', true, false],
-            ['paypal_client_secret', 'SANDBOX-SECRET-CONTOH', $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Client Secret', true, false],
-            ['paypal_mode', 'sandbox', $G(GrupPengaturan::Pembayaran), 'select', 'PayPal mode', false, false, ['sandbox', 'live']],
-            ['paypal_webhook_id', null, $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Webhook ID', false, false],
+            ['payment_mode', 'paypal', $G(GrupPengaturan::Pembayaran), 'select', 'Payment mode', false, false, ['paypal', 'manual', 'both']],
+            ['paypal_mode', 'sandbox', $G(GrupPengaturan::Pembayaran), 'select', 'Active PayPal environment', false, false, ['sandbox', 'live']],
+            ['paypal_client_id_sandbox', null, $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Sandbox Client ID', true, false],
+            ['paypal_client_secret_sandbox', null, $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Sandbox Client Secret', true, false],
+            ['paypal_webhook_id_sandbox', null, $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Sandbox Webhook ID', false, false],
+            ['paypal_client_id_live', null, $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Live Client ID', true, false],
+            ['paypal_client_secret_live', null, $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Live Client Secret', true, false],
+            ['paypal_webhook_id_live', null, $G(GrupPengaturan::Pembayaran), 'text', 'PayPal Live Webhook ID', false, false],
             ['manual_bank_accounts', json_encode([
                 ['bank' => 'BCA', 'number' => '1234567890', 'holder' => 'Ipunk Exhaust'],
                 ['bank' => 'Mandiri', 'number' => '0987654321', 'holder' => 'Ipunk Exhaust'],
