@@ -32,6 +32,15 @@
     }
     $daftarBank = array_values(array_unique($daftarBank));
 
+    // Metode pembayaran di footer mengikuti mode aktif di pengaturan, bukan
+    // selalu menampilkan daftar rekening manual.
+    $modeBayar = $toko->teks('payment_mode', 'manual');
+    $daftarPembayaran = in_array($modeBayar, ['paypal', 'both'], true) ? ['PayPal'] : [];
+    if (in_array($modeBayar, ['manual', 'both'], true)) {
+        $daftarPembayaran = array_merge($daftarPembayaran, $daftarBank);
+    }
+    $daftarPembayaran = array_values(array_unique($daftarPembayaran));
+
     $namaToko = $toko->teks('site_name', __('site.brand.fallback_name'));
     $sosial = $toko->mediaSosial();
 @endphp
@@ -107,12 +116,12 @@
             </details>
         </div>
 
-        @if ($daftarBank !== [] || $daftarEkspedisi !== [])
+        @if ($daftarPembayaran !== [] || $daftarEkspedisi !== [])
             <div class="mt-8 flex flex-col gap-4 text-[length:var(--t-xs)] sm:flex-row sm:items-center sm:gap-8">
-                @if ($daftarBank !== [])
+                @if ($daftarPembayaran !== [])
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="footer-label">{{ __('site.footer.payment_methods') }}</span>
-                        @foreach ($daftarBank as $bank)
+                        @foreach ($daftarPembayaran as $bank)
                             <span class="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-semibold text-slate-200">{{ $bank }}</span>
                         @endforeach
                     </div>

@@ -446,7 +446,7 @@ class PengaturanSitus extends KomponenAdmin
             'paypal_webhook_id_live' => 'URL webhook: '.route('front.paypal.webhook').' — buat di PayPal Developer → aplikasi Live → Webhooks, lalu salin Webhook ID ke sini.',
             'paypal_mode' => 'Sandbox untuk uji coba, Live untuk transaksi sungguhan. Pastikan kredensial dan webhook ID untuk mode yang dipilih sudah terisi.',
             'payment_mode' => 'PayPal = hanya PayPal; Both = PayPal + transfer manual; Manual = transfer saja.',
-            'manual_bank_accounts' => 'Save as a JSON array: [{"bank":"BCA","nomor":"123","atas_nama":"Name"}].',
+            'manual_bank_accounts' => 'Save as a JSON array: [{"bank":"BCA","nomor":"123","atas_nama":"Name"}]. Bank names appear in the footer only when Payment mode is manual or both; PayPal appears automatically for paypal or both.',
             'order_prefix' => 'Used as the order number prefix, e.g. IK-20261017-0001.',
             'low_stock_threshold' => 'The low-stock warning appears when remaining stock reaches this number.',
             'maintenance_mode' => 'When enabled, visitors see the maintenance page. The admin panel remains accessible.',
