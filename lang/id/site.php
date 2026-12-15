@@ -10,6 +10,8 @@ return [
     'nav' => [
         'home' => 'Home',
         'products' => 'Produk',
+        'gallery' => 'Galeri',
+        'liked' => 'Disukai',
         'categories' => 'Kategori',
         'about' => 'Tentang',
         'contact' => 'Kontak Kami',
@@ -41,6 +43,9 @@ return [
         'products_title' => 'Knalpot siap pasang',
         'products_subtitle' => 'Dipilih dari produk yang stoknya tersedia hari ini.',
         'view_all_products' => 'Lihat Semua Produk',
+        'view_all_gallery' => 'Lihat Semua Galeri',
+        'gallery_title' => 'Galeri',
+        'gallery_subtitle' => 'Foto knalpot dan hasil bengkel kami, langsung dari katalog.',
         'cta_part' => 'Butuh bantuan',
         'cta_title' => 'Belum yakin ukurannya?',
         'cta_body' => 'Kirim tipe motor dan tahunnya. Kami balas dengan rekomendasi yang cocok.',
@@ -134,6 +139,15 @@ return [
         'spec_empty' => 'Belum ada spesifikasi. Produk tetap tampil tanpa tabel spesifikasi.',
         'spec_remove' => 'Hapus baris ini',
         'spec_lang' => 'Terjemahan Inggris (opsional)',
+    ],
+
+    'liked' => [
+        'eyebrow' => 'Pilihan Anda',
+        'subtitle' => 'Semua yang Anda sukai, terbaru lebih dulu. Tekan hati sekali lagi untuk menghapusnya.',
+        'count' => ':count produk disukai',
+        'empty' => 'Belum ada produk yang Anda sukai.',
+        'empty_hint' => 'Tekan ikon hati pada kartu produk, dan produk itu akan muncul di sini.',
+        'browse' => 'Lihat produk',
     ],
 
     'catalog' => [

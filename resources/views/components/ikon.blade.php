@@ -57,6 +57,8 @@
         'refresh' => '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/>',
         'lock' => '<path d="M5 11h14v10H5z"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
         'star' => '<path d="m12 3 2.8 5.9 6.2.9-4.5 4.4 1.1 6.2L12 17.5 6.4 20.4l1.1-6.2L3 9.8l6.2-.9z"/>',
+        // Hati yang sama dengan tombol suka pada kartu produk.
+        'heart' => '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l8.84 8.84 8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/>',
         'bell' => '<path d="M18 9a6 6 0 1 0-12 0c0 5.2-2 6-2 6h16s-2-.8-2-6"/><path d="M10.3 19a2 2 0 0 0 3.4 0"/>',
         'truck' => '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3.5V16h-7z"/><circle cx="7" cy="18.5" r="1.6"/><circle cx="17.5" cy="18.5" r="1.6"/>',
     ];

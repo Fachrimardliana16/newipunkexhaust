@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Suka produk — sinyal minat yang tidak berarti keranjang.
@@ -17,9 +18,10 @@ use Illuminate\Support\Collection;
  * jumlah, dan tidak menuntut varian. Karena itu tabelnya hanya mencatat SIAPA
  * menyukai APA, bukan berapa banyak.
  *
- * Yang belum ada dan sengaja belum ditambahkan: daftar "produk yang saya sukai"
- * untuk pembeli. Yang diminta adalah tombolnya dan pencatatannya; halaman
- * koleksi pribadi baru berguna bila ada yang memakainya.
+ * Koleksi pribadi "produk yang saya sukai" dibaca lewat Livewire
+ * ProdukDisukai. Suka tamu disimpan per sesi; saat tamu masuk, barisnya
+ * dipindahkan ke akun oleh GabungkanSukaTamu supaya tidak hilang dan tidak
+ * terhitung dua kali.
  */
 class ProductLike extends Model
 {
@@ -67,6 +69,60 @@ class ProductLike extends Model
         }
 
         return true;
+    }
+
+    /**
+     * Pindahkan suka tamu dari satu sesi ke akun yang baru masuk.
+     *
+     * Suka tamu disimpan dengan session_id; setelah masuk, identitas yang
+     * dibaca adalah user_id. Tanpa pemindahan ini, suka yang dibuat sebelum
+     * masuk menghilang dari pandangan pembeli, dan menyukai produk yang sama
+     * setelah masuk membuat baris kedua — angka di panel admin ikut menghitung
+     * satu orang dua kali.
+     *
+     * Baris tamu yang produknya SUDAH disukai akun dihapus lebih dulu. Tanpa
+     * langkah itu, UPDATE di bawah menabrak unique (product_id, user_id) dan
+     * seluruh proses masuk gagal — kegagalan yang tidak ada hubungannya dengan
+     * tujuan pembeli.
+     *
+     * @return int jumlah baris yang dipindahkan
+     */
+    public static function gabungkanSesi(int $penggunaId, string $sesi): int
+    {
+        if ($sesi === '') {
+            return 0;
+        }
+
+        try {
+            return DB::transaction(function () use ($penggunaId, $sesi): int {
+                $sudahDisukai = static::query()
+                    ->where('user_id', $penggunaId)
+                    ->pluck('product_id')
+                    ->all();
+
+                if ($sudahDisukai !== []) {
+                    static::query()
+                        ->where('session_id', $sesi)
+                        ->whereNull('user_id')
+                        ->whereIn('product_id', $sudahDisukai)
+                        ->delete();
+                }
+
+                return static::query()
+                    ->where('session_id', $sesi)
+                    ->whereNull('user_id')
+                    ->update([
+                        'user_id' => $penggunaId,
+                        'session_id' => null,
+                    ]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Dua permintaan yang sama berjalan bersamaan. Keadaan yang aman
+            // adalah membiarkan suka tamu tetap di sesinya: pembeli tetap bisa
+            // menyukai ulang setelah masuk, dan yang gagal hanyalah pemindahan
+            // — bukan proses masuknya.
+            return 0;
+        }
     }
 
     /** @param array<string, mixed> $kunci */

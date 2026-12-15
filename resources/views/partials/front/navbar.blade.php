@@ -10,6 +10,7 @@
     $menuUtama = [
         ['pola' => 'front.home', 'label' => __('site.nav.home'), 'rute' => route('front.home')],
         ['pola' => 'front.products.index', 'label' => __('site.nav.products'), 'rute' => route('front.products.index')],
+        ['pola' => 'front.gallery', 'label' => __('site.nav.gallery'), 'rute' => route('front.gallery')],
         ['pola' => 'front.about', 'label' => __('site.nav.about'), 'rute' => route('front.about')],
         ['pola' => 'front.contact', 'label' => __('site.nav.contact'), 'rute' => route('front.contact')],
         ['pola' => 'front.track', 'label' => __('site.order.track'), 'rute' => route('front.track')],
@@ -95,6 +96,13 @@
                     <span class="visually-hidden">{{ __('site.nav.open_search') }}</span>
                 </button>
 
+                <a href="{{ route('front.liked') }}" wire:navigate
+                   class="btn-icon"
+                   title="{{ __('site.nav.liked') }}">
+                    <x-ikon name="heart" />
+                    <span class="visually-hidden">{{ __('site.nav.liked') }}</span>
+                </a>
+
                 <a href="{{ route('front.cart') }}" wire:navigate
                    class="btn-icon relative"
                    title="{{ __('site.nav.cart') }}">
@@ -151,6 +159,14 @@
                 <a href="{{ route('front.products.index') }}" wire:navigate @click="menu = false"
                    class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-base font-semibold {{ $aktif('front.products.index') ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-slate-50' }}">
                     <x-ikon name="grid" /> {{ __('site.nav.products') }}
+                </a>
+                <a href="{{ route('front.gallery') }}" wire:navigate @click="menu = false"
+                   class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-base font-semibold {{ $aktif('front.gallery') ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-slate-50' }}">
+                    <x-ikon name="grid" /> {{ __('site.nav.gallery') }}
+                </a>
+                <a href="{{ route('front.liked') }}" wire:navigate @click="menu = false"
+                   class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-base font-semibold {{ $aktif('front.liked') ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-slate-50' }}">
+                    <x-ikon name="heart" /> {{ __('site.nav.liked') }}
                 </a>
 
                 @if ($kategoriNav->isNotEmpty())

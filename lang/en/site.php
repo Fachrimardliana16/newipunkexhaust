@@ -10,6 +10,8 @@ return [
     'nav' => [
         'home' => 'Home',
         'products' => 'Products',
+        'gallery' => 'Gallery',
+        'liked' => 'Liked',
         'categories' => 'Categories',
         'about' => 'About',
         'contact' => 'Contact Us',
@@ -42,6 +44,9 @@ return [
         'products_title' => 'Ready to fit exhausts',
         'products_subtitle' => 'Picked from products that are in stock today.',
         'view_all_products' => 'View All Products',
+        'view_all_gallery' => 'View All Gallery',
+        'gallery_title' => 'Gallery',
+        'gallery_subtitle' => 'Photos of our exhausts and workshop builds, straight from the catalog.',
         'coming_soon' => 'Coming soon',
         'cta_part' => 'Need help',
         'cta_title' => 'Not sure about the fit?',
@@ -163,6 +168,15 @@ return [
         'spec_empty' => 'No specification yet. The product still renders without the table.',
         'spec_remove' => 'Remove this row',
         'spec_lang' => 'English translation (optional)',
+    ],
+
+    'liked' => [
+        'eyebrow' => 'Your picks',
+        'subtitle' => 'Everything you liked, newest first. Tap the heart again to remove a product.',
+        'count' => ':count liked products',
+        'empty' => 'You have not liked any product yet.',
+        'empty_hint' => 'Tap the heart on a product card, and it will show up here.',
+        'browse' => 'Browse products',
     ],
 
     'media' => [

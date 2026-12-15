@@ -85,6 +85,13 @@ class PetaSitus
             'frekuensi' => 'daily',
         ];
 
+        $hasil[] = [
+            'lok' => route('front.gallery'),
+            'ubah' => self::waktu($terbaruProduk),
+            'prioritas' => '0.7',
+            'frekuensi' => 'weekly',
+        ];
+
         // Kategori: halaman arahan yang berguna untuk "knalpot vario" dsb.
         foreach (Category::query()
             ->where('is_active', true)
@@ -267,6 +274,7 @@ class PetaSitus
         $baris[] = '';
         $baris[] = '- [Product catalog]('.url('/products').')';
         $baris[] = '- [About us]('.route('front.about').')';
+        $baris[] = '- [Gallery]('.route('front.gallery').')';
         $baris[] = '- [Contact]('.route('front.contact').')';
         $baris[] = '- [Sitemap]('.url('/sitemap.xml').')';
         $baris[] = '';

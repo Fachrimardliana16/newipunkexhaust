@@ -30,9 +30,9 @@
                     <span class="tech text-xs text-slate-500">
                         {{ __('site.home.gallery_photos', ['count' => $tampil->count()]) }}
                     </span>
-                    <a href="{{ route('front.products.index') }}" wire:navigate
+                    <a href="{{ route('front.gallery') }}" wire:navigate
                        class="inline-flex min-h-[44px] items-center text-sm font-semibold text-tech underline-offset-4 hover:underline">
-                        {{ __('site.home.view_all_products') }}
+                        {{ __('site.home.view_all_gallery') }}
                     </a>
                 </div>
             </div>

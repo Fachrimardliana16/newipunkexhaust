@@ -12,11 +12,13 @@ use App\Livewire\Front\CartPage;
 use App\Livewire\Front\Checkout;
 use App\Livewire\Front\Contact;
 use App\Livewire\Front\DetailProduk;
+use App\Livewire\Front\Galeri;
 use App\Livewire\Front\HalamanStatis;
 use App\Livewire\Front\Kategori;
 use App\Livewire\Front\PaypalKembali;
 use App\Livewire\Front\PesananSukses;
 use App\Livewire\Front\ProdukDaftar;
+use App\Livewire\Front\ProdukDisukai;
 use App\Livewire\Front\TrackOrder;
 use App\Livewire\Front\UnggahBukti;
 use App\Models\Order;
@@ -41,6 +43,21 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
     Route::get('/products', ProdukDaftar::class)
         ->middleware('laju:search,q')
         ->name('front.products.index');
+
+    // Galeri adalah halaman tersendiri, terpisah dari katalog produk.
+    Route::get('/gallery', Galeri::class)->name('front.gallery');
+
+    /* Daftar produk yang disukai pengunjung ini.
+     *
+     * Didaftarkan SESUDAH /products dan SEBELUM /products/{product:slug}.
+     * Rute parameter cocok lebih dulu, jadi tanpa urutan ini "liked" akan
+     * dicari sebagai slug produk dan halaman ini tidak pernah tercapai.
+     *
+     * Nama rutenya sengaja TIDAK memakai awalan front.products.*: pola itu
+     * dipakai navigasi untuk menandai menu "Products" aktif, dan halaman ini
+     * bukan bagian dari katalog publik. */
+    Route::get('/products/liked', ProdukDisukai::class)->name('front.liked');
+
     Route::get('/products/{product:slug}', DetailProduk::class)->name('front.products.show');
 
     /*
@@ -80,6 +97,7 @@ Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void 
     Route::permanentRedirect('/produk', '/products');
     Route::permanentRedirect('/produk/{slug}', '/products/{slug}');
     Route::permanentRedirect('/kategori/{slug}', '/categories/{slug}');
+    Route::permanentRedirect('/galeri', '/gallery');
     Route::permanentRedirect('/pesanan/sukses/{order}', '/orders/success/{order}');
     Route::permanentRedirect('/pesanan/{ulid}/bayar', '/orders/{ulid}/pay');
     Route::permanentRedirect('/pesanan/{ulid}/paypal/kembali', '/orders/{ulid}/paypal/return');

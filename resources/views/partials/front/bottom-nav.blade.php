@@ -1,12 +1,12 @@
 @php
     $aktif = fn (string $pola) => request()->routeIs($pola);
 
-    // Lima slot navigasi bawah. Slot ketiga memakai ikon telepon karena
-    // tujuannya halaman kontak, bukan "favorit" (tidak ada rute favorit).
+    // Lima slot navigasi bawah. Slot ketiga memakai hati karena halaman
+    // "produk disukai" sekarang ada; kontak tetap tersedia di drawer dan footer.
     $slotNav = [
         ['nama' => 'home', 'pola' => 'front.home', 'rute' => route('front.home'), 'label' => __('site.nav.home')],
         ['nama' => 'grid', 'pola' => 'front.products.*', 'rute' => route('front.products.index'), 'label' => __('site.nav.products')],
-        ['nama' => 'phone', 'pola' => 'front.contact', 'rute' => route('front.contact'), 'label' => __('site.nav.contact')],
+        ['nama' => 'heart', 'pola' => 'front.liked', 'rute' => route('front.liked'), 'label' => __('site.nav.liked')],
         ['nama' => 'search', 'pola' => null, 'rute' => null, 'label' => __('site.nav.search')],
         ['nama' => 'cart', 'pola' => 'front.cart*', 'rute' => route('front.cart'), 'label' => __('site.nav.cart')],
     ];
