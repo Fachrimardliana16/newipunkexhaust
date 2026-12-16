@@ -239,7 +239,10 @@ class PengaturanSitus extends KomponenAdmin
             $this->pesanSukses = 'Test email sent to '.$tujuan.'. Check the inbox (and spam folder) in a few minutes.';
         } catch (Throwable $e) {
             Log::error('Test email failed', ['sebab' => $e->getMessage()]);
-            $this->galat = __('site.msg.pengaturan.email_uji_gagal');
+            $rinci = trim((string) preg_replace('/\s+/', ' ', $e->getMessage()));
+            $rinci = mb_substr($rinci, 0, 300);
+            $this->galat = __('site.msg.pengaturan.email_uji_gagal')
+                .($rinci !== '' ? ' ('.$rinci.')' : '');
         }
     }
 
