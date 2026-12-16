@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Enums\PeranPengguna;
 use App\Models\User;
+use App\Support\BlindIndex;
 use App\Support\CatatanAktivitas;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\View;
@@ -33,11 +34,22 @@ class PenggunaPeran extends KomponenAdmin
 
     public ?string $pesan = null;
 
+    public string $namaBaru = '';
+
+    public string $emailBaru = '';
+
+    public string $passwordBaru = '';
+
+    public string $passwordBaruKonfirmasi = '';
+
+    public string $peranBaru = 'sales';
+
     /** Akun panel: peran selain Pelanggan. */
     public function akunPanel(): Paginator
     {
         return User::query()
             ->whereIn('role', [
+                PeranPengguna::Sales->value,
                 PeranPengguna::Admin->value,
                 PeranPengguna::SuperAdmin->value,
             ])
@@ -51,6 +63,7 @@ class PenggunaPeran extends KomponenAdmin
     public function hitungan(): array
     {
         return [
+            PeranPengguna::Sales->value => User::query()->where('role', PeranPengguna::Sales->value)->count(),
             PeranPengguna::Admin->value => User::query()->where('role', PeranPengguna::Admin->value)->count(),
             PeranPengguna::SuperAdmin->value => User::query()->where('role', PeranPengguna::SuperAdmin->value)->count(),
             PeranPengguna::Customer->value => User::query()->where('role', PeranPengguna::Customer->value)->count(),
@@ -71,12 +84,13 @@ class PenggunaPeran extends KomponenAdmin
      * dibuat dengan `new User([...])`. Akhirnya setiap pemeriksaan mengembalikan
      * false dan matriks tampil kosong tanpa gejala kesalahan.
      *
-     * @return array<int, array{tindakan: string, admin: bool, super: bool}>
+     * @return array<int, array{tindakan: string, sales: bool, admin: bool, super: bool}>
      */
     public function matriks(): array
     {
         $ambil = fn (string $peran): ?User => User::query()->where('role', $peran)->first();
 
+        $sales = $ambil(PeranPengguna::Sales->value);
         $admin = $ambil(PeranPengguna::Admin->value);
         $super = $ambil(PeranPengguna::SuperAdmin->value);
 
@@ -84,13 +98,60 @@ class PenggunaPeran extends KomponenAdmin
             && Gate::forUser($u)->allows($kemampuan, User::class);
 
         return [
-            ['tindakan' => 'Manage products, categories, hero, FAQ', 'admin' => $izin($admin, 'kelola'), 'super' => $izin($super, 'kelola')],
-            ['tindakan' => __('site.msg.pengguna.proses_pesanan'), 'admin' => $izin($admin, 'kelola'), 'super' => $izin($super, 'kelola')],
-            ['tindakan' => 'Reply to customer messages', 'admin' => $izin($admin, 'kelola'), 'super' => $izin($super, 'kelola')],
-            ['tindakan' => 'Change site settings & payment credentials', 'admin' => $izin($admin, 'aturSitus'), 'super' => $izin($super, 'aturSitus')],
-            ['tindakan' => 'Unblock IP addresses', 'admin' => $izin($admin, 'bukaBlokir'), 'super' => $izin($super, 'bukaBlokir')],
-            ['tindakan' => 'Change roles & manage panel accounts', 'admin' => $izin($admin, 'kelolaAkun'), 'super' => $izin($super, 'kelolaAkun')],
+            ['tindakan' => 'Process orders, customers, replies', 'sales' => $izin($sales, 'kelolaSales'), 'admin' => $izin($admin, 'kelolaSales'), 'super' => $izin($super, 'kelolaSales')],
+            ['tindakan' => 'Manage products, categories, coupons, couriers', 'sales' => $izin($sales, 'kelolaKatalog'), 'admin' => $izin($admin, 'kelolaKatalog'), 'super' => $izin($super, 'kelolaKatalog')],
+            ['tindakan' => 'Manage site content (hero, gallery, FAQ)', 'sales' => $izin($sales, 'kelolaKonten'), 'admin' => $izin($admin, 'kelolaKonten'), 'super' => $izin($super, 'kelolaKonten')],
+            ['tindakan' => 'Change site settings & payment credentials', 'sales' => $izin($sales, 'aturSitus'), 'admin' => $izin($admin, 'aturSitus'), 'super' => $izin($super, 'aturSitus')],
+            ['tindakan' => 'Unblock IP addresses', 'sales' => $izin($sales, 'bukaBlokir'), 'admin' => $izin($admin, 'bukaBlokir'), 'super' => $izin($super, 'bukaBlokir')],
+            ['tindakan' => 'Change roles & manage panel accounts', 'sales' => $izin($sales, 'kelolaAkun'), 'admin' => $izin($admin, 'kelolaAkun'), 'super' => $izin($super, 'kelolaAkun')],
         ];
+    }
+
+    /** Tambah akun panel baru (Sales/Admin/Super Admin) oleh Super Admin. */
+    public function tambahPengguna(): void
+    {
+        $this->authorize('kelolaAkun', User::class);
+        $this->pesan = null;
+        $this->resetErrorBag();
+
+        $this->validate([
+            'namaBaru' => ['required', 'string', 'min:2', 'max:80'],
+            'emailBaru' => ['required', 'email', 'max:120'],
+            'peranBaru' => ['required', 'in:'.implode(',', [PeranPengguna::Sales->value, PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])],
+            'passwordBaru' => ['required', 'string', 'min:8', 'max:72'],
+            'passwordBaruKonfirmasi' => ['required', 'string', 'same:passwordBaru'],
+        ], [
+            'passwordBaruKonfirmasi.same' => 'Konfirmasi password tidak cocok.',
+        ], [
+            'namaBaru' => 'Nama',
+            'emailBaru' => 'Email',
+            'peranBaru' => 'Role',
+            'passwordBaru' => 'Password',
+            'passwordBaruKonfirmasi' => 'Konfirmasi password',
+        ]);
+
+        $email = mb_strtolower(trim($this->emailBaru));
+
+        if (User::query()->where('email_bidx', BlindIndex::buat($email, 'email_bidx'))->exists()) {
+            $this->addError('emailBaru', 'Email ini sudah dipakai akun lain.');
+
+            return;
+        }
+
+        $baru = User::query()->create([
+            'name' => trim($this->namaBaru),
+            'email' => $email,
+            'password' => $this->passwordBaru,
+            'role' => PeranPengguna::from($this->peranBaru),
+        ]);
+
+        CatatanAktivitas::catat('pengguna.dibuat', [
+            'peran' => $baru->role->value,
+        ], auth()->id(), $baru);
+
+        $this->reset(['namaBaru', 'emailBaru', 'passwordBaru', 'passwordBaruKonfirmasi']);
+        $this->peranBaru = 'sales';
+        $this->pesan = 'Akun panel ditambahkan: '.$email.' ('.$baru->role->label().').';
     }
 
     public function buka(int $id): void

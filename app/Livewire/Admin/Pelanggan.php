@@ -276,7 +276,7 @@ class Pelanggan extends KomponenAdmin
             'jumlah' => [
                 'semua' => User::query()->count(),
                 'pelanggan' => User::query()->where('role', PeranPengguna::Customer->value)->count(),
-                'panel' => User::query()->whereIn('role', [PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])->count(),
+                'panel' => User::query()->whereIn('role', [PeranPengguna::Sales->value, PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])->count(),
                 'diblokir' => User::query()->where('is_blocked', true)->count(),
             ],
             'superAdminTerakhir' => $this->superAdminTersisa(),

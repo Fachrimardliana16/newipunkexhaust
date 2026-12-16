@@ -92,6 +92,9 @@ class Dashboard extends KomponenAdmin
             ? route($nama, $parameter)
             : route('admin.dashboard');
 
+        $bolehKatalog = auth()->user()?->role->bisaKelolaKatalog() ?? false;
+        $superAdminPanel = auth()->user()?->role->bisaUbahKredensial() ?? false;
+
         $pendingTua = Order::query()
             ->where('status', StatusPesanan::Pending->value)
             ->where('created_at', '<=', now()->subDay())
@@ -107,7 +110,7 @@ class Dashboard extends KomponenAdmin
 
         $tanpaGambar = Product::query()->doesntHave('media')->count();
 
-        if ($tanpaGambar > 0) {
+        if ($bolehKatalog && $tanpaGambar > 0) {
             $peringatan[] = [
                 'nada' => 'warn',
                 'teks' => __('site.msg.dashboard.produk_tanpa_gambar', ['jumlah' => $tanpaGambar]),
@@ -140,7 +143,7 @@ class Dashboard extends KomponenAdmin
         // Nama toko punya cadangan dari terjemahan, jadi accessor tidak pernah
         // kosong. Yang diperiksa nilai tersimpannya, karena nama cadangan itu
         // bukan pilihan admin.
-        if (KomponenPengaturan::mentah('site_name') === null) {
+        if ($superAdminPanel && KomponenPengaturan::mentah('site_name') === null) {
             $peringatan[] = [
                 'nada' => 'danger',
                 'teks' => __('site.msg.dashboard.site_name_belum'),
@@ -148,7 +151,7 @@ class Dashboard extends KomponenAdmin
             ];
         }
 
-        if ($kosong('whatsapp_number')) {
+        if ($superAdminPanel && $kosong('whatsapp_number')) {
             $peringatan[] = [
                 'nada' => 'danger',
                 'teks' => __('site.msg.dashboard.wa_belum'),
@@ -156,7 +159,7 @@ class Dashboard extends KomponenAdmin
             ];
         }
 
-        if ($kosong('contact_email')) {
+        if ($superAdminPanel && $kosong('contact_email')) {
             $peringatan[] = [
                 'nada' => 'warn',
                 'teks' => __('site.msg.dashboard.contact_email_belum'),
@@ -166,7 +169,7 @@ class Dashboard extends KomponenAdmin
 
         // Nilai efektif, bukan nilai mentah: SMTP dari .env tetap dihitung
         // sudah terisi karena KonfigurasiMail hanya menimpa yang tidak kosong.
-        if (config('mail.default') === 'smtp' && trim((string) config('mail.mailers.smtp.host')) === '') {
+        if ($superAdminPanel && config('mail.default') === 'smtp' && trim((string) config('mail.mailers.smtp.host')) === '') {
             $peringatan[] = [
                 'nada' => 'danger',
                 'teks' => __('site.msg.dashboard.mail_belum'),
@@ -176,7 +179,7 @@ class Dashboard extends KomponenAdmin
 
         $modeBayar = (string) $toko->teks('payment_mode', 'manual');
 
-        if (in_array($modeBayar, ['paypal', 'both'], true)) {
+        if ($superAdminPanel && in_array($modeBayar, ['paypal', 'both'], true)) {
             $klienPaypal = app(KlienPaypal::class);
 
             // Kredensial PayPal ditandai terenkripsi, dan Pembaca sengaja tidak

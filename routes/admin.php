@@ -133,12 +133,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // Profil akun sendiri: ganti nama, email login, dan password.
         Route::get('profil', \App\Livewire\Admin\Profil::class)->name('profile');
 
-        Route::get('kupon', Kupon::class)->name('coupons.index');
+        Route::get('kupon', Kupon::class)->can('kelolaKatalog', User::class)->name('coupons.index');
 
         // Master ekspedisi. Dulu daftar kurir hanya nilai JSON di halaman
         // Pengaturan; tautan pelacakan per kurir, urutan, dan status aktif
         // tidak punya tempat di sana.
-        Route::get('kurir', Kurir::class)->name('couriers.index');
+        Route::get('kurir', Kurir::class)->can('kelolaKatalog', User::class)->name('couriers.index');
         Route::get('email-blast', EmailBlast::class)
             ->can('aturSitus', User::class)
             ->name('blast.index');
@@ -149,11 +149,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // satu hilang di antara kolom yang lain.
         Route::get('kol', KolPerforma::class)->name('kol.index');
 
-        Route::get('produk', ProdukDaftar::class)->name('products.index');
-        Route::get('produk/baru', ProdukForm::class)->name('products.create');
-        Route::get('produk/{ulid}/sunting', ProdukForm::class)->name('products.edit');
+        Route::get('produk', ProdukDaftar::class)->can('kelolaKatalog', User::class)->name('products.index');
+        Route::get('produk/baru', ProdukForm::class)->can('kelolaKatalog', User::class)->name('products.create');
+        Route::get('produk/{ulid}/sunting', ProdukForm::class)->can('kelolaKatalog', User::class)->name('products.edit');
 
-        Route::get('kategori', Kategori::class)->name('categories.index');
+        Route::get('kategori', Kategori::class)->can('kelolaKatalog', User::class)->name('categories.index');
 
         // ── Situs ────────────────────────────────────────────────────
         // Keamanan: satu-satunya jalan membuka blokir alamat dari dalam
@@ -177,14 +177,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('pengaturan', PengaturanSitus::class)
             ->can('aturSitus', User::class)
             ->name('settings.index');
-        Route::get('hero', HeroBuilder::class)->name('hero.index');
+        Route::get('hero', HeroBuilder::class)->can('kelolaKonten', User::class)->name('hero.index');
 
         // Halaman sunting sendiri. Didaftarkan setelah 'hero' supaya tidak
         // tertukar, dan memakai ulid — bukan id — sama seperti slide di sisi
         // depan, sehingga alamat yang tersalin tidak dapat ditebak berurutan.
-        Route::get('hero/{ulid}/sunting', HeroSunting::class)->name('hero.edit');
-        Route::get('gallery', GaleriPanel::class)->name('gallery.index');
-        Route::get('faq', FaqPanel::class)->name('faq.index');
+        Route::get('hero/{ulid}/sunting', HeroSunting::class)->can('kelolaKonten', User::class)->name('hero.edit');
+        Route::get('gallery', GaleriPanel::class)->can('kelolaKonten', User::class)->name('gallery.index');
+        Route::get('faq', FaqPanel::class)->can('kelolaKonten', User::class)->name('faq.index');
 
         // Halaman pendaftaran notifikasi perangkat. Tidak di bawah /pengaturan:
         // izin notifikasi diminta sekali per perangkat, dan mencarinya di dalam

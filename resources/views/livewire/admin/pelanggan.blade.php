@@ -49,6 +49,7 @@
         <select wire:model.live="peran" class="field w-auto" aria-label="{{ __('site.admin.pelanggan.saring_peran') }}">
             <option value="semua">{{ __('site.admin.pelanggan.semua_peran') }}</option>
             <option value="customer">{{ __('site.admin.pelanggan.judul') }}</option>
+            <option value="sales">Sales</option>
             <option value="admin">Admin</option>
             <option value="super_admin">Super Admin</option>
         </select>
@@ -110,6 +111,7 @@
                                             <select wire:change="ubahPeran({{ $u->id }}, $event.target.value)"
                                                     class="field w-auto py-1 text-[length:var(--t-xs)]" aria-label="{{ __('site.admin.pelanggan.peran') }} {{ $u->name }}">
                                                 <option value="customer" @selected($u->role->value === 'customer')>Customer</option>
+                                                <option value="sales" @selected($u->role->value === 'sales')>Sales</option>
                                                 <option value="admin" @selected($u->role->value === 'admin')>Admin</option>
                                                 <option value="super_admin" @selected($u->role->value === 'super_admin')>Super Admin</option>
                                             </select>

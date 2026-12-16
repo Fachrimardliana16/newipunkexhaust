@@ -31,12 +31,59 @@
     @enderror
 
     {{-- ── Ringkasan peran ──────────────────────────────────────────── --}}
-    <div class="grid grid-cols-3 gap-3">
+    {{-- Tambah akun panel --}}
+    <form wire:submit="tambahPengguna" class="plate space-y-4 p-4">
+        <div>
+            <h2 class="font-display text-lg font-semibold">Tambah akun panel</h2>
+            <p class="mt-0.5 text-xs text-dim">Buat akun baru dengan role Sales, Admin, atau Super Admin.</p>
+        </div>
+        @error('umum') <p class="field-error">{{ $message }}</p> @enderror
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+                <label for="pengguna-baru-nama" class="text-sm">Nama</label>
+                <input id="pengguna-baru-nama" type="text" wire:model="namaBaru" class="field mt-1" maxlength="80" required autocomplete="off">
+                @error('namaBaru') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="pengguna-baru-email" class="text-sm">Email</label>
+                <input id="pengguna-baru-email" type="email" wire:model="emailBaru" class="field mt-1" maxlength="120" required autocomplete="off">
+                @error('emailBaru') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="pengguna-baru-peran" class="text-sm">Role</label>
+                <select id="pengguna-baru-peran" wire:model="peranBaru" class="field mt-1">
+                    @foreach ([\App\Enums\PeranPengguna::Sales, \App\Enums\PeranPengguna::Admin, \App\Enums\PeranPengguna::SuperAdmin] as $peranOpsi)
+                        <option value="{{ $peranOpsi->value }}">{{ $peranOpsi->label() }}</option>
+                    @endforeach
+                </select>
+                @error('peranBaru') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="pengguna-baru-password" class="text-sm">Password (min. 8 karakter)</label>
+                <input id="pengguna-baru-password" type="password" wire:model="passwordBaru" class="field mt-1" required autocomplete="new-password">
+                @error('passwordBaru') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="pengguna-baru-konfirmasi" class="text-sm">Ulangi password</label>
+                <input id="pengguna-baru-konfirmasi" type="password" wire:model="passwordBaruKonfirmasi" class="field mt-1" required autocomplete="new-password">
+                @error('passwordBaruKonfirmasi') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="btn btn-primary w-full sm:w-auto" wire:loading.attr="disabled" wire:target="tambahPengguna">
+                    <x-ikon name="plus" :size="16" />
+                    <span wire:loading.remove wire:target="tambahPengguna">Tambah akun</span>
+                    <span wire:loading wire:target="tambahPengguna">Menyimpan…</span>
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         @php
             $kartu = [
-                ['label' => 'Super Admin', 'nilai' => $hitungan[\App\Enums\PeranPengguna::SuperAdmin->value], 'catatan' => 'Manage accounts & credentials', 'ikon' => 'shield'],
-                ['label' => 'Admin', 'nilai' => $hitungan[\App\Enums\PeranPengguna::Admin->value], 'catatan' => 'Manage catalog & orders', 'ikon' => 'users'],
-                ['label' => 'Customer', 'nilai' => $hitungan[\App\Enums\PeranPengguna::Customer->value], 'catatan' => 'Cannot access the panel', 'ikon' => 'shopee'],
+                ['label' => 'Super Admin', 'nilai' => $hitungan[\App\Enums\PeranPengguna::SuperAdmin->value], 'catatan' => 'Semua menu & System', 'ikon' => 'shield'],
+                ['label' => 'Admin', 'nilai' => $hitungan[\App\Enums\PeranPengguna::Admin->value], 'catatan' => 'Sales, Catalog, Site', 'ikon' => 'users'],
+                ['label' => 'Sales', 'nilai' => $hitungan[\App\Enums\PeranPengguna::Sales->value], 'catatan' => 'Hanya menu Sales', 'ikon' => 'cart'],
             ];
         @endphp
 
@@ -69,6 +116,7 @@
                 <thead>
                     <tr class="border-b border-line-soft text-left">
                         <th class="p-3 font-medium"><span class="part-no">{{ __('site.admin.pengguna_peran.tindakan') }}</span></th>
+                        <th class="p-3 text-center font-medium"><span class="part-no">Sales</span></th>
                         <th class="p-3 text-center font-medium"><span class="part-no">Admin</span></th>
                         <th class="p-3 text-center font-medium"><span class="part-no">Super Admin</span></th>
                     </tr>
@@ -77,6 +125,14 @@
                     @foreach ($matriks as $baris)
                         <tr class="border-b border-line-soft last:border-0">
                             <td class="p-3">{{ $baris['tindakan'] }}</td>
+                            <td class="p-3 text-center">
+                                @if ($baris['sales'])
+                                    <x-ikon name="check" :size="16" class="mx-auto text-ok" />
+                                    <span class="visually-hidden">{{ __('site.admin.pengguna_peran.boleh') }}</span>
+                                @else
+                                    <span class="text-dim" aria-label="{{ __('site.admin.pengguna_peran.tidak_boleh') }}">—</span>
+                                @endif
+                            </td>
                             <td class="p-3 text-center">
                                 @if ($baris['admin'])
                                     <x-ikon name="check" :size="16" class="mx-auto text-ok" />
@@ -215,7 +271,7 @@
                     <p class="part-no">{{ __('site.admin.pengguna_peran.ubah_peran') }}</p>
 
                     <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach ([\App\Enums\PeranPengguna::Admin, \App\Enums\PeranPengguna::SuperAdmin] as $peran)
+                        @foreach ([\App\Enums\PeranPengguna::Sales, \App\Enums\PeranPengguna::Admin, \App\Enums\PeranPengguna::SuperAdmin] as $peran)
                             <button type="button"
                                     wire:click="ubahPeran({{ $dipilihDetail->id }}, '{{ $peran->value }}')"
                                     wire:confirm="Change {{ $dipilihDetail->name }}’s role to {{ $peran->label() }}?"

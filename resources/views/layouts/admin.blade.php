@@ -56,6 +56,7 @@
     // halaman yang belum ada.
     $penggunaPanel = auth()->user();
     $superAdmin = $penggunaPanel !== null && $penggunaPanel->role->bisaUbahKredensial();
+    $bolehKatalog = $penggunaPanel !== null && $penggunaPanel->role->bisaKelolaKatalog();
 
     // Menu dibatasi per peran di sini, tapi itu TIDAK pengaman.
     //
@@ -92,6 +93,7 @@
         ],
         [
             'kelompok' => __('site.admin.nav.katalog'),
+            'butuh' => 'operasional',
             'butir' => [
                 ['rute' => 'admin.products.index', 'pola' => 'admin.products.*', 'ikon' => 'box', 'label' => __('site.admin.nav.produk'), 'bawah' => true, 'super' => false],
                 ['rute' => 'admin.categories.index', 'pola' => 'admin.categories.*', 'ikon' => 'tag', 'label' => 'Category', 'bawah' => true, 'super' => false],
@@ -101,6 +103,7 @@
         ],
         [
             'kelompok' => __('site.admin.nav.situs'),
+            'butuh' => 'operasional',
             'butir' => [
                 ['rute' => 'admin.hero.index', 'pola' => 'admin.hero.*', 'ikon' => 'image', 'label' => __('site.admin.nav.hero'), 'bawah' => false, 'super' => false],
                 ['rute' => 'admin.gallery.index', 'pola' => 'admin.gallery.*', 'ikon' => 'image', 'label' => 'Gallery', 'bawah' => false, 'super' => false],
@@ -130,14 +133,21 @@
         $g['butir'] = array_values(array_filter(
             $g['butir'],
             fn (array $m): bool => \Illuminate\Support\Facades\Route::has($m['rute'])
-                // Butir 'super' hanya untuk Super Admin. Untuk Admin biasa
-                // hilang dari sidebar, tapi rutenya sendiri masih ada —
-                // yang menolak tetap pemeriksaan di server.
                 && (! ($m['super'] ?? false) || $superAdmin),
         ));
 
         return $g;
-    })->filter(fn (array $g): bool => $g['butir'] !== [])->all();
+    })->filter(function (array $g) use ($bolehKatalog): bool {
+        if ($g['butir'] === []) {
+            return false;
+        }
+
+        if (($g['butuh'] ?? null) === 'operasional' && ! $bolehKatalog) {
+            return false;
+        }
+
+        return true;
+    })->values()->all();
 
     // Bar bawah hanya memuat lima yang paling sering dipakai, dalam urutan
     // tetap. Urutannya ditulis eksplisit supaya tidak bergantung pada urutan
@@ -616,7 +626,7 @@
     {{-- ── Bar navigasi bawah: tablet dan mobile ─────────────────── --}}
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-surface/95 pb-safe backdrop-blur lg:hidden"
          aria-label="Admin navigation">
-        <div class="grid {{ count($bawah) === 5 ? 'grid-cols-5' : 'grid-cols-4' }}">
+        <div class="grid" style="grid-template-columns: repeat({{ max(1, count($bawah)) }}, minmax(0, 1fr));">
             @foreach ($bawah as $item)
                 @continue(! \Illuminate\Support\Facades\Route::has($item['rute']))
                 @php($aktifBawah = $aktif($item['pola']))

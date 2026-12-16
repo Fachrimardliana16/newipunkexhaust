@@ -109,13 +109,13 @@ class BersihkanDataDemo extends Command
             //    panel sah sesudahnya, supaya admin tidak terkunci.
             if ($hapusAdmin) {
                 $kandidat = User::query()
-                    ->whereIn('role', [PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])
+                    ->whereIn('role', [PeranPengguna::Sales->value, PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])
                     ->orderBy('id')
                     ->get()
                     ->filter(fn (User $u): bool => $this->emailDemo($u->email));
 
                 $sisaSah = User::query()
-                    ->whereIn('role', [PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])
+                    ->whereIn('role', [PeranPengguna::Sales->value, PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])
                     ->get()
                     ->reject(fn (User $u): bool => $this->emailDemo($u->email))
                     ->count();

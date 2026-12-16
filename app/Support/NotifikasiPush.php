@@ -200,6 +200,7 @@ class NotifikasiPush
             ->whereIn('role', [
                 \App\Enums\PeranPengguna::SuperAdmin->value,
                 \App\Enums\PeranPengguna::Admin->value,
+                \App\Enums\PeranPengguna::Sales->value,
             ])
             ->get()
             ->each(function (User $admin) use ($judul, $isi, $url): void {

@@ -26,14 +26,30 @@ class Beranda extends Component
         // Beranda adalah halaman yang paling sering dibuka dan paling jarang
         // berubah. Seluruh isinya diingat 10 menit; kunci cache memuat versi
         // katalog, jadi perubahan produk dari panel langsung menyegarkannya.
-        $isi = CacheKatalog::ingat('home:isi', [], 600, fn () => [
-            'unggulan' => Product::query()
+        $isi = CacheKatalog::ingat('home:isi', [], 600, function () use ($toko): array {
+            $batasProduk = max(4, min(12, (int) $toko->angka('featured_count', 8)));
+            $dasarProduk = Product::query()
                 ->terbit()
+                ->with(['media', 'variants', 'category']);
+
+            // Produk unggulan tampil lebih dulu; bila belum ada satu pun produk
+            // ditandai unggulan, tampilkan produk terbit terbaru agar section
+            // katalog di beranda tidak hilang.
+            $unggulan = (clone $dasarProduk)
                 ->unggulan()
-                ->with(['media', 'variants', 'category'])
                 ->orderByDesc('published_at')
-                ->take(max(4, min(12, (int) $toko->angka('featured_count', 8))))
-                ->get(),
+                ->take($batasProduk)
+                ->get();
+
+            if ($unggulan->isEmpty()) {
+                $unggulan = (clone $dasarProduk)
+                    ->orderByDesc('published_at')
+                    ->take($batasProduk)
+                    ->get();
+            }
+
+            return [
+            'unggulan' => $unggulan,
 
             'slides' => HeroSlide::query()->tayang()->get(),
 
@@ -48,7 +64,8 @@ class Beranda extends Component
 
             // Galeri kini data mandiri, bukan turunan produk.
             'galeri' => GalleryItem::query()->aktif()->take(5)->get(),
-        ]);
+            ];
+        });
 
         $gambarHero = $this->gambarHeroPertama($isi['slides'], $isi['unggulan']);
         $gambarHeroMobile = $this->gambarHeroPertamaMobile($isi['slides']);

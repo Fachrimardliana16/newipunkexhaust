@@ -40,12 +40,30 @@ class KebijakanPanel
     /**
      * Mengelola isi katalog dan pesanan.
      *
-     * Terbuka bagi Admin: menambah produk, memproses pesanan, dan menjawab
-     * pesan adalah pekerjaan harian.
+     * Terbuka bagi semua peran panel; Sales menjalankan pesanan & pelanggan,
+     * Admin mengelola katalog & konten, Super Admin mengelola semuanya.
      */
     public function kelola(User $user): bool
     {
         return $user->role->bisaMasukPanel();
+    }
+
+    /** Mengelola katalog & pesanan: semua peran panel (termasuk Sales). */
+    public function kelolaSales(User $user): bool
+    {
+        return $user->role->bisaMasukPanel();
+    }
+
+    /** Mengelola produk, kategori, kupon, dan kurir: Admin & Super Admin. */
+    public function kelolaKatalog(User $user): bool
+    {
+        return $user->role->bisaKelolaKatalog();
+    }
+
+    /** Mengelola konten situs (hero, galeri, FAQ): Admin & Super Admin. */
+    public function kelolaKonten(User $user): bool
+    {
+        return $user->role->bisaKelolaKatalog();
     }
 
     /** Mengubah pengaturan situs, termasuk kredensial pembayaran. */
