@@ -55,9 +55,15 @@ class PesananService
         $pesanan = DB::transaction(function () use ($keranjang, $items, $data, $metode, $user): Order {
             $subtotal = 0.0;
             $berat = 0;
-            $baris = [];
+            $barisPerItem = [];
 
-            foreach ($items as $item) {
+            // Kunci varian dalam urutan id yang sama untuk semua checkout.
+            // Dua pesanan yang memuat barang sama dalam urutan keranjang
+            // berbeda tidak saling mengunci berlawanan (menghindari deadlock
+            // dan retry yang tidak perlu saat rebutan stok).
+            $itemsUrut = $items->sortBy('product_variant_id')->values();
+
+            foreach ($itemsUrut as $item) {
                 // Muat ulang dengan penguncian baca di dalam transaksi. Harga
                 // dari keranjang tidak dipercaya.
                 /** @var ProductVariant|null $varian */
@@ -98,7 +104,7 @@ class PesananService
                 $subtotal += $totalBaris;
                 $berat += $beratBaris * $item->quantity;
 
-                $baris[] = [
+                $barisPerItem[$item->id] = [
                     'product_id' => $varian->product_id,
                     'product_variant_id' => $varian->id,
                     'product_name' => $varian->product->judul(),
@@ -122,18 +128,40 @@ class PesananService
                 // checkout bersamaan dapat sama-sama lolos pemeriksaan stok di
                 // atas. Syarat stok di dalam UPDATE membuat basis data sendiri
                 // yang memutuskan — hanya satu yang berhasil.
+                // Syarat ditulis sebagai reserved + qty <= stock (bukan
+                // pengurangan) agar nilai unsigned tidak pernah underflow, dan
+                // seluruhnya diputuskan atomik oleh basis data. Pembeli yang
+                // kalah rebutan mendapat pesan stok terbaru, bukan stok basi.
                 $direservasi = DB::table('product_variants')
                     ->where('id', $varian->id)
                     ->where('is_active', true)
-                    ->whereRaw('(stock_quantity - reserved_quantity) >= ?', [$item->quantity])
+                    ->whereRaw('reserved_quantity + ? <= stock_quantity', [(int) $item->quantity])
                     ->update(['reserved_quantity' => DB::raw('reserved_quantity + '.(int) $item->quantity)]);
 
                 if ($direservasi !== 1) {
+                    $segar = DB::table('product_variants')
+                        ->where('id', $varian->id)
+                        ->lockForUpdate()
+                        ->first(['stock_quantity', 'reserved_quantity']);
+                    $sisa = $segar === null
+                        ? 0
+                        : max(0, (int) $segar->stock_quantity - (int) $segar->reserved_quantity);
+
                     throw new RuntimeException(sprintf(
-                        '%s no longer has enough stock (%d requested). Please update your cart.',
+                        '%s no longer has enough stock: only %d left for your %d. Please update your cart.',
                         $varian->product->judul(),
+                        $sisa,
                         $item->quantity,
                     ));
+                }
+            }
+
+            // Baris pesanan tetap mengikuti urutan keranjang semula.
+            $baris = [];
+
+            foreach ($items as $item) {
+                if (isset($barisPerItem[$item->id])) {
+                    $baris[] = $barisPerItem[$item->id];
                 }
             }
 
@@ -251,7 +279,7 @@ class PesananService
             $keranjang->kosongkan();
 
             return $order->fresh(['items']);
-        }, 3);
+        }, 5);
 
         // Notifikasi dikirim SETELAH transaksi terselesaikan.
         //

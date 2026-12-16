@@ -98,6 +98,14 @@ class PenggunaPeran extends KomponenAdmin
         return $hasil;
     }
 
+    /** Apakah pengguna yang masuk berwenang atas peran ini. */
+    private function bolehMengelola(Role $peran): bool
+    {
+        $saya = auth()->user()?->role;
+
+        return $saya !== null && $saya->mencakup($peran);
+    }
+
     /** Tambah akun panel baru oleh pengelola akun. */
     public function tambahPengguna(): void
     {
@@ -135,6 +143,12 @@ class PenggunaPeran extends KomponenAdmin
 
         if ($peran === null) {
             $this->addError('peranBaru', 'Role tidak ditemukan.');
+
+            return;
+        }
+
+        if (! $this->bolehMengelola($peran)) {
+            $this->addError('peranBaru', 'Anda tidak dapat memberikan peran yang izinnya melebihi izin akun Anda.');
 
             return;
         }
@@ -229,6 +243,12 @@ class PenggunaPeran extends KomponenAdmin
             return;
         }
 
+        if (! $this->bolehMengelola($pengguna->role)) {
+            $this->addError('umum', 'Akun ini memiliki izin yang melebihi izin akun Anda.');
+
+            return;
+        }
+
         $namaLama = (string) $pengguna->name;
         $emailLama = (string) $pengguna->email;
 
@@ -281,6 +301,12 @@ class PenggunaPeran extends KomponenAdmin
 
         if ($pengguna->role->adalah('customer')) {
             $this->addError('umum', 'Akun pelanggan dihapus dari halaman Pelanggan.');
+
+            return;
+        }
+
+        if (! $this->bolehMengelola($pengguna->role)) {
+            $this->addError('umum', 'Akun ini memiliki izin yang melebihi izin akun Anda.');
 
             return;
         }
@@ -347,6 +373,12 @@ class PenggunaPeran extends KomponenAdmin
             return;
         }
 
+        if (! $this->bolehMengelola($pengguna->role) || ! $this->bolehMengelola($tujuan)) {
+            $this->addError('umum', 'Anda tidak dapat mengubah peran akun yang izinnya melebihi izin akun Anda.');
+
+            return;
+        }
+
         if ($pengguna->role->punya('akun') && ! $tujuan->punya('akun') && $this->pengelolaAkunTersisa() <= 1) {
             $this->addError('umum', __('site.msg.pengguna.super_terakhir_turun'));
 
@@ -378,6 +410,12 @@ class PenggunaPeran extends KomponenAdmin
 
         if ($saya->id === $pengguna->id) {
             $this->addError('umum', __('site.msg.pelanggan.tidak_dapat_diblokir'));
+
+            return;
+        }
+
+        if (! $this->bolehMengelola($pengguna->role)) {
+            $this->addError('umum', 'Akun ini memiliki izin yang melebihi izin akun Anda.');
 
             return;
         }
@@ -443,6 +481,16 @@ class PenggunaPeran extends KomponenAdmin
         }
 
         $izin = array_values(array_unique(array_intersect($this->izinBaru, array_keys(Role::IZIN))));
+        $saya = auth()->user();
+
+        foreach ($izin as $satu) {
+            if ($saya === null || ! $saya->role->punya($satu)) {
+                $this->addError('izinBaru', 'Anda tidak dapat memberikan izin yang tidak dimiliki akun Anda.');
+
+                return;
+            }
+        }
+
         $peran = Role::query()->create([
             'slug' => $slug,
             'name' => trim($this->namaPeranBaru),
@@ -470,6 +518,12 @@ class PenggunaPeran extends KomponenAdmin
             return;
         }
 
+        if (! $this->bolehMengelola($peran)) {
+            $this->addError('umum', 'Anda tidak dapat mengubah peran yang izinnya melebihi izin akun Anda.');
+
+            return;
+        }
+
         $izin = array_values(array_unique(array_intersect(
             (array) ($this->izinRole[$id] ?? []),
             array_keys(Role::IZIN),
@@ -479,6 +533,16 @@ class PenggunaPeran extends KomponenAdmin
             $this->addError('umum', 'Pilih minimal satu izin untuk role ini.');
 
             return;
+        }
+
+        $saya = auth()->user();
+
+        foreach ($izin as $satu) {
+            if ($saya === null || ! $saya->role->punya($satu)) {
+                $this->addError('umum', 'Anda tidak dapat memberikan izin yang tidak dimiliki akun Anda.');
+
+                return;
+            }
         }
 
         if ($peran->adalah('super_admin') && ! in_array('akun', $izin, true)) {
@@ -503,6 +567,12 @@ class PenggunaPeran extends KomponenAdmin
 
         if (in_array($peran->slug, ['customer', 'super_admin'], true)) {
             $this->addError('umum', 'Role '.$peran->label().' dilindungi dan tidak dapat dihapus.');
+
+            return;
+        }
+
+        if (! $this->bolehMengelola($peran)) {
+            $this->addError('umum', 'Anda tidak dapat menghapus peran yang izinnya melebihi izin akun Anda.');
 
             return;
         }

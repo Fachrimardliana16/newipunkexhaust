@@ -807,15 +807,14 @@ window.jebakFokus = function (peristiwa, panel) {
     }
 
     function pasangRecaptcha() {
-        const wadahList = document.querySelectorAll('[data-recaptcha]');
+        const wadahList = Array.from(document.querySelectorAll('[data-recaptcha]'))
+            .filter(function (wadah) { return !wadah.dataset.terpasang; });
         if (wadahList.length === 0) return;
 
         // Navigasi baru: token halaman sebelumnya tidak boleh terbawa.
         window.iksanRecaptchaToken = '';
 
         wadahList.forEach(function (wadah) {
-            if (wadah.dataset.terpasang) return;
-
             const sitekey = wadah.dataset.sitekey;
             if (!sitekey) return;
 
@@ -875,6 +874,10 @@ window.jebakFokus = function (peristiwa, panel) {
             }
         });
     };
+
+    // Dipakai formulir yang menampilkan ulang widget setelah komponen
+    // berpindah keadaan (mis. Contact → "kirim pesan lain").
+    window.iksanRecaptchaPasang = pasangRecaptcha;
 
     document.addEventListener('livewire:navigated', pasangRecaptcha);
     if (document.readyState === 'loading') {

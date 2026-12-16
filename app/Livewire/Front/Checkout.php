@@ -93,16 +93,6 @@ class Checkout extends Component
      */
     public string $situs = '';
 
-    /**
-     * Jebakan kedua: waktu minimum sebelum formulir boleh dikirim.
-     *
-     * Isinya CAPTCHA ringan bagi bot: manusia butuh beberapa detik membaca
-     * alamat, bot mengirim dalam hitungan milidetik. Angkanya cukup kecil
-     * agar pembeli cepat tidak terganggu, cukup besar agar bot sederhana
-     * tertinggal.
-     */
-    public int $dimulaiPada = 0;
-
     public ?string $galat = null;
 
     /**
@@ -124,13 +114,16 @@ class Checkout extends Component
             return;
         }
 
-        $this->dimulaiPada = now()->timestamp;
         $this->segel = bin2hex(random_bytes(24));
 
-        // Yang dibandingkan nanti adalah hash di sesi, bukan nilai segel yang
-        // dikirim klien. Dengan begitu segel tidak dapat dibuat-buat dari sisi
-        // peramban: hanya segel yang diterbitkan mount() ini yang sah.
-        session(['checkout.segel_hash' => hash('sha256', $this->segel)]);
+        // Waktu mulai dan segel disimpan di sesi, bukan properti publik
+        // Livewire. Properti publik ikut dikirim ke peramban dan dapat diubah
+        // klien, sehingga jebakan waktu formulir bisa dilewati hanya dengan
+        // mengganti nilainya.
+        session([
+            'checkout.dimulai_pada' => now()->timestamp,
+            'checkout.segel_hash' => hash('sha256', $this->segel),
+        ]);
 
         // Catatan yang sudah ditulis di halaman keranjang diteruskan ke sini
         // (checklist F7-03), sehingga pembeli tidak perlu menulisnya dua kali.
@@ -237,8 +230,13 @@ class Checkout extends Component
         $this->galat = null;
 
         // 1) Jebakan bot dan waktu minimum. Tanpa CAPTCHA, ini yang menyaring
-        //    pengiriman otomatis.
-        if ($this->situs !== '' || now()->timestamp - $this->dimulaiPada < config('iksan.brute_force.min_form_seconds')) {
+        //    pengiriman otomatis. Waktu mulai diambil dari sesi agar tidak
+        //    dapat dimanipulasi lewat properti Livewire di peramban.
+        $mulaiPada = (int) session('checkout.dimulai_pada', 0);
+
+        if ($this->situs !== ''
+            || $mulaiPada <= 0
+            || now()->timestamp - $mulaiPada < (int) config('iksan.brute_force.min_form_seconds')) {
             $this->galat = 'The form was submitted too quickly. Reload the page and try again.';
 
             return;
@@ -329,6 +327,21 @@ class Checkout extends Component
             ['kurir' => ['required', 'string', Rule::in(Courier::aktifNama())]],
             ['kurir.in' => 'That courier is not available.'],
         )->validate();
+
+        // Metode pembayaran harus salah satu yang aktif di pengaturan. Atribut
+        // #[Validate] hanya memeriksa paypal/manual, sehingga permintaan
+        // langsung dapat memilih metode yang sedang dimatikan admin.
+        $metodeSah = match (Pengaturan::instance()->teks('payment_mode', 'manual')) {
+            'paypal' => ['paypal'],
+            'both' => ['paypal', 'manual'],
+            default => ['manual'],
+        };
+
+        if (! in_array($this->metode, $metodeSah, true)) {
+            $this->galat = 'That payment method is not available right now. Reload the checkout page and try again.';
+
+            return;
+        }
 
         // Ciri penyalahgunaan. Dijalankan SETELAH validasi kolom dasar agar
         //    pesan salah kolom tidak berubah, dan SEBELUM pesanan dibuat —

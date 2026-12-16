@@ -41,7 +41,10 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // IMMEDIATE mengambil kunci tulis di awal transaksi sehingga dua
+            // checkout bersamaan antre rapi (busy_timeout 5 detik bawaan PDO)
+            // alih-alih gagal "database is locked" saat naik dari baca ke tulis.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

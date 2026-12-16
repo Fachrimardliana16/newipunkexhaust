@@ -85,9 +85,9 @@
         [
             'kelompok' => __('site.admin.nav.penjualan'),
             'butir' => [
-                ['rute' => 'admin.orders.index', 'pola' => 'admin.orders.*', 'ikon' => 'receipt', 'label' => 'Order', 'bawah' => true, 'super' => false],
-                ['rute' => 'admin.carts.index', 'pola' => 'admin.carts.*', 'ikon' => 'cart', 'label' => __('site.admin.nav.keranjang'), 'bawah' => false, 'super' => false],
-                ['rute' => 'admin.customers.index', 'pola' => 'admin.customers.*', 'ikon' => 'users', 'label' => __('site.admin.nav.pelanggan'), 'bawah' => false, 'super' => false],
+                ['rute' => 'admin.orders.index', 'pola' => 'admin.orders.*', 'ikon' => 'receipt', 'label' => 'Order', 'bawah' => true, 'super' => false, 'izin' => 'sales'],
+                ['rute' => 'admin.carts.index', 'pola' => 'admin.carts.*', 'ikon' => 'cart', 'label' => __('site.admin.nav.keranjang'), 'bawah' => false, 'super' => false, 'izin' => 'sales'],
+                ['rute' => 'admin.customers.index', 'pola' => 'admin.customers.*', 'ikon' => 'users', 'label' => __('site.admin.nav.pelanggan'), 'bawah' => false, 'super' => false, 'izin' => 'sales'],
                 ['rute' => 'admin.blast.index', 'pola' => 'admin.blast.*', 'ikon' => 'mail', 'label' => 'Email Blast', 'bawah' => false, 'izin' => 'situs'],
             ],
         ],
@@ -557,7 +557,9 @@
             {{-- Pesan dari halaman kontak. Lonceng tersendiri, bukan satu
                  bagian dari lonceng notifikasi: keduanya menjawab pertanyaan
                  berbeda, dan pesan dari pembeli biasanya perlu dibalas cepat. --}}
-            <livewire:admin.lonceng-pesan />
+            @if ($bolehIzin('sales'))
+                <livewire:admin.lonceng-pesan />
+            @endif
 
             <a href="{{ route('front.home') }}" target="_blank" rel="noopener" class="btn-icon hidden lg:inline-flex"
                title="{{ __('site.admin.nav.lihat_situs') }}">
@@ -616,8 +618,9 @@
                 <x-ikon name="shield" :size="16" class="text-warn" />
                 <span>
                     <strong>Two-factor authentication is off.</strong>
-                    This account can read customer data. Enable it from the server with
-                    <code class="rounded bg-sunken px-1">php artisan iksan:dua-faktor {{ $penggunaPanel->email }}</code>.
+                    This account can read customer data.
+                    <a href="{{ route('admin.profile') }}" wire:navigate class="font-semibold text-accent underline underline-offset-2">Enable it in Profil &amp; Keamanan</a>
+                    (or from CLI: <code class="rounded bg-sunken px-1">php artisan iksan:dua-faktor {{ $penggunaPanel->email }}</code>).
                 </span>
             </div>
         @endif

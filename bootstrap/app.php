@@ -88,6 +88,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // "Route [login] not defined" (500) pada setiap akses /admin oleh tamu.
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
 
+        // Sesi login menyimpan hash password akun. Saat password diganti
+        // (Profil atau Pengguna & Peran), sesi di perangkat lain otomatis
+        // dianggap tidak sah pada permintaan berikutnya.
+        $middleware->authenticateSessions();
+
         // Cache-Control untuk aset statis (
         // /build/assets, /storage, manifes PWA). Dipasang GLOBAL, bukan
         // di grup web: berkas di public/ dan /storage/{path} tidak selalu

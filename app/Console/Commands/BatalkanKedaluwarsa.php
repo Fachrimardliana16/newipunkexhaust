@@ -32,11 +32,13 @@ class BatalkanKedaluwarsa extends Command
     public function handle(StatusPesananService $status): int
     {
         $uji = (bool) $this->option('uji');
+        $tenggang = max(0, (int) config('iksan.order_expiry_grace_minutes', 15));
+        $batas = now()->subMinutes($tenggang);
 
         $dasar = Order::query()
             ->where('status', StatusPesanan::Pending->value)
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<', now())
+            ->where('expires_at', '<', $batas)
             // Bukti transfer yang sedang menunggu verifikasi adalah tanda
             // pembeli sudah membayar. Membatalkannya pada jam ke-24 membuat
             // uang masuk untuk pesanan yang stoknya sudah dilepas.
@@ -79,6 +81,7 @@ class BatalkanKedaluwarsa extends Command
                     null,
                     'Cancelled automatically: payment was not received before the deadline.',
                     'The payment deadline passed before we received payment, so the order was cancelled and the reserved stock released. You are welcome to place a new order.',
+                    lewatiJikaBuktiMenunggu: true,
                 );
             } catch (Throwable $e) {
                 // Satu pesanan yang gagal tidak boleh menghentikan sisanya.

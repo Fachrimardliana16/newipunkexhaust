@@ -34,10 +34,58 @@ use Livewire\Component;
  */
 abstract class KomponenAdmin extends Component
 {
+    /**
+     * Izin panel yang wajib dimiliki untuk komponen ini.
+     *
+     * Diperiksa di boot(), jadi berlaku untuk permintaan halaman maupun
+     * /livewire/update. Route `can()` hanya berjalan saat halaman pertama
+     * dimuat; tanpa peta ini, pengguna yang perannya dicabut di tengah sesi
+     * masih dapat menjalankan aksi dari komponen yang sudah terbuka.
+     */
+    private const IZIN_PER_KOMPONEN = [
+        ProdukDaftar::class => 'katalog',
+        ProdukForm::class => 'katalog',
+        Kategori::class => 'katalog',
+        Kupon::class => 'katalog',
+        Kurir::class => 'katalog',
+        HeroBuilder::class => 'konten',
+        HeroSunting::class => 'konten',
+        GaleriPanel::class => 'konten',
+        FaqPanel::class => 'konten',
+        PengaturanSitus::class => 'situs',
+        CadanganPanel::class => 'situs',
+        EmailBlast::class => 'situs',
+        KeamananPanel::class => 'blokir',
+        PenggunaPeran::class => 'akun',
+        PesananDaftar::class => 'sales',
+        PesananDetail::class => 'sales',
+        KeranjangTerbuka::class => 'sales',
+        Pelanggan::class => 'sales',
+        PesanKontak::class => 'sales',
+        KolPerforma::class => 'sales',
+    ];
+
     public function boot(): void
     {
         $this->pastikanPenggunaPanel();
+        $this->pastikanIzinKomponen();
         $this->pastikanSesiBelumKedaluwarsa();
+    }
+
+    /** Tolak permintaan ke komponen yang izin panelnya tidak dimiliki pengguna. */
+    protected function pastikanIzinKomponen(): void
+    {
+        $izin = self::IZIN_PER_KOMPONEN[static::class] ?? null;
+
+        if ($izin === null) {
+            return;
+        }
+
+        $pengguna = auth()->user();
+
+        if (! $pengguna instanceof User || ! $pengguna->role->punya($izin)) {
+            abort(403, __('site.msg.akses.bukan_admin'));
+        }
     }
 
     /**

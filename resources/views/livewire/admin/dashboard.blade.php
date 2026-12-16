@@ -36,6 +36,7 @@
         </div>
     @endif
 
+    @if ($bolehPenjualan)
     {{-- Grafik 30 hari. SVG sederhana, tanpa pustaka grafik. --}}
     <div class="plate p-4 lg:p-6">
         <div class="flex items-baseline justify-between">
@@ -163,4 +164,5 @@
             @endif
         </div>
     </div>
+    @endif
 </div>

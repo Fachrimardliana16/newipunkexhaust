@@ -29,15 +29,25 @@ class LoncengPesan extends KomponenAdmin
 {
     public bool $buka = false;
 
+    /** Lonceng pesan adalah bagian dari pekerjaan sales. */
+    private function boleh(): bool
+    {
+        return (bool) auth()->user()?->role->punya('sales');
+    }
+
     public function alihkan(): void
     {
+        if (! $this->boleh()) {
+            return;
+        }
+
         $this->buka = ! $this->buka;
     }
 
     /** Jumlah pesan yang belum dibaca. Inilah angka pada lencana. */
     public function jumlahBelum(): int
     {
-        return ContactMessage::query()->belumDibaca()->count();
+        return $this->boleh() ? ContactMessage::query()->belumDibaca()->count() : 0;
     }
 
     /**
@@ -51,6 +61,10 @@ class LoncengPesan extends KomponenAdmin
      */
     public function terbaru(): Collection
     {
+        if (! $this->boleh()) {
+            return collect();
+        }
+
         return ContactMessage::query()
             ->orderByDesc('id')
             ->limit(6)
@@ -66,6 +80,8 @@ class LoncengPesan extends KomponenAdmin
      */
     public function bukaPesan(int $id): void
     {
+        abort_unless($this->boleh(), 403);
+
         $pesan = ContactMessage::query()->find($id);
 
         if ($pesan === null) {

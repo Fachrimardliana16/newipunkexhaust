@@ -125,6 +125,21 @@ class Role extends Model
         return in_array($izin, (array) ($this->permissions ?? []), true);
     }
 
+    /**
+     * Apakah peran ini memuat seluruh izin peran lain.
+     *
+     * Dipakai untuk mencegah delegasi menaikkan hak: pengelola akun tidak
+     * boleh memberi peran yang izinnya lebih luas daripada miliknya, atau
+     * mengubah akun yang izinnya lebih tinggi.
+     */
+    public function mencakup(Role $lain): bool
+    {
+        return array_diff(
+            array_values((array) ($lain->permissions ?? [])),
+            array_values((array) ($this->permissions ?? [])),
+        ) === [];
+    }
+
     public function bisaMasukPanel(): bool
     {
         return $this->slug !== 'customer' && ! empty($this->permissions);

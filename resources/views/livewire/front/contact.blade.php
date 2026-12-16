@@ -1,4 +1,7 @@
-<div>
+<div x-data
+     x-init="if (window.iksanRecaptchaToken) $wire.recaptchaToken = window.iksanRecaptchaToken"
+     x-on:recaptcha-token.window="$wire.recaptchaToken = $event.detail?.token ?? ''"
+     x-on:recaptcha-gagal.window="window.iksanRecaptchaReset && window.iksanRecaptchaReset()">
     @php
         /** @var \App\Support\Pengaturan $toko */
         $wa = preg_replace('/\D/', '', (string) $toko->teks('whatsapp_number'));
@@ -110,6 +113,24 @@
                                     <label for="perusahaan">Company</label>
                                     <input id="perusahaan" type="text" wire:model="perusahaan" tabindex="-1" autocomplete="off">
                                 </div>
+
+                                @if ($recaptchaAktif)
+                                    <div class="mt-4" wire:ignore x-data x-init="window.iksanRecaptchaPasang && window.iksanRecaptchaPasang()">
+                                        <div data-recaptcha-wrap class="hidden">
+                                            <div class="inline-block rounded-lg bg-white p-1">
+                                                <div id="recaptcha-contact"
+                                                     data-recaptcha
+                                                     data-sitekey="{{ $recaptchaSiteKey }}"
+                                                     data-lang="{{ app()->getLocale() }}"></div>
+                                            </div>
+                                        </div>
+                                        <p class="mt-1.5 text-xs text-dim">
+                                            This site is protected by reCAPTCHA and the Google
+                                            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline">Privacy Policy</a> and
+                                            <a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="underline">Terms of Service</a> apply.
+                                        </p>
+                                    </div>
+                                @endif
 
                                 <div class="mt-6 flex flex-wrap items-center gap-4">
                                     <button type="submit" class="btn btn-primary min-w-[12rem]" wire:loading.attr="disabled">

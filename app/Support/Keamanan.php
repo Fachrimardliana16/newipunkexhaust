@@ -11,14 +11,24 @@ use Illuminate\Http\Request;
 /**
  * Pencatatan keamanan dan penegakan blokir.
  *
- * IP tidak pernah disimpan mentah. Hanya hash SHA-256 yang dicatat, sehingga
- * basis data tidak berisi daftar alamat pengunjung.
+ * IP tidak pernah disimpan mentah. Yang dicatat adalah HMAC-SHA256 memakai
+ * kunci aplikasi, bukan hash polos. SHA-256 atas alamat IPv4 dapat dibalik
+ * dengan menghitung seluruh 2^32 kemungkinan; HMAC tidak dapat dibalik tanpa
+ * kunci aplikasi.
  */
 class Keamanan
 {
     public static function hashIp(?string $ip): string
     {
-        return hash('sha256', (string) ($ip ?? ''));
+        $kunci = (string) config('app.key');
+
+        if ($kunci === '') {
+            // Jangan pernah jatuh kembali ke hash polos; konfigurasi yang rusak
+            // tidak boleh diam-diam melemahkan perlindungan privasi.
+            throw new \RuntimeException('APP_KEY belum diisi; hash IP tidak dapat dibuat.');
+        }
+
+        return hash_hmac('sha256', 'ip:'.(string) ($ip ?? ''), $kunci);
     }
 
     public static function dariRequest(Request $request): string

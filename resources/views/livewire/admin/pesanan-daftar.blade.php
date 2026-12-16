@@ -283,7 +283,7 @@
                                data-cetak-resi value="{{ $o->ulid }}">
                         <span class="hidden sm:inline">{{ __('site.admin.pesanan_daftar.pilih_cetak') }}</span>
                     </label>
-                    @if ($o->status === \App\Enums\StatusPesanan::Pending)
+                    @if ($o->status === \App\Enums\StatusPesanan::Pending && $o->payment_method === \App\Enums\MetodePembayaran::Manual)
                         <button type="button" class="btn btn-primary sm:!px-4"
                                 wire:click="tandaiDibayar({{ $o->id }})"
                                 wire:confirm="Mark order {{ $o->order_number }} as paid?"

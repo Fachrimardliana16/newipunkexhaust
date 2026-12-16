@@ -12,6 +12,11 @@ return [
 
     'low_stock_threshold' => (int) env('IKK_LOW_STOCK_THRESHOLD', 3),
 
+    // Tunda pembatalan otomatis sesudah batas 24 jam. Memberi kesempatan
+    // pembeli/webhook PayPal menyelesaikan capture di detik-detik terakhir
+    // sebelum pesanan dibatalkan dan tahanan stoknya dilepas.
+    'order_expiry_grace_minutes' => (int) env('IKK_ORDER_EXPIRY_GRACE_MINUTES', 15),
+
     /*
     |--------------------------------------------------------------------------
     | Notifikasi pesanan
@@ -176,8 +181,9 @@ return [
     |--------------------------------------------------------------------------
     | Proxy
     |--------------------------------------------------------------------------
-    | Hanya untuk terowongan pengembangan lokal. Di produksi, ganti dengan
-    | rentang CIDR proxy yang sebenarnya. Jangan pernah pakai '*' di produksi.
+    | Proxy tambahan di luar loopback dan rentang IP edge Cloudflare yang
+    | sudah dikenali otomatis oleh PercayaiProxy. Isi dengan CIDR/ IP proxy
+    | yang benar bila ada reverse proxy lain. Nilai '*' diabaikan.
     */
 
     'trusted_proxies' => env('IKK_TRUSTED_PROXIES'),

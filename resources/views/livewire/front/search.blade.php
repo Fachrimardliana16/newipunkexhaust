@@ -21,7 +21,11 @@
         @endif
     </p>
 
-    @if (mb_strlen(trim($kata)) >= 2)
+    @if ($dibatasi)
+        <div class="mt-6 border-t-2 border-slate-900 bg-slate-50 p-6">
+            <p class="font-semibold text-slate-900">{{ __('site.catalog.rate_limited', ['min' => 1]) }}</p>
+        </div>
+    @elseif (mb_strlen(trim($kata)) >= 2)
         <div class="mt-6 grid min-w-0 gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12">
 
             {{-- Kategori yang cocok, sebagai filter cepat. --}}

@@ -52,7 +52,7 @@ class User extends Authenticatable
             'email' => 'encrypted',
             'phone_number' => 'encrypted',
             'two_factor_secret' => 'encrypted',
-            'two_factor_recovery_codes' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
 
             'password' => 'hashed',
             'is_blocked' => 'boolean',

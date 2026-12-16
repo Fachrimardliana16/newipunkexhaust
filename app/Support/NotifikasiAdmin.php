@@ -69,9 +69,25 @@ class NotifikasiAdmin
         $pengguna ??= auth()->user();
 
         if ($pengguna === null) {
-            // Tanpa pengguna tidak ada tanda baca yang bisa dipercaya; anggap
-            // semuanya belum dilihat, jangan menebak.
-            return $butir->map(fn (array $b): array => self::lengkapi($b, false, null));
+            return collect();
+        }
+
+        // Notifikasi pesanan/keranjang hanya untuk pemegang izin sales; stok
+        // untuk sales atau katalog. Tanpa filter ini, pengguna panel dengan
+        // izin konten saja tetap melihat nomor pesanan dan total penjualan.
+        $punyaSales = $pengguna->role->punya('sales');
+        $punyaKatalog = $pengguna->role->punya('katalog');
+
+        $butir = $butir->filter(function (array $b) use ($punyaSales, $punyaKatalog): bool {
+            return match ((string) ($b['jenis'] ?? '')) {
+                'pesanan', 'keranjang' => $punyaSales,
+                'stok' => $punyaSales || $punyaKatalog,
+                default => true,
+            };
+        })->values();
+
+        if ($butir->isEmpty()) {
+            return collect();
         }
 
         $tersimpan = NotificationRead::query()

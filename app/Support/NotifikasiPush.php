@@ -194,11 +194,13 @@ class NotifikasiPush
     /** Ringkasan saja: "ada 3 notifikasi baru" dengan tautannya. */
     public static function keSemuaAdmin(string $judul, string $isi, string $url = ''): void
     {
-        // Kedua peran panel (Super Admin dan Admin) dapat memantau pesanan dan
-        // stok, jadi keduanya menerima push bila perangkatnya terdaftar.
+        // Hanya peran yang memang memantau pesanan atau stok. Peran kustom
+        // dengan izin konten saja tidak boleh menerima nomor pesanan/total
+        // lewat push atau email hanya karena perangkatnya terdaftar.
         User::query()
             ->where('role', '!=', 'customer')
             ->get()
+            ->filter(fn (User $admin): bool => $admin->role->punya('sales') || $admin->role->punya('katalog'))
             ->each(function (User $admin) use ($judul, $isi, $url): void {
                 $hasil = self::ke($admin, $judul, $isi, $url);
 

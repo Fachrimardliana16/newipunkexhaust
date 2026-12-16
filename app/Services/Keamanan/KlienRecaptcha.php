@@ -17,6 +17,9 @@ use Throwable;
  */
 class KlienRecaptcha
 {
+    /** Ambang skor minimum untuk respons reCAPTCHA v3 (0.0–1.0). */
+    private const SKOR_MIN = 0.5;
+
     public function siteKey(): string
     {
         return trim((string) Pengaturan::instance()->teks('recaptcha_site_key', ''));
@@ -54,7 +57,22 @@ class KlienRecaptcha
                     'remoteip' => $ip,
                 ]));
 
-            return $respons->successful() && (bool) $respons->json('success');
+            if (! $respons->successful() || ! (bool) $respons->json('success')) {
+                return false;
+            }
+
+            // Respons v2 tidak membawa score; respons v3 membawanya. Token v3
+            // ber-skornya rendah (biasanya bot) tetap ditolak meskipun Google
+            // menyatakan tokennya valid.
+            $skor = $respons->json('score');
+
+            if (is_numeric($skor) && (float) $skor < self::SKOR_MIN) {
+                Log::warning('reCAPTCHA menolak skor rendah', ['skor' => (float) $skor]);
+
+                return false;
+            }
+
+            return true;
         } catch (Throwable $e) {
             Log::warning('Verifikasi reCAPTCHA gagal dihubungi', ['sebab' => $e->getMessage()]);
 

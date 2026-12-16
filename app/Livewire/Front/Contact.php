@@ -5,8 +5,10 @@ namespace App\Livewire\Front;
 use App\Jobs\KirimNotifikasiKontak;
 use App\Models\Category;
 use App\Models\ContactMessage;
+use App\Services\Keamanan\KlienRecaptcha;
 use App\Support\CacheKatalog;
 use App\Support\DataTerstruktur;
+use App\Support\Keamanan;
 use App\Support\PembatasLaju;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
@@ -35,7 +37,7 @@ class Contact extends Component
     /** Jebakan bot. Wajib kosong. */
     public string $perusahaan = '';
 
-    public int $dimulaiPada = 0;
+    public string $recaptchaToken = '';
 
     public bool $terkirim = false;
 
@@ -43,14 +45,18 @@ class Contact extends Component
 
     public function mount(): void
     {
-        $this->dimulaiPada = now()->timestamp;
+        session(['contact.dimulai_pada' => now()->timestamp]);
     }
 
     public function kirim(): void
     {
         $this->galat = null;
 
-        if ($this->perusahaan !== '' || now()->timestamp - $this->dimulaiPada < config('iksan.brute_force.min_form_seconds')) {
+        $mulaiPada = (int) session('contact.dimulai_pada', 0);
+
+        if ($this->perusahaan !== ''
+            || $mulaiPada <= 0
+            || now()->timestamp - $mulaiPada < (int) config('iksan.brute_force.min_form_seconds')) {
             $this->galat = 'The form was submitted too quickly. Please try again.';
 
             return;
@@ -71,13 +77,23 @@ class Contact extends Component
 
         $this->validate();
 
+        $recaptcha = app(KlienRecaptcha::class);
+
+        if ($recaptcha->aktif() && ! $recaptcha->verifikasi($this->recaptchaToken, request()->ip())) {
+            $this->recaptchaToken = '';
+            $this->galat = 'Please complete the reCAPTCHA verification and try again.';
+            $this->dispatch('recaptcha-gagal');
+
+            return;
+        }
+
         $pesan = ContactMessage::query()->create([
             'name' => $this->nama,
             'email' => $this->email,
             'phone' => $this->telepon ?: null,
             'subject' => $this->subjek ?: 'Message from the contact page',
             'message' => $this->pesan,
-            'ip_hash' => hash('sha256', (string) request()->ip()),
+            'ip_hash' => Keamanan::dariRequest(request()),
 
             // User agent dipangkas sebelum disimpan, bukan diandalkan pada
             // kolom basis data. Header ini panjangnya sewenang-wenang — ada
@@ -101,13 +117,15 @@ class Contact extends Component
         }
 
         $this->reset(['nama', 'email', 'telepon', 'subjek', 'pesan', 'perusahaan']);
-        $this->dimulaiPada = now()->timestamp;
+        session(['contact.dimulai_pada' => now()->timestamp]);
         $this->terkirim = true;
     }
 
     public function render(): View
     {
         $toko = Pengaturan::instance();
+
+        $recaptcha = app(KlienRecaptcha::class);
 
         return view('livewire.front.contact', [
             'kategori' => CacheKatalog::ingat(
@@ -116,6 +134,8 @@ class Contact extends Component
                 600,
                 fn () => Category::query()->aktif()->terurut()->take(6)->get(),
             ),
+            'recaptchaAktif' => $recaptcha->aktif(),
+            'recaptchaSiteKey' => $recaptcha->siteKey(),
         ])->title(__('site.contact.title').' · '.$toko->teks('site_name'))
             ->layoutData([
                 /* Halaman kontak adalah halaman yang paling ingin dikutip

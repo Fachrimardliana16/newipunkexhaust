@@ -20,66 +20,87 @@ class Dashboard extends KomponenAdmin
 {
     public function render(): View
     {
+        $pengguna = auth()->user();
+        $peran = $pengguna?->role;
+
+        $bolehPenjualan = $peran?->punya('sales') ?? false;
+        $bolehKatalog = $peran?->punya('katalog') ?? false;
+        $superAdminPanel = $peran?->punya('situs') ?? false;
+
         $hariIni = now()->startOfDay();
         $bulanIni = now()->startOfMonth();
 
-        $pesananHariIni = Order::query()->where('created_at', '>=', $hariIni)->count();
+        $pesananHariIni = 0;
+        $pendapatanHariIni = 0.0;
+        $menungguProses = 0;
+        $seri = collect();
+        $maksNilai = 1.0;
+        $terbaru = collect();
+        $terlaris = collect();
 
-        $pendapatanHariIni = (float) Order::query()
-            ->where('created_at', '>=', $hariIni)
-            ->whereIn('status', StatusPesanan::valuesPendapatan())
-            ->sum('grand_total');
+        if ($bolehPenjualan) {
+            $pesananHariIni = Order::query()->where('created_at', '>=', $hariIni)->count();
 
-        $menungguProses = Order::query()
-            ->whereIn('status', [StatusPesanan::Paid->value, StatusPesanan::Processing->value])
-            ->count();
+            $pendapatanHariIni = (float) Order::query()
+                ->where('created_at', '>=', $hariIni)
+                ->whereIn('status', StatusPesanan::valuesPendapatan())
+                ->sum('grand_total');
 
-        $ambangStok = (int) Pengaturan::instance()->angka('low_stock_threshold', 3);
+            $menungguProses = Order::query()
+                ->whereIn('status', [StatusPesanan::Paid->value, StatusPesanan::Processing->value])
+                ->count();
 
-        $stokMenipis = ProductVariant::query()
-            ->where('is_active', true)
-            ->whereRaw('(stock_quantity - reserved_quantity) <= ?', [$ambangStok])
-            ->count();
+            // Grafik 30 hari. Satu kueri agregat, bukan 30 kueri terpisah.
+            $grafik = Order::query()
+                ->selectRaw('date(created_at) as hari, count(*) as jumlah, sum(grand_total) as nilai')
+                ->where('created_at', '>=', now()->subDays(29)->startOfDay())
+                ->whereIn('status', StatusPesanan::valuesPendapatan())
+                ->groupBy('hari')
+                ->orderBy('hari')
+                ->get()
+                ->keyBy('hari');
 
-        // Grafik 30 hari. Satu kueri agregat, bukan 30 kueri terpisah.
-        $grafik = Order::query()
-            ->selectRaw('date(created_at) as hari, count(*) as jumlah, sum(grand_total) as nilai')
-            ->where('created_at', '>=', now()->subDays(29)->startOfDay())
-            ->whereIn('status', StatusPesanan::valuesPendapatan())
-            ->groupBy('hari')
-            ->orderBy('hari')
-            ->get()
-            ->keyBy('hari');
+            $seri = collect(range(29, 0))->map(function (int $mundur) use ($grafik): array {
+                $tanggal = now()->subDays($mundur)->format('Y-m-d');
+                $baris = $grafik->get($tanggal);
 
-        $seri = collect(range(29, 0))->map(function (int $mundur) use ($grafik): array {
-            $tanggal = now()->subDays($mundur)->format('Y-m-d');
-            $baris = $grafik->get($tanggal);
+                return [
+                    'tanggal' => $tanggal,
+                    'label' => now()->subDays($mundur)->format('d/m'),
+                    'jumlah' => (int) ($baris->jumlah ?? 0),
+                    'nilai' => (float) ($baris->nilai ?? 0),
+                ];
+            });
 
-            return [
-                'tanggal' => $tanggal,
-                'label' => now()->subDays($mundur)->format('d/m'),
-                'jumlah' => (int) ($baris->jumlah ?? 0),
-                'nilai' => (float) ($baris->nilai ?? 0),
-            ];
-        });
+            $maksNilai = max(1.0, (float) $seri->max('nilai'));
 
-        $maksNilai = max(1.0, (float) $seri->max('nilai'));
+            $terbaru = Order::query()
+                ->with('items')
+                ->latest('created_at')
+                ->take(10)
+                ->get();
 
-        $terbaru = Order::query()
-            ->with('items')
-            ->latest('created_at')
-            ->take(10)
-            ->get();
+            $terlaris = DB::table('order_items')
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->where('orders.created_at', '>=', $bulanIni)
+                ->whereIn('orders.status', StatusPesanan::valuesPendapatan())
+                ->selectRaw('order_items.product_name as nama, sum(order_items.quantity) as terjual, sum(order_items.subtotal) as nilai')
+                ->groupBy('order_items.product_name')
+                ->orderByDesc('terjual')
+                ->limit(5)
+                ->get();
+        }
 
-        $terlaris = DB::table('order_items')
-            ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->where('orders.created_at', '>=', $bulanIni)
-            ->whereIn('orders.status', StatusPesanan::valuesPendapatan())
-            ->selectRaw('order_items.product_name as nama, sum(order_items.quantity) as terjual, sum(order_items.subtotal) as nilai')
-            ->groupBy('order_items.product_name')
-            ->orderByDesc('terjual')
-            ->limit(5)
-            ->get();
+        $stokMenipis = 0;
+
+        if ($bolehPenjualan || $bolehKatalog) {
+            $ambangStok = (int) Pengaturan::instance()->angka('low_stock_threshold', 3);
+
+            $stokMenipis = ProductVariant::query()
+                ->where('is_active', true)
+                ->whereRaw('(stock_quantity - reserved_quantity) <= ?', [$ambangStok])
+                ->count();
+        }
 
         // Peringatan yang berasal dari data nyata, bukan daftar tetap.
         $peringatan = [];
@@ -92,40 +113,41 @@ class Dashboard extends KomponenAdmin
             ? route($nama, $parameter)
             : route('admin.dashboard');
 
-        $bolehKatalog = auth()->user()?->role->punya('katalog') ?? false;
-        $superAdminPanel = auth()->user()?->role->punya('situs') ?? false;
+        if ($bolehPenjualan) {
+            $pendingTua = Order::query()
+                ->where('status', StatusPesanan::Pending->value)
+                ->where('created_at', '<=', now()->subDay())
+                ->count();
 
-        $pendingTua = Order::query()
-            ->where('status', StatusPesanan::Pending->value)
-            ->where('created_at', '<=', now()->subDay())
-            ->count();
+            if ($pendingTua > 0) {
+                $peringatan[] = [
+                    'nada' => 'warn',
+                    'teks' => __('site.msg.dashboard.pesanan_belum_bayar', ['jumlah' => $pendingTua]),
+                    'rute' => $rute('admin.orders.index', ['status' => 'pending']),
+                ];
+            }
 
-        if ($pendingTua > 0) {
-            $peringatan[] = [
-                'nada' => 'warn',
-                'teks' => __('site.msg.dashboard.pesanan_belum_bayar', ['jumlah' => $pendingTua]),
-                'rute' => $rute('admin.orders.index', ['status' => 'pending']),
-            ];
+            $pesanBaru = ContactMessage::query()->belumDibaca()->count();
+
+            if ($pesanBaru > 0) {
+                $peringatan[] = [
+                    'nada' => 'steel',
+                    'teks' => __('site.msg.dashboard.pesan_belum_dibaca', ['jumlah' => $pesanBaru]),
+                    'rute' => $rute('admin.messages.index'),
+                ];
+            }
         }
 
-        $tanpaGambar = Product::query()->doesntHave('media')->count();
+        if ($bolehKatalog) {
+            $tanpaGambar = Product::query()->doesntHave('media')->count();
 
-        if ($bolehKatalog && $tanpaGambar > 0) {
-            $peringatan[] = [
-                'nada' => 'warn',
-                'teks' => __('site.msg.dashboard.produk_tanpa_gambar', ['jumlah' => $tanpaGambar]),
-                'rute' => $rute('admin.products.index'),
-            ];
-        }
-
-        $pesanBaru = ContactMessage::query()->belumDibaca()->count();
-
-        if ($pesanBaru > 0) {
-            $peringatan[] = [
-                'nada' => 'steel',
-                'teks' => __('site.msg.dashboard.pesan_belum_dibaca', ['jumlah' => $pesanBaru]),
-                'rute' => $rute('admin.customers.index'),
-            ];
+            if ($tanpaGambar > 0) {
+                $peringatan[] = [
+                    'nada' => 'warn',
+                    'teks' => __('site.msg.dashboard.produk_tanpa_gambar', ['jumlah' => $tanpaGambar]),
+                    'rute' => $rute('admin.products.index'),
+                ];
+            }
         }
 
         // ── Kelengkapan pengaturan penting ────────────────────────────
@@ -200,26 +222,38 @@ class Dashboard extends KomponenAdmin
                     'rute' => $rute('admin.settings.index', ['tab' => 'payment']),
                 ];
             }
+
+            if (app()->environment('production') && $klienPaypal->mode() !== 'live') {
+                $peringatan[] = [
+                    'nada' => 'danger',
+                    'teks' => 'PayPal is still in sandbox mode in production. Switch to live mode before accepting real payments.',
+                    'rute' => $rute('admin.settings.index', ['tab' => 'payment']),
+                ];
+            }
         }
 
         $kartu = [];
 
-        if ($pesananHariIni > 0) {
-            $kartu[] = ['label' => __('site.msg.dashboard.pesanan_hari_ini'), 'nilai' => (string) $pesananHariIni, 'ikon' => 'receipt'];
+        if ($bolehPenjualan) {
+            if ($pesananHariIni > 0) {
+                $kartu[] = ['label' => __('site.msg.dashboard.pesanan_hari_ini'), 'nilai' => (string) $pesananHariIni, 'ikon' => 'receipt'];
+            }
+            if ($pendapatanHariIni > 0) {
+                $kartu[] = ['label' => "Today's revenue", 'nilai' => dolar($pendapatanHariIni), 'ikon' => 'chart'];
+            }
+            if ($menungguProses > 0) {
+                $kartu[] = ['label' => 'Awaiting processing', 'nilai' => (string) $menungguProses, 'ikon' => 'box'];
+            }
         }
-        if ($pendapatanHariIni > 0) {
-            $kartu[] = ['label' => "Today's revenue", 'nilai' => dolar($pendapatanHariIni), 'ikon' => 'chart'];
-        }
-        if ($menungguProses > 0) {
-            $kartu[] = ['label' => 'Awaiting processing', 'nilai' => (string) $menungguProses, 'ikon' => 'box'];
-        }
-        if ($stokMenipis > 0) {
+
+        if (($bolehPenjualan || $bolehKatalog) && $stokMenipis > 0) {
             $kartu[] = ['label' => __('site.msg.dashboard.stok_menipis'), 'nilai' => (string) $stokMenipis, 'ikon' => 'alert'];
         }
 
         return view('livewire.admin.dashboard', [
             'judul' => 'Dashboard',
             'bagian' => 'Overview',
+            'bolehPenjualan' => $bolehPenjualan,
             'kartu' => $kartu,
             'seri' => $seri,
             'maksNilai' => $maksNilai,

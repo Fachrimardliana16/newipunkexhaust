@@ -17,6 +17,8 @@ use ZipArchive;
  * vendor/ dan node_modules/ tidak disertakan karena dapat dipasang ulang
  * dengan `composer install` dan `npm install`; menyertakannya membuat arsip
  * ratusan megabita dan sering melewati batas waktu shared hosting.
+ * Berkas .env/.env.* juga tidak disertakan karena memuat kredensial. Simpan
+ * salinan .env terpisah, terenkripsi, dan di luar server.
  */
 class PencadangProyek
 {
@@ -76,6 +78,15 @@ class PencadangProyek
                 }
 
                 if ($item->getFilename() === '.DS_Store') {
+                    return false;
+                }
+
+                // Kredensial lingkungan tidak boleh ikut arsip proyek. ZIP
+                // dipindahkan ke luar server/offsite untuk pemulihan; ENV
+                // memuat APP_KEY, password DB, SMTP, dan kredensial PayPal.
+                // Salin .env secara terpisah dan terenkripsi.
+                if (dirname($relatif) === '.' && $item->getFilename() !== '.env.example'
+                    && ($item->getFilename() === '.env' || str_starts_with($item->getFilename(), '.env.'))) {
                     return false;
                 }
 

@@ -95,23 +95,53 @@ class PembayaranManual
 
         $jalur = $this->simpan($pesanan, $berkas);
 
-        DB::transaction(function () use ($pesanan, $jalur, $catatan): void {
-            Payment::query()->create([
-                'order_id' => $pesanan->id,
-                'provider' => 'manual',
-                'provider_status' => 'menunggu-verifikasi',
-                'amount' => $pesanan->grand_total,
-                'currency' => $pesanan->currency ?? HargaDolar::MATA,
-                'proof_path' => $jalur,
-                'payload_json' => $catatan === null ? null : ['catatan_pembeli' => $catatan],
-            ]);
+        try {
+            DB::transaction(function () use ($pesanan, $jalur, $catatan): void {
+                // Kunci pesanan dan periksa ulang di dalam transaksi: pembatalan
+                // otomatis dapat berjalan di antara pemeriksaan di atas dan
+                // penyimpanan bukti.
+                $terkunci = Order::query()->whereKey($pesanan->id)->lockForUpdate()->firstOrFail();
 
-            $pesanan->update(['payment_status' => StatusPembayaran::Pending]);
+                if ($terkunci->payment_status === StatusPembayaran::Paid) {
+                    throw ValidationException::withMessages([
+                        'bukti' => 'This order is already paid. Contact us if a duplicate payment occurred.',
+                    ]);
+                }
 
-            CatatanAktivitas::catat('pembayaran.bukti-diunggah', [
-                'order_number' => $pesanan->order_number,
-            ], null, $pesanan);
-        });
+                if ($terkunci->status === StatusPesanan::Cancelled) {
+                    throw ValidationException::withMessages([
+                        'bukti' => 'This order has been cancelled and cannot accept payment.',
+                    ]);
+                }
+
+                if ($terkunci->payment_method !== MetodePembayaran::Manual) {
+                    throw ValidationException::withMessages([
+                        'bukti' => 'This order uses PayPal, not manual transfer. Continue the payment from your order page.',
+                    ]);
+                }
+
+                Payment::query()->create([
+                    'order_id' => $terkunci->id,
+                    'provider' => 'manual',
+                    'provider_status' => 'menunggu-verifikasi',
+                    'amount' => $terkunci->grand_total,
+                    'currency' => $terkunci->currency ?? HargaDolar::MATA,
+                    'proof_path' => $jalur,
+                    'payload_json' => $catatan === null ? null : ['catatan_pembeli' => $catatan],
+                ]);
+
+                $terkunci->update(['payment_status' => StatusPembayaran::Pending]);
+
+                CatatanAktivitas::catat('pembayaran.bukti-diunggah', [
+                    'order_number' => $terkunci->order_number,
+                ], null, $terkunci);
+            }, 3);
+        } catch (Throwable $e) {
+            // Jangan tinggalkan berkas yatim bila pesanan sudah berubah keadaan.
+            Storage::disk('local')->delete($jalur);
+
+            throw $e;
+        }
 
         RateLimiter::hit($kunci, 3600);
 
@@ -211,11 +241,11 @@ class PembayaranManual
             return $jalur;
         }
 
-        $ekstensi = match (true) {
-            default => strtolower($berkas->getClientOriginalExtension()) ?: 'bin',
-        };
-
-        $nama = Str::ulid()->toString().'.'.preg_replace('/[^a-z0-9]/', '', $ekstensi);
+        // Nama dan ekstensi ditentukan server. Ekstensi kiriman klien tidak
+        // dipakai: bukti yang lolos pemeriksaan di sini pasti PDF, jadi
+        // ekstensinya pun harus .pdf — bukan nama seperti ".php" yang ikut
+        // tersimpan meskipun isinya PDF.
+        $nama = Str::ulid()->toString().'.pdf';
 
         $jalur = $berkas->storeAs($folder, $nama, 'local');
 
@@ -242,6 +272,14 @@ class PembayaranManual
             return $pesanan;
         }
 
+        if ($pembayaran->provider !== MetodePembayaran::Manual) {
+            throw new RuntimeException('Only manual transfer proofs can be verified here.');
+        }
+
+        if ($pembayaran->provider_status !== 'menunggu-verifikasi') {
+            throw new RuntimeException('This payment proof is no longer awaiting verification.');
+        }
+
         // Pesanan batal tidak dapat dipulihkan: completed dan cancelled adalah
         // status akhir. Uang yang masuk setelah pembatalan harus
         // diselesaikan di luar pesanan ini (refund atau pesanan baru).
@@ -249,18 +287,38 @@ class PembayaranManual
             throw new RuntimeException('This order was cancelled and cannot be marked as paid. Refund the payment or create a new order.');
         }
 
-        DB::transaction(function () use ($pembayaran, $pesanan, $olehId): void {
-            $pembayaran->update([
+        $baru = false;
+
+        $pesanan = DB::transaction(function () use ($pembayaran, $olehId, &$baru): Order {
+            // Kunci bukti dan pesanan. Dua admin yang memverifikasi dua bukti
+            // berbeda pada saat bersamaan tidak boleh memindahkan status dua
+            // kali atau menyelesaikan stok dua kali.
+            $bayar = Payment::query()->whereKey($pembayaran->getKey())->lockForUpdate()->firstOrFail();
+            $terkunci = Order::query()->whereKey($bayar->order_id)->lockForUpdate()->firstOrFail();
+
+            if ($bayar->terverifikasi()) {
+                return $terkunci;
+            }
+
+            if ($bayar->provider !== MetodePembayaran::Manual || $bayar->provider_status !== 'menunggu-verifikasi') {
+                throw new RuntimeException('This payment proof is no longer awaiting verification.');
+            }
+
+            if ($terkunci->status === StatusPesanan::Cancelled) {
+                throw new RuntimeException('This order was cancelled and cannot be marked as paid. Refund the payment or create a new order.');
+            }
+
+            $bayar->update([
                 'provider_status' => 'terverifikasi',
                 'verified_by' => $olehId ?? auth()->id(),
                 'verified_at' => now(),
             ]);
 
-            $pesanan->update(['payment_status' => StatusPembayaran::Paid]);
+            $terkunci->update(['payment_status' => StatusPembayaran::Paid]);
 
-            if ($pesanan->status === StatusPesanan::Pending) {
+            if ($terkunci->status === StatusPesanan::Pending) {
                 app(StatusPesananService::class)->pindah(
-                    $pesanan,
+                    $terkunci,
                     StatusPesanan::Paid,
                     $olehId === null ? null : User::query()->find($olehId),
                     'Manual payment verified.',
@@ -268,14 +326,16 @@ class PembayaranManual
             }
 
             CatatanAktivitas::catat('pembayaran.diverifikasi', [
-                'order_number' => $pesanan->order_number,
-            ], $olehId, $pesanan);
-        });
+                'order_number' => $terkunci->order_number,
+            ], $olehId, $terkunci);
 
-        $pesanan->refresh();
+            $baru = true;
+
+            return $terkunci->fresh();
+        }, 3);
 
         // Dikirim setelah transaksi selesai, bukan di dalamnya.
-        if (SakelarNotifikasi::kirimAktif('kirim_saat_dibayar')) {
+        if ($baru && SakelarNotifikasi::kirimAktif('kirim_saat_dibayar')) {
             KirimNotifikasiPesanan::dispatch(
                 $pesanan->id,
                 KirimNotifikasiPesanan::KEJADIAN_DIBAYAR,
@@ -294,13 +354,32 @@ class PembayaranManual
             throw new RuntimeException('A verified payment cannot be rejected.');
         }
 
-        DB::transaction(function () use ($pembayaran, $pesanan, $alasan, $olehId): void {
+        if ($pembayaran->provider !== MetodePembayaran::Manual) {
+            throw new RuntimeException('Only manual transfer proofs can be rejected here.');
+        }
+
+        if ($pembayaran->provider_status !== 'menunggu-verifikasi') {
+            throw new RuntimeException('This payment proof is no longer awaiting verification.');
+        }
+
+        $pesanan = DB::transaction(function () use ($pembayaran, $alasan, $olehId): Order {
+            $bayar = Payment::query()->whereKey($pembayaran->getKey())->lockForUpdate()->firstOrFail();
+            $terkunci = Order::query()->whereKey($bayar->order_id)->lockForUpdate()->firstOrFail();
+
+            if ($bayar->terverifikasi()) {
+                throw new RuntimeException('A verified payment cannot be rejected.');
+            }
+
+            if ($bayar->provider !== MetodePembayaran::Manual || $bayar->provider_status !== 'menunggu-verifikasi') {
+                throw new RuntimeException('This payment proof is no longer awaiting verification.');
+            }
+
             // `verified_at` TIDAK diisi: kolom itu menandai pembayaran sah.
             // Mengisinya pada penolakan membuat bukti yang ditolak terbaca
             // sebagai bukti terverifikasi di panel dan di model.
-            $pembayaran->update([
+            $bayar->update([
                 'provider_status' => 'ditolak',
-                'payload_json' => array_merge((array) $pembayaran->payload_json, [
+                'payload_json' => array_merge((array) $bayar->payload_json, [
                     'alasan_penolakan' => $alasan,
                     'ditolak_oleh' => $olehId ?? auth()->id(),
                     'ditolak_pada' => now()->toIso8601String(),
@@ -312,32 +391,32 @@ class PembayaranManual
             // yang menunggu, tidak ada pembayaran terverifikasi, dan pesanan
             // sendiri belum berstatus lunas.
             $masihMenunggu = Payment::query()
-                ->where('order_id', $pesanan->id)
-                ->where('id', '!=', $pembayaran->id)
+                ->where('order_id', $terkunci->id)
+                ->where('id', '!=', $bayar->id)
                 ->where('provider_status', 'menunggu-verifikasi')
                 ->exists();
 
             $adaTerbayar = Payment::query()
-                ->where('order_id', $pesanan->id)
-                ->where('id', '!=', $pembayaran->id)
+                ->where('order_id', $terkunci->id)
+                ->where('id', '!=', $bayar->id)
                 ->where('provider_status', 'terverifikasi')
                 ->whereNotNull('verified_at')
                 ->exists();
 
             if (! $masihMenunggu
                 && ! $adaTerbayar
-                && $pesanan->payment_status !== StatusPembayaran::Paid
-                && $pesanan->status === StatusPesanan::Pending) {
-                $pesanan->update(['payment_status' => StatusPembayaran::Unpaid]);
+                && $terkunci->payment_status !== StatusPembayaran::Paid
+                && $terkunci->status === StatusPesanan::Pending) {
+                $terkunci->update(['payment_status' => StatusPembayaran::Unpaid]);
             }
 
             CatatanAktivitas::catat('pembayaran.ditolak', [
-                'order_number' => $pesanan->order_number,
+                'order_number' => $terkunci->order_number,
                 'alasan' => $alasan,
-            ], $olehId, $pesanan);
-        });
+            ], $olehId, $terkunci);
 
-        $pesanan->refresh();
+            return $terkunci->fresh();
+        }, 3);
 
         if (SakelarNotifikasi::kirimAktif('kirim_saat_bukti_ditolak')) {
             KirimNotifikasiPesanan::dispatch(

@@ -71,9 +71,13 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/', Dashboard::class)->name('dashboard');
 
         // ── Penjualan ────────────────────────────────────────────────
-        Route::get('keranjang-terbuka', KeranjangTerbuka::class)->name('carts.index');
+        Route::get('keranjang-terbuka', KeranjangTerbuka::class)
+            ->can('kelolaSales', User::class)
+            ->name('carts.index');
 
-        Route::get('pesanan', PesananDaftar::class)->name('orders.index');
+        Route::get('pesanan', PesananDaftar::class)
+            ->can('kelolaSales', User::class)
+            ->name('orders.index');
 
         // Cetak resi BANYAK sekaligus: satu berkas PDF berisi beberapa label
         // 100x150 mm. ULID dipisah koma pada parameter "ulid".
@@ -83,19 +87,30 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // sehingga PesananDetail mencari pesanan bernama "cetak-resi" lalu
         // menghasilkan 404 yang membingungkan.
         Route::get('pesanan/cetak-resi', ResiBanyak::class)
+            ->can('kelolaSales', User::class)
             ->name('orders.receipt.bulk');
-        Route::get('pesanan/{ulid}', PesananDetail::class)->name('orders.show');
+        Route::get('pesanan/{ulid}', PesananDetail::class)
+            ->can('kelolaSales', User::class)
+            ->name('orders.show');
 
         // Dokumen cetak. PDF sungguhan dari sisi server (dompdf), bukan HTML
         // yang baru menjadi PDF lewat dialog cetak peramban — ukuran lembarnya
         // karena itu dapat diperiksa, dan hasilnya sama di peramban mana pun.
-        Route::get('pesanan/{ulid}/resi', [DokumenPesanan::class, 'resi'])->name('orders.receipt');
+        Route::get('pesanan/{ulid}/resi', [DokumenPesanan::class, 'resi'])
+            ->can('kelolaSales', User::class)
+            ->name('orders.receipt');
 
-        Route::get('pesanan/{ulid}/invoice', [DokumenPesanan::class, 'invoice'])->name('orders.invoice');
-        Route::get('pesanan/{ulid}/surat-jalan', [DokumenPesanan::class, 'suratJalan'])->name('orders.delivery');
+        Route::get('pesanan/{ulid}/invoice', [DokumenPesanan::class, 'invoice'])
+            ->can('kelolaSales', User::class)
+            ->name('orders.invoice');
+        Route::get('pesanan/{ulid}/surat-jalan', [DokumenPesanan::class, 'suratJalan'])
+            ->can('kelolaSales', User::class)
+            ->name('orders.delivery');
 
         // Pratinjau HTML di peramban, untuk melihat isi sebelum mencetak.
-        Route::get('pesanan/{ulid}/pratinjau/{jenis}', [DokumenPesanan::class, 'pratinjau'])->name('orders.preview');
+        Route::get('pesanan/{ulid}/pratinjau/{jenis}', [DokumenPesanan::class, 'pratinjau'])
+            ->can('kelolaSales', User::class)
+            ->name('orders.preview');
 
         // Report penjualan: rentang tanggal di query string, jadi tautannya
         // dapat disalin dan dibuka ulang — laporan akhir bulan yang sama setiap
@@ -107,9 +122,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // pembuatan PDF berulang tanpa jeda dan menghabiskan CPU server.
         Route::get('laporan/penjualan/csv', [LaporanPenjualan::class, 'csv'])
             ->middleware('throttle:6,1')
+            ->can('kelolaSales', User::class)
             ->name('reports.sales.csv');
         Route::get('laporan/penjualan/pdf', [LaporanPenjualan::class, 'pdf'])
             ->middleware('throttle:6,1')
+            ->can('kelolaSales', User::class)
             ->name('reports.sales.pdf');
 
         // ── Katalog ──────────────────────────────────────────────────
@@ -117,8 +134,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // pesan yang belum dibaca, akun pembeli, dan kode potongan yang dipakai
         // pesanan. Tanpa ketiganya, data itu hanya dapat dilihat lewat basis
         // data langsung.
-        Route::get('pesan', PesanKontak::class)->name('messages.index');
-        Route::get('pelanggan', Pelanggan::class)->name('customers.index');
+        Route::get('pesan', PesanKontak::class)
+            ->can('kelolaSales', User::class)
+            ->name('messages.index');
+        Route::get('pelanggan', Pelanggan::class)
+            ->can('kelolaSales', User::class)
+            ->name('customers.index');
 
         // Halaman ini mengelola siapa yang boleh masuk panel. Menyembunyikan
         // tautan di sidebar tidak menutup apa pun: URL-nya tetap terbuka bagi
@@ -147,7 +168,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // berbeda: halaman Kupon mengelola aturan diskon, halaman ini menjawab
         // siapa yang menghasilkan penjualan. Menumpuk keduanya membuat salah
         // satu hilang di antara kolom yang lain.
-        Route::get('kol', KolPerforma::class)->name('kol.index');
+        Route::get('kol', KolPerforma::class)
+            ->can('kelolaSales', User::class)
+            ->name('kol.index');
 
         Route::get('produk', ProdukDaftar::class)->can('kelolaKatalog', User::class)->name('products.index');
         Route::get('produk/baru', ProdukForm::class)->can('kelolaKatalog', User::class)->name('products.create');
@@ -203,7 +226,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 | berada di disk privat karena memuat nama pengirim dan nomor rekening.
 */
 Route::get('bukti-bayar/{payment:ulid}', BuktiPembayaran::class)
-    ->middleware(['signed', 'throttle:30,1'])
+    ->middleware(['throttle:30,1', 'signed'])
     ->name('admin.payments.proof');
 
 /*
@@ -216,6 +239,6 @@ Route::get('bukti-bayar/{payment:ulid}', BuktiPembayaran::class)
 | yang sah tidak cukup tanpa sesi Super Admin.
 */
 Route::get('cadangan/unduh/{berkas}', UnduhCadangan::class)
-    ->middleware(['auth', 'signed', 'throttle:10,1'])
+    ->middleware(['auth', 'throttle:10,1', 'signed'])
     ->can('aturSitus', User::class)
     ->name('admin.backup.download');

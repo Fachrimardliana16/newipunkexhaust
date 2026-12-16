@@ -25,8 +25,9 @@ class BuktiPembayaran
     public function __invoke(Request $request, Payment $payment): StreamedResponse|BinaryFileResponse
     {
         // Diperiksa lebih dulu: `signed` saja tidak cukup untuk berkas yang
-        // bersifat pribadi.
-        abort_unless(auth()->check() && auth()->user()->role->bisaMasukPanel(), 403);
+        // bersifat pribadi. Bukti transfer adalah data pesanan — hanya peran
+        // yang boleh memproses pesanan (sales) yang berhak membukanya.
+        abort_unless(auth()->check() && auth()->user()->role->punya('sales'), 403);
 
         abort_if(blank($payment->proof_path), 404, 'No proof uploaded for this payment.');
 

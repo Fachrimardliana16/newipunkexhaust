@@ -12,6 +12,7 @@ use App\Support\CatatanAktivitas;
 use App\Support\HargaDolar;
 use App\Support\Pengaturan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -130,76 +131,91 @@ class PaypalGateway
      */
     public function tangkap(Order $pesanan, string $paypalOrderId): Payment
     {
-        $pesanan->refresh();
+        // Pegang kunci yang sama dengan pembatalan otomatis: selama capture
+        // berjalan (termasuk panggilan HTTP ke PayPal), pesanan tidak bisa
+        // dibatalkan di tengah jalan. Pembatalan yang kebetulan berjalan
+        // akan gagal/menunggu, bukan meninggalkan dana tertangkap pada
+        // pesanan yang sudah dibatalkan.
+        $kunci = Cache::lock('order-capture:'.$pesanan->getKey(), 30);
 
-        if ($pesanan->status === StatusPesanan::Cancelled) {
-            throw new RuntimeException('Pesanan ini sudah dibatalkan dan tidak dapat dibayar.');
+        if (! $kunci->block(5)) {
+            throw new RuntimeException('Pesanan ini sedang diproses pembayarannya. Coba lagi sebentar.');
         }
 
-        if ($pesanan->payment_status === StatusPembayaran::Paid) {
-            $ada = Payment::query()
-                ->where('order_id', $pesanan->id)
-                ->where('provider', 'paypal')
-                ->first();
+        try {
+            $pesanan->refresh();
 
-            if ($ada !== null) {
-                return $ada;
+            if ($pesanan->status === StatusPesanan::Cancelled) {
+                throw new RuntimeException('Pesanan ini sudah dibatalkan dan tidak dapat dibayar.');
             }
+
+            if ($pesanan->payment_status === StatusPembayaran::Paid) {
+                $ada = Payment::query()
+                    ->where('order_id', $pesanan->id)
+                    ->where('provider', 'paypal')
+                    ->first();
+
+                if ($ada !== null) {
+                    return $ada;
+                }
+            }
+
+            if ($pesanan->status !== StatusPesanan::Pending) {
+                throw new RuntimeException('Pesanan ini tidak lagi menunggu pembayaran.');
+            }
+
+            // Sebelum dana ditangkap, pastikan pesanan PayPal yang dibawa klien
+            // memang pesanan PayPal yang dibuat untuk pesanan toko ini. Tanpa
+            // pemeriksaan ini, id pesanan PayPal milik transaksi murah dapat
+            // dipasangkan ke pesanan toko yang mahal: yang ditangkap hanya nilainya
+            // yang kecil, tetapi yang ditandai lunas pesanan yang mahal.
+            $this->pastikanPesananPaypalCocok(
+                $pesanan,
+                $this->rincianPesananPaypal($paypalOrderId),
+                'pesanan PayPal',
+            );
+
+            $token = $this->aksesToken();
+
+            $respons = Http::withToken($token)
+                ->timeout(self::TIMEOUT)
+                ->acceptJson()
+                ->withBody('{}', 'application/json')
+                ->post($this->klien()->dasar().'/v2/checkout/orders/'.$paypalOrderId.'/capture');
+
+            if (! $respons->successful()) {
+                throw new RuntimeException('PayPal gagal menangkap pembayaran (HTTP '.$respons->status().').');
+            }
+
+            $status = strtoupper((string) $respons->json('status'));
+
+            if ($status !== 'COMPLETED') {
+                throw new RuntimeException('PayPal melaporkan status '.$status.' — pembayaran belum selesai.');
+            }
+
+            $transaksiId = (string) (
+                $respons->json('purchase_units.0.payments.captures.0.id')
+                ?: $paypalOrderId
+            );
+
+            // Nominal hasil penangkapan adalah yang benar-benar berpindah, jadi
+            // inilah yang dibandingkan — bukan nominal yang diminta saat pesanan
+            // PayPal dibuat.
+            $nilaiTangkap = $respons->json('purchase_units.0.payments.captures.0.amount.value');
+            $mataTangkap = $respons->json('purchase_units.0.payments.captures.0.amount.currency_code');
+
+            $this->pastikanNominal($pesanan, $nilaiTangkap, $mataTangkap, 'payPal capture');
+
+            return $this->catatPembayaran(
+                $pesanan,
+                $transaksiId,
+                round((float) $nilaiTangkap, 2),
+                strtoupper((string) $mataTangkap),
+                ['sumber' => 'capture', 'status_paypal' => $status],
+            );
+        } finally {
+            $kunci->release();
         }
-
-        if ($pesanan->status !== StatusPesanan::Pending) {
-            throw new RuntimeException('Pesanan ini tidak lagi menunggu pembayaran.');
-        }
-
-        // Sebelum dana ditangkap, pastikan pesanan PayPal yang dibawa klien
-        // memang pesanan PayPal yang dibuat untuk pesanan toko ini. Tanpa
-        // pemeriksaan ini, id pesanan PayPal milik transaksi murah dapat
-        // dipasangkan ke pesanan toko yang mahal: yang ditangkap hanya nilainya
-        // yang kecil, tetapi yang ditandai lunas pesanan yang mahal.
-        $this->pastikanPesananPaypalCocok(
-            $pesanan,
-            $this->rincianPesananPaypal($paypalOrderId),
-            'pesanan PayPal',
-        );
-
-        $token = $this->aksesToken();
-
-        $respons = Http::withToken($token)
-            ->timeout(self::TIMEOUT)
-            ->acceptJson()
-            ->withBody('{}', 'application/json')
-            ->post($this->klien()->dasar().'/v2/checkout/orders/'.$paypalOrderId.'/capture');
-
-        if (! $respons->successful()) {
-            throw new RuntimeException('PayPal gagal menangkap pembayaran (HTTP '.$respons->status().').');
-        }
-
-        $status = strtoupper((string) $respons->json('status'));
-
-        if ($status !== 'COMPLETED') {
-            throw new RuntimeException('PayPal melaporkan status '.$status.' — pembayaran belum selesai.');
-        }
-
-        $transaksiId = (string) (
-            $respons->json('purchase_units.0.payments.captures.0.id')
-            ?: $paypalOrderId
-        );
-
-        // Nominal hasil penangkapan adalah yang benar-benar berpindah, jadi
-        // inilah yang dibandingkan — bukan nominal yang diminta saat pesanan
-        // PayPal dibuat.
-        $nilaiTangkap = $respons->json('purchase_units.0.payments.captures.0.amount.value');
-        $mataTangkap = $respons->json('purchase_units.0.payments.captures.0.amount.currency_code');
-
-        $this->pastikanNominal($pesanan, $nilaiTangkap, $mataTangkap, 'payPal capture');
-
-        return $this->catatPembayaran(
-            $pesanan,
-            $transaksiId,
-            round((float) $nilaiTangkap, 2),
-            strtoupper((string) $mataTangkap),
-            ['sumber' => 'capture', 'status_paypal' => $status],
-        );
     }
 
     /**
@@ -371,6 +387,34 @@ class PaypalGateway
         );
 
         $pesanan = $this->cariPesanan($nomorPesanan, $sumber);
+
+        // Capture webhook sering hanya membawa id pesanan PayPal di
+        // supplementary_data, bukan reference_id/custom_id. Bila baris
+        // pembayaran belum ada, tanyakan rincian pesanan PayPal-nya lalu
+        // cocokkan reference_id dan nominalnya sebelum mempercayai capture.
+        if ($pesanan === null && $nomorPesanan === '') {
+            $idPesananPaypal = (string) (data_get($sumber, 'supplementary_data.related_ids.order_id') ?? '');
+
+            if ($idPesananPaypal !== '') {
+                $rincian = $this->rincianPesananPaypal($idPesananPaypal);
+                $referensi = (string) (data_get($rincian, 'purchase_units.0.reference_id') ?? '');
+                $kandidat = $referensi === ''
+                    ? null
+                    : Order::query()->where('order_number', $referensi)->first();
+
+                if ($kandidat !== null) {
+                    try {
+                        $this->pastikanPesananPaypalCocok($kandidat, $rincian, 'PayPal webhook');
+                        $pesanan = $kandidat;
+                    } catch (RuntimeException $e) {
+                        Log::warning('PayPal webhook: capture tidak cocok dengan pesanan', [
+                            'order_number' => $kandidat->order_number,
+                            'galat' => $e->getMessage(),
+                        ]);
+                    }
+                }
+            }
+        }
 
         if ($pesanan === null) {
             return ['diabaikan' => true, 'alasan' => 'No order matches this event.'];

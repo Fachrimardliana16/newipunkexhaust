@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Enums\MetodePembayaran;
 use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
 use App\Models\Order;
@@ -103,6 +104,16 @@ class PesananDaftar extends KomponenAdmin
             return;
         }
 
+        // Pesanan PayPal hanya boleh lunas lewat penangkapan PayPal atau
+        // webhook bertanda tangan. Menandainya lunas manual akan membuat baris
+        // pembayaran ber-provider paypal tanpa id transaksi PayPal, yang
+        // tampak sah di laporan tetapi tidak pernah benar-benar ditagih.
+        if ($order->payment_method !== MetodePembayaran::Manual) {
+            session()->flash('galat-admin', 'PayPal orders are confirmed by PayPal capture or webhook, not marked paid manually.');
+
+            return;
+        }
+
         try {
             DB::transaction(function () use ($order, $layanan): void {
                 // Status lunas harus punya baris pembayaran TERVERIFIKASI.
@@ -118,7 +129,7 @@ class PesananDaftar extends KomponenAdmin
                 if (! $ada) {
                     Payment::query()->create([
                         'order_id' => $order->id,
-                        'provider' => $order->payment_method->value ?? 'manual',
+                        'provider' => MetodePembayaran::Manual->value,
                         'provider_status' => 'terverifikasi',
                         'amount' => $order->grand_total,
                         'currency' => $order->currency,

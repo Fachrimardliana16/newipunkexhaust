@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\User;
 use App\Support\SakelarNotifikasi;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -44,6 +45,7 @@ class StatusPesananService
         ?User $oleh = null,
         ?string $catatan = null,
         ?string $alasanPembeli = null,
+        bool $lewatiJikaBuktiMenunggu = false,
     ): Order {
         if (! $order->status->bisaKe($tujuan)) {
             throw new RuntimeException(sprintf(
@@ -53,20 +55,41 @@ class StatusPesananService
             ));
         }
 
-        $hasil = DB::transaction(function () use ($order, $tujuan, $oleh, $catatan): Order {
-            // Baca ulang di dalam transaksi. Pemeriksaan di atas memakai objek
-            // yang mungkin sudah basi — pembayaran atau pembatalan lain dapat
-            // tersimpan di antaranya.
-            $order->refresh();
+        // Pembatalan tidak boleh berjalan bersamaan dengan capture PayPal
+        // yang sedang menghubungi PayPal. Capture memegang kunci yang sama;
+        // bila sedang berjalan, pembatalan menunggu/menolak untuk diulang.
+        $kunci = null;
 
-            if (! $order->status->bisaKe($tujuan)) {
+        if ($tujuan === StatusPesanan::Cancelled) {
+            $kunci = Cache::lock('order-capture:'.$order->getKey(), 15);
+
+            if (! $kunci->block(5)) {
+                throw new RuntimeException('This order is being confirmed for payment. Try again.');
+            }
+        }
+
+        try {
+        $hasil = DB::transaction(function () use ($order, $tujuan, $oleh, $catatan, $lewatiJikaBuktiMenunggu): Order {
+            // Kunci baris pesanan lalu baca ulang. Pemeriksaan di atas memakai
+            // objek yang mungkin sudah basi, dan tanpa kunci dua permintaan
+            // bersamaan dapat sama-sama lolos lalu memproses stok dua kali.
+            $terkunci = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $terkunci->status->bisaKe($tujuan)) {
                 throw new RuntimeException(sprintf(
                     'Status cannot move from %s to %s.',
-                    $order->status->value,
+                    $terkunci->status->value,
                     $tujuan->value,
                 ));
             }
 
+            if ($tujuan === StatusPesanan::Cancelled
+                && $lewatiJikaBuktiMenunggu
+                && $terkunci->payment_status === StatusPembayaran::Pending) {
+                throw new RuntimeException('Payment proof is awaiting verification.');
+            }
+
+            $order = $terkunci;
             $asal = $order->status;
 
             // Varian dimuat bersama produknya.
@@ -125,6 +148,9 @@ class StatusPesananService
 
             return $order->fresh(['items', 'statusHistory']);
         }, 3);
+        } finally {
+            $kunci?->release();
+        }
 
         // Notifikasi hanya untuk kejadian yang berarti bagi pembeli. Dikirim
         // setelah transaksi selesai: pekerjaan antrean di dalam transaksi dapat

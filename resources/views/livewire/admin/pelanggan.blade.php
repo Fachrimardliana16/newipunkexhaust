@@ -12,8 +12,10 @@
             <h1 class="mt-1 font-display text-2xl font-semibold">{{ __('site.admin.pelanggan.judul') }}</h1>
             <p class="mt-1 text-sm text-muted">
                 {{ number_format($jumlah['semua'], 0, ',', '.') }} accounts ·
-                {{ number_format($jumlah['pelanggan'], 0, ',', '.') }} customers ·
-                {{ number_format($jumlah['panel'], 0, ',', '.') }} panel users
+                {{ number_format($jumlah['pelanggan'], 0, ',', '.') }} customers
+                @if (auth()->user()?->role->punya('akun'))
+                    · {{ number_format($jumlah['panel'], 0, ',', '.') }} panel users
+                @endif
                 @if ($jumlah['diblokir'] > 0)
                     · <span class="text-danger">{{ $jumlah['diblokir'] }} blocked</span>
                 @endif
@@ -32,7 +34,7 @@
         <div class="plate border-l-2 border-danger p-3 text-sm" role="alert">{{ $message }}</div>
     @enderror
 
-    @if ($superAdminTerakhir <= 1)
+    @if (auth()->user()?->role->punya('akun') && $superAdminTerakhir <= 1)
         <div class="plate border-l-2 border-warn p-3 text-sm" role="status">
             There is only one super admin. That account cannot be blocked, demoted, or deleted —
             without a super admin, nobody can manage admins and payment credentials.
@@ -137,7 +139,7 @@
 
                                     <td class="p-3">
                                         <div class="flex items-center justify-end gap-1">
-                                            @unless (auth()->id() === $u->id)
+                                            @if (auth()->user()?->role->punya('akun') && auth()->id() !== $u->id)
                                                 <button type="button" wire:click="ubahBlokir({{ $u->id }})"
                                                         wire:confirm="{{ $u->is_blocked ? 'Unblock' : 'Block' }} {{ $u->name }}?"
                                                         class="btn-icon btn-icon-sm {{ $u->is_blocked ? 'text-danger' : '' }}"
@@ -151,7 +153,7 @@
                                                     <x-ikon name="trash" :size="15" />
                                                     <span class="visually-hidden">{{ __('site.admin.pelanggan.hapus') }}</span>
                                                 </button>
-                                            @endunless
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

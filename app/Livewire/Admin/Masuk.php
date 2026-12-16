@@ -236,6 +236,7 @@ class Masuk extends Component
         Keamanan::catat(TipeKejadianKeamanan::LoginBerhasil, request(), $user->email, $user->id);
 
         RateLimiter::clear('admin-login:'.request()->ip());
+        RateLimiter::clear('admin-login-email:'.BlindIndex::buat(mb_strtolower(trim($user->email)), 'email_bidx'));
 
         $this->redirect(route('admin.dashboard'), navigate: true);
     }

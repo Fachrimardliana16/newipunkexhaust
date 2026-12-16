@@ -66,6 +66,20 @@ class Pelanggan extends KomponenAdmin
 
     public function buka(int $id): void
     {
+        $pengguna = User::query()->find($id);
+
+        if ($pengguna === null) {
+            $this->dipilih = null;
+
+            return;
+        }
+
+        // Peran tanpa izin kelola akun hanya boleh melihat pelanggan. Akun
+        // panel (terutama Super Admin) membawa data yang bukan urusan sales.
+        if (! auth()->user()?->role->punya('akun') && ! $pengguna->role->adalah('customer')) {
+            abort(403);
+        }
+
         $this->dipilih = $id;
     }
 
@@ -89,6 +103,12 @@ class Pelanggan extends KomponenAdmin
 
         if ($saya !== null && $saya->id === $pengguna->id) {
             $this->addError('umum', __('site.msg.pelanggan.tidak_dapat_diblokir'));
+
+            return;
+        }
+
+        if ($saya !== null && ! $saya->role->mencakup($pengguna->role)) {
+            $this->addError('umum', 'Akun ini memiliki izin yang melebihi izin akun Anda.');
 
             return;
         }
@@ -161,6 +181,12 @@ class Pelanggan extends KomponenAdmin
             return;
         }
 
+        if (! $saya->role->mencakup($pengguna->role) || ! $saya->role->mencakup($tujuan)) {
+            $this->addError('umum', 'Anda tidak dapat mengubah peran akun yang izinnya melebihi izin akun Anda.');
+
+            return;
+        }
+
         if ($pengguna->role->adalah($tujuan->slug)) {
             return;
         }
@@ -194,6 +220,12 @@ class Pelanggan extends KomponenAdmin
 
         if ($saya !== null && $saya->id === $pengguna->id) {
             $this->addError('umum', __('site.msg2.pelanggan.tidak_dapat_dihapus'));
+
+            return;
+        }
+
+        if ($saya !== null && ! $saya->role->mencakup($pengguna->role)) {
+            $this->addError('umum', 'Akun ini memiliki izin yang melebihi izin akun Anda.');
 
             return;
         }
@@ -234,8 +266,17 @@ class Pelanggan extends KomponenAdmin
 
     public function render(): View
     {
-        $daftar = User::query()
-            ->when($this->peran !== 'semua', fn ($q) => $q->where('role', $this->peran))
+        $bolehAkun = (bool) auth()->user()?->role->punya('akun');
+
+        // Tanpa izin kelola akun, halaman ini hanya menampilkan pelanggan.
+        // Akun panel — terutama Super Admin — tidak boleh terlihat oleh sales.
+        $penggunaTerlihat = fn () => User::query()
+            ->when(! $bolehAkun, fn ($q) => $q->where('role', 'customer'));
+
+        $peranAktif = $bolehAkun ? $this->peran : 'customer';
+
+        $daftar = $penggunaTerlihat()
+            ->when($peranAktif !== 'semua', fn ($q) => $q->where('role', $peranAktif))
             ->when($this->status === 'aktif', fn ($q) => $q->where('is_blocked', false))
             ->when($this->status === 'diblokir', fn ($q) => $q->where('is_blocked', true))
             ->withCount('orders')
@@ -249,7 +290,7 @@ class Pelanggan extends KomponenAdmin
         if ($this->cari !== '') {
             $kata = mb_strtolower($this->cari);
 
-            $cocok = User::query()
+            $cocok = $penggunaTerlihat()
                 ->denganEmail($this->cari)
                 ->pluck('id')
                 ->all();
@@ -263,25 +304,29 @@ class Pelanggan extends KomponenAdmin
             );
         }
 
+        $rinci = $this->dipilih === null
+            ? null
+            : $penggunaTerlihat()->withCount('orders')->find($this->dipilih);
+
         return view('livewire.admin.pelanggan', [
             'daftar' => $daftar,
-            'rinci' => $this->dipilih === null
-                ? null
-                : User::query()->withCount('orders')->find($this->dipilih),
-            'pesananRinci' => $this->dipilih === null
+            'rinci' => $rinci,
+            'pesananRinci' => $rinci === null
                 ? collect()
                 : Order::query()
-                    ->where('user_id', $this->dipilih)
+                    ->where('user_id', $rinci->id)
                     ->orderByDesc('id')
                     ->take(10)
                     ->get(),
             'jumlah' => [
-                'semua' => User::query()->count(),
-                'pelanggan' => User::query()->where('role', 'customer')->count(),
-                'panel' => User::query()->where('role', '!=', 'customer')->count(),
-                'diblokir' => User::query()->where('is_blocked', true)->count(),
+                'semua' => $penggunaTerlihat()->count(),
+                'pelanggan' => $penggunaTerlihat()->where('role', 'customer')->count(),
+                'panel' => $bolehAkun ? User::query()->where('role', '!=', 'customer')->count() : 0,
+                'diblokir' => $penggunaTerlihat()->where('is_blocked', true)->count(),
             ],
-            'daftarPeran' => Role::urut(),
+            'daftarPeran' => $bolehAkun
+                ? Role::urut()
+                : array_values(array_filter(Role::urut(), fn (Role $r): bool => $r->adalah('customer'))),
             'superAdminTerakhir' => $this->superAdminTersisa(),
         ])->layout('layouts.admin', ['judul' => 'Customers', 'bagian' => __('site.admin.nav.penjualan')]);
     }

@@ -47,10 +47,10 @@ class KebijakanPanel
         return $user->role->bisaMasukPanel();
     }
 
-    /** Mengelola katalog & pesanan: semua peran panel (termasuk Sales). */
+    /** Memproses pesanan, pelanggan, dan pesan: pemegang izin "sales". */
     public function kelolaSales(User $user): bool
     {
-        return $user->role->bisaMasukPanel();
+        return $user->role->punya('sales');
     }
 
     /** Mengelola produk, kategori, kupon, dan kurir: Admin & Super Admin. */
