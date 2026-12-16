@@ -130,6 +130,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->can('kelolaAkun', User::class)
             ->name('users.index');
 
+        // Profil akun sendiri: ganti nama, email login, dan password.
+        Route::get('profil', \App\Livewire\Admin\Profil::class)->name('profile');
+
         Route::get('kupon', Kupon::class)->name('coupons.index');
 
         // Master ekspedisi. Dulu daftar kurir hanya nilai JSON di halaman
