@@ -501,31 +501,19 @@
             <div class="plate p-4">
                 <h2 class="font-display text-lg font-semibold">{{ __('site.admin.produk_form.unggah_gambar') }}</h2>
                 <p class="mt-0.5 text-xs text-dim">
-                    JPG, PNG, WebP, or AVIF. Maximum 5 MB per file, 200 files and 50 MB per product.
-                    Images are compressed in the browser before upload. Portrait and landscape are
-                    both accepted; the catalog fits the whole image inside a square frame without
-                    cropping it. Files are processed in the background; new uploads appear after a moment.
+                    Pilih atau seret foto produk di bawah. Foto langsung diunggah dan diproses otomatis —
+                    tidak perlu klik tombol Upload. Format JPG, PNG, WebP, atau AVIF, maksimal 5 MB per file.
                 </p>
 
                 <x-file-upload model="berkasBaru" multiple compress="product"
                                accept="image/jpeg,image/png,image/webp,image/avif"
-                               title="Click to choose images or drop them here"
-                               class="mt-3">
-                    JPG, PNG, WebP, or AVIF · up to 5 MB per file
-                </x-file-upload>
+                               title="Klik untuk memilih foto atau seret ke sini"
+                               hint="JPG, PNG, WebP, atau AVIF · maksimal 5 MB per file"
+                               class="mt-3" />
 
-                <div class="mt-3 flex flex-wrap items-center gap-3">
-                    <button type="button" wire:click="unggah" class="btn btn-primary"
-                            wire:loading.attr="disabled" @disabled($berkasBaru === [])>
-                        <x-ikon name="upload" :size="16" />
-                        <span wire:loading.remove wire:target="unggah">Upload</span>
-                        <span wire:loading wire:target="unggah">{{ __('site.admin.produk_form.mengunggah') }}</span>
-                    </button>
-
-                    <span wire:loading wire:target="berkasBaru" class="tech text-xs text-accent">
-                        {{ __('site.admin.produk_form.membaca_berkas') }}
-                    </span>
-                </div>
+                <p wire:loading wire:target="berkasBaru,unggah" class="tech mt-2 text-xs text-accent" role="status">
+                    Mengunggah dan memproses gambar…
+                </p>
 
                 @if (count($berkasBaru) > 0)
                     <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -573,9 +561,6 @@
                 @error('berkasBaru') <p class="field-error mt-2">{{ $message }}</p> @enderror
                 @error('berkasBaru.*') <p class="field-error mt-2">{{ $message }}</p> @enderror
 
-                @if (count($berkasBaru) > 0)
-                    <p class="tech mt-2 text-xs text-muted">{{ count($berkasBaru) }} files ready to upload</p>
-                @endif
             </div>
 
             {{-- Yang ditolak --}}
@@ -589,20 +574,6 @@
                     </ul>
                     <p class="mt-2 text-xs text-dim">
                         Full reasons are kept in the upload log, including files sent through the direct endpoint.
-                    </p>
-                </div>
-            @endif
-
-            {{-- Sedang diproses --}}
-            @if ($sedangDiproses > 0)
-                <div class="plate border-l-2 border-accent p-3 text-sm" role="status">
-                    <p>
-                        <span class="tech text-accent">{{ $sedangDiproses }}</span> {{ __('site.admin.produk_form.antrean') }}
-                        <button type="button" wire:click="periksaAntrean" class="ml-1 text-accent underline">{{ __('site.admin.produk_form.periksa_lagi') }}</button>
-                    </p>
-                    <p class="mt-1 text-xs text-dim">
-                        Processing runs in the background. If this number does not change, make sure the queue worker is running:
-                        <code class="tech">php artisan queue:work</code>
                     </p>
                 </div>
             @endif

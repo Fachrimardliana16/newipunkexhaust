@@ -14,8 +14,9 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Menerima unggahan gambar produk, menaruhnya di karantina, lalu menyerahkan
- * pemrosesan beratnya ke antrean (checklist F3-11, F3-12).
+ * Menerima unggahan gambar produk, menaruhnya di karantina, lalu memprosesnya
+ * langsung (sinkron) agar gambar segera tampil di formulir tanpa bergantung
+ * pada pekerja antrean (checklist F3-11, F3-12).
  *
  * Dua tahap pemeriksaan, dan keduanya diperlukan:
  *
@@ -101,13 +102,13 @@ class PengunggahMediaProduk
 
     /**
      * @param  array<int, UploadedFile>  $berkas
-     * @return array{antre: int, ditolak: array<int, string>}
+     * @return array{diproses: int, ditolak: array<int, string>}
      */
     public function unggahBanyak(Product $produk, array $berkas, ?int $penggunaId = null): array
     {
         $this->pastikanBatasPhpCukup();
 
-        $antre = 0;
+        $diproses = 0;
         $ditolak = [];
 
         // Kuota dihitung sekali di awal, lalu bertambah secara lokal. Membaca
@@ -138,21 +139,45 @@ class PengunggahMediaProduk
                 continue;
             }
 
-            ProsesGambarProduk::dispatch(
-                produkId: $produk->id,
-                berkasKarantina: $jalurKarantina,
-                namaAsli: $namaAsli,
-                penggunaId: $penggunaId,
-                mimeDinyatakan: $satu->getClientMimeType(),
-                byteSize: $satu->getSize() ?: null,
-            );
+            $sebelum = $produk->media()->count();
 
-            $antre++;
-            $jumlah++;
-            $totalByte += (int) $satu->getSize();
+            try {
+                ProsesGambarProduk::dispatchSync(
+                    produkId: $produk->id,
+                    berkasKarantina: $jalurKarantina,
+                    namaAsli: $namaAsli,
+                    penggunaId: $penggunaId,
+                    mimeDinyatakan: $satu->getClientMimeType(),
+                    byteSize: $satu->getSize() ?: null,
+                );
+            } catch (Throwable $e) {
+                $ditolak[] = $namaAsli.' — gagal diproses: '.$e->getMessage();
+
+                try {
+                    \Illuminate\Support\Facades\Storage::disk('local')->delete($jalurKarantina);
+                } catch (Throwable) {
+                    // abaikan
+                }
+
+                continue;
+            }
+
+            if ($produk->media()->count() > $sebelum) {
+                $diproses++;
+                $jumlah++;
+                $totalByte += (int) $satu->getSize();
+            } else {
+                $log = MediaUploadLog::query()
+                    ->where('product_id', $produk->id)
+                    ->where('original_filename', $namaAsli)
+                    ->latest('id')
+                    ->first();
+
+                $ditolak[] = $namaAsli.' — '.($log?->rejection_reason ?: 'gambar tidak ditambahkan.');
+            }
         }
 
-        return ['antre' => $antre, 'ditolak' => $ditolak];
+        return ['diproses' => $diproses, 'ditolak' => $ditolak];
     }
 
     /**

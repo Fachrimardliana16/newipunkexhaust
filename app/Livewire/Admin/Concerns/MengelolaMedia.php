@@ -21,11 +21,21 @@ trait MengelolaMedia
 {
     // ── Tab 3: media ────────────────────────────────────────────────
 
-    public function diperbaruiBerkasBaru(): void
+    public function updatedBerkasBaru(): void
     {
         $this->pesanTab = null;
         $this->ditolak = [];
         $this->sedangUnggah = false;
+
+        if ($this->produkId !== null && $this->berkasBaru !== []) {
+            $this->unggah();
+        }
+    }
+
+    /** Nama lama dipertahankan agar panggilan lain tetap aman. */
+    public function diperbaruiBerkasBaru(): void
+    {
+        $this->updatedBerkasBaru();
     }
 
     /** Buang satu berkas dari pilihan sebelum antrean dibuat. */
@@ -67,12 +77,13 @@ trait MengelolaMedia
         $this->berkasBaru = [];
         $this->ditolak = $hasil['ditolak'];
 
-        $this->pesan = $hasil['antre'].' file(s) queued for processing.';
+        $this->pesan = $hasil['diproses'] > 0
+            ? $hasil['diproses'].' gambar berhasil ditambahkan.'
+            : 'Tidak ada gambar baru yang ditambahkan.';
         $this->pesanTab = 'media';
 
-        // Berkas selesai diproses oleh pekerja antrean, bukan di sini. Muat
-        // ulang daftar supaya yang sudah selesai langsung tampak.
         $this->muatUlangUrutanMedia();
+        CacheKatalog::tandaiProduk(Product::query()->find($this->produkId), 'media ditambahkan');
     }
 
     public function hapusMedia(int $id): void

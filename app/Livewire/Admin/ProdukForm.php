@@ -3,7 +3,6 @@
 namespace App\Livewire\Admin;
 
 use App\Models\Category;
-use App\Models\MediaUploadLog;
 use App\Models\Product;
 use App\Models\ProductMedia;
 use App\Models\ProductVariant;
@@ -470,20 +469,10 @@ class ProdukForm extends KomponenAdmin
                 ->orderBy('display_order')
                 ->get();
 
-        // Jumlah berkas yang masih diproses di antrean, supaya pengguna tahu
-        // bahwa gambar yang belum muncul bukan hilang.
-        // Hanya berkas milik produk ini. Menghitung antrean seluruh produk akan
-        // menampilkan angka milik produk lain di halaman ini.
-        $sedangDiproses = $this->produkId === null ? 0 : MediaUploadLog::query()
-            ->where('product_id', $this->produkId)
-            ->whereIn('status', ['queued', 'processing'])
-            ->count();
-
         return view('livewire.admin.produk-form', [
             'produk' => $produk,
             'kategori' => Category::query()->terurut()->get(),
             'media' => $media,
-            'sedangDiproses' => $sedangDiproses,
         ])->layout('layouts.admin', [
             'judul' => $produk === null ? 'New Product' : 'Edit '.$produk->title_id,
             'bagian' => __('site.admin.nav.katalog'),
