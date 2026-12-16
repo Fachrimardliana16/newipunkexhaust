@@ -92,8 +92,8 @@ class Dashboard extends KomponenAdmin
             ? route($nama, $parameter)
             : route('admin.dashboard');
 
-        $bolehKatalog = auth()->user()?->role->bisaKelolaKatalog() ?? false;
-        $superAdminPanel = auth()->user()?->role->bisaUbahKredensial() ?? false;
+        $bolehKatalog = auth()->user()?->role->punya('katalog') ?? false;
+        $superAdminPanel = auth()->user()?->role->punya('situs') ?? false;
 
         $pendingTua = Order::query()
             ->where('status', StatusPesanan::Pending->value)

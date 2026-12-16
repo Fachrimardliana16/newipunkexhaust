@@ -112,6 +112,48 @@
         </div>
     </div>
 
+    {{-- ── Backup penuh proyek ───────────────────────────────────── --}}
+    <div class="plate p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="font-medium">Full project backup (source + uploads + database)</p>
+                <p class="mt-0.5 text-sm text-muted">
+                    Zip of all application files (excluding vendor/node_modules), uploaded media,
+                    and a fresh database dump. The 3 newest archives are kept.
+                </p>
+            </div>
+            <button type="button" class="btn btn-outline" wire:click="buatProyek"
+                    wire:loading.attr="disabled" wire:target="buatProyek">
+                <x-ikon name="download" :size="17" />
+                <span wire:loading.remove wire:target="buatProyek">Backup full project</span>
+                <span wire:loading wire:target="buatProyek">Membuat arsip…</span>
+            </button>
+        </div>
+
+        @if (! empty($proyek))
+            <div class="mt-4 divide-y divide-line-soft border-t border-line-soft">
+                @foreach ($proyek as $p)
+                    <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div class="min-w-0">
+                            <p class="tech truncate text-sm">{{ $p['nama'] }}</p>
+                            <p class="mt-0.5 text-xs text-muted">
+                                {{ \Illuminate\Support\Carbon::createFromTimestamp($p['waktu'])->format('d M Y, H:i:s') }}
+                                · {{ number_format($p['ukuran'] / 1024 / 1024, 2) }} MB
+                            </p>
+                        </div>
+                        @php($tautanProyek = $this->urlUnduh($p['nama']))
+                        @if ($tautanProyek !== null)
+                            <a href="{{ $tautanProyek }}" class="btn btn-outline">
+                                <x-ikon name="download" :size="16" />
+                                {{ __('site.admin.cadangan.unduh') }}
+                            </a>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+
     {{-- ── Peringatan penjadwal ──────────────────────────────────── --}}
     <div class="plate border-l-2 border-l-warn p-4 text-sm">
         <p class="font-medium">{{ __('site.admin.cadangan.harian_0200') }}</p>

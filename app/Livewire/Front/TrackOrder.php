@@ -3,6 +3,7 @@
 namespace App\Livewire\Front;
 
 use App\Models\Order;
+use App\Services\Keamanan\KlienRecaptcha;
 use App\Support\PembatasLaju;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\View\View;
@@ -13,6 +14,8 @@ class TrackOrder extends Component
     public string $nomor = '';
 
     public string $email = '';
+
+    public string $recaptchaToken = '';
 
     /** @var array<int, array<string, mixed>> */
     public array $hasil = [];
@@ -56,6 +59,17 @@ class TrackOrder extends Component
             'email.required' => 'Email is required.',
         ]);
 
+        // Verifikasi reCAPTCHA bila Site Key & Secret Key diisi di Pengaturan.
+        $recaptcha = app(KlienRecaptcha::class);
+
+        if ($recaptcha->aktif() && ! $recaptcha->verifikasi($this->recaptchaToken, request()->ip())) {
+            $this->recaptchaToken = '';
+            $this->galat = 'Please complete the reCAPTCHA verification and try again.';
+            $this->dispatch('recaptcha-gagal');
+
+            return;
+        }
+
         $order = Order::query()
             ->where('order_number', trim($this->nomor))
             ->with(['items', 'statusHistory', 'payments'])
@@ -89,7 +103,12 @@ class TrackOrder extends Component
     {
         $toko = Pengaturan::instance();
 
-        return view('livewire.front.track-order')
+        $recaptcha = app(KlienRecaptcha::class);
+
+        return view('livewire.front.track-order', [
+            'recaptchaAktif' => $recaptcha->aktif(),
+            'recaptchaSiteKey' => $recaptcha->siteKey(),
+        ])
             ->title(__('site.order.track').' · '.$toko->teks('site_name'))
             ->layoutData(['tanpaIndeks' => true]);
     }

@@ -1,4 +1,7 @@
-<div>
+<div x-data
+     x-init="if (window.iksanRecaptchaToken) $wire.recaptchaToken = window.iksanRecaptchaToken"
+     x-on:recaptcha-token.window="$wire.recaptchaToken = $event.detail?.token ?? ''"
+     x-on:recaptcha-gagal.window="window.iksanRecaptchaReset && window.iksanRecaptchaReset()">
     <div class="border-b border-slate-200 bg-slate-50">
         <div class="container-page py-10 sm:py-14 lg:py-20">
             <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_27rem] lg:items-center lg:gap-16">
@@ -33,6 +36,24 @@
                             @error('email') <p class="field-error">{{ $message }}</p> @enderror
                         </div>
                     </div>
+
+                    @if ($recaptchaAktif)
+                        <div class="mt-4" wire:ignore>
+                            <div data-recaptcha-wrap class="hidden">
+                                <div class="inline-block rounded-lg bg-white p-1">
+                                    <div id="recaptcha-track"
+                                         data-recaptcha
+                                         data-sitekey="{{ $recaptchaSiteKey }}"
+                                         data-lang="{{ app()->getLocale() }}"></div>
+                                </div>
+                            </div>
+                            <p class="mt-1.5 text-xs text-dim">
+                                This site is protected by reCAPTCHA and the Google
+                                <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" class="underline">Privacy Policy</a> and
+                                <a href="https://policies.google.com/terms" target="_blank" rel="noopener" class="underline">Terms of Service</a> apply.
+                            </p>
+                        </div>
+                    @endif
 
                     <button type="submit" class="btn btn-primary mt-5 w-full" wire:loading.attr="disabled">
                         <span wire:loading.remove wire:target="lacak">{{ __('site.order.track_submit') }}</span>

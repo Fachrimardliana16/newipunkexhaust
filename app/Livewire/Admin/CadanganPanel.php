@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\User;
 use App\Support\CatatanAktivitas;
 use App\Support\Galat;
+use App\Support\PencadangBasisData;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\URL;
@@ -80,6 +81,40 @@ class CadanganPanel extends KomponenAdmin
         }
     }
 
+    /** Membuat arsip backup penuh proyek (source + media + dump basis data). */
+    public function buatProyek(): void
+    {
+        $this->authorize('aturSitus', User::class);
+
+        $this->galat = null;
+        $this->pesan = null;
+        $this->sedangJalan = true;
+
+        try {
+            $kode = Artisan::call('iksan:backup-proyek');
+            $keluaran = trim(Artisan::output());
+
+            if ($kode !== 0) {
+                $this->galat = $keluaran !== '' ? $keluaran : 'Project backup failed.';
+                $this->pesan = null;
+
+                return;
+            }
+
+            $this->pesan = $keluaran !== '' ? $keluaran : 'Project backup created.';
+        } catch (Throwable $e) {
+            $this->galat = __('site.msg.cadangan.gagal', ['pesan' => Galat::denganKode($e)]);
+
+            CatatanAktivitas::catat('backup.gagal', [
+                'sebab' => $e->getMessage(),
+                'dari' => 'panel',
+                'jenis' => 'proyek',
+            ]);
+        } finally {
+            $this->sedangJalan = false;
+        }
+    }
+
     /** Muat ulang daftar cadangan dari disk. */
     public function segarkan(): void
     {
@@ -128,7 +163,10 @@ class CadanganPanel extends KomponenAdmin
             return [];
         }
 
-        $berkas = glob($folder.DIRECTORY_SEPARATOR.'iksan-*.sqlite') ?: [];
+        $berkas = array_values(array_unique(array_merge(
+            glob($folder.DIRECTORY_SEPARATOR.'iksan-*.sqlite') ?: [],
+            glob($folder.DIRECTORY_SEPARATOR.'iksan-*.sql') ?: [],
+        )));
 
         usort($berkas, fn (string $a, string $b) => filemtime($b) <=> filemtime($a));
 
@@ -137,30 +175,44 @@ class CadanganPanel extends KomponenAdmin
         foreach ($berkas as $satu) {
             $ukuran = (int) @filesize($satu);
 
-            // Penjaga sama seperti pada perintah: berkas yang tidak berawalan
-            // "SQLite format 3" bukan cadangan yang bisa dipulihkan. Dinyatakan
-            // terus terang di halaman, bukan disembunyikan, supaya admin tahu
-            // salinan mana yang tidak berguna.
-            $kepala = (string) @file_get_contents($satu, false, null, 0, 16);
-
             $hasil[] = [
                 'nama' => basename($satu),
                 'ukuran' => $ukuran,
                 'waktu' => (int) @filemtime($satu),
-                'sah' => $ukuran >= 1024 && str_starts_with($kepala, 'SQLite format 3'),
+                'sah' => PencadangBasisData::sah($satu),
             ];
         }
 
         return $hasil;
     }
 
+    /**
+     * Daftar arsip backup penuh proyek (zip), terbaru lebih dulu.
+     *
+     * @return array<int, array{nama: string, ukuran: int, waktu: int}>
+     */
+    public function daftarProyek(): array
+    {
+        $folder = storage_path('app/backup');
+        $berkas = glob($folder.DIRECTORY_SEPARATOR.'iksan-proyek-*.zip') ?: [];
+
+        usort($berkas, fn (string $a, string $b) => filemtime($b) <=> filemtime($a));
+
+        return array_map(fn (string $satu): array => [
+            'nama' => basename($satu),
+            'ukuran' => (int) @filesize($satu),
+            'waktu' => (int) @filemtime($satu),
+        ], $berkas);
+    }
+
     public function render(): View
     {
         return view('livewire.admin.cadangan', [
             'cadangan' => $this->daftar(),
+            'proyek' => $this->daftarProyek(),
             'folder' => storage_path('app/backup'),
             'sisaDiskMb' => (int) floor(@disk_free_space(storage_path('app/backup')) / 1024 / 1024),
-            'ukuranDb' => (int) @filesize((string) config('database.connections.'.config('database.default').'.database')),
+            'ukuranDb' => PencadangBasisData::ukuranByte(),
         ])->layout('layouts.admin', [
             'judul' => __('site.admin.cadangan.judul'),
             'bagian' => __('site.admin.nav.sistem'),

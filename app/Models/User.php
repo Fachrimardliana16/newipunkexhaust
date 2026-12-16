@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\PeranPengguna;
 use App\Models\Concerns\PunyaIndeksButa;
 use App\Models\Concerns\PunyaUlid;
 use Database\Factories\UserFactory;
@@ -56,7 +55,6 @@ class User extends Authenticatable
             'two_factor_recovery_codes' => 'encrypted',
 
             'password' => 'hashed',
-            'role' => PeranPengguna::class,
             'is_blocked' => 'boolean',
             'email_verified_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
@@ -86,6 +84,28 @@ class User extends Authenticatable
 
     // ── Peran ───────────────────────────────────────────────────────
 
+    /**
+     * Kolom `role` menyimpan slug peran. Nilai yang dikembalikan adalah model
+     * Role (dari tabel roles) agar peran tambahan dapat dibuat dari panel.
+     */
+    public function getRoleAttribute(mixed $value): Role
+    {
+        $slug = $value instanceof \BackedEnum ? (string) $value->value : (string) ($value ?? 'customer');
+
+        return Role::cari($slug) ?? Role::cari('customer') ?? new Role([
+            'slug' => 'customer', 'name' => 'Customer', 'permissions' => [], 'is_system' => true,
+        ]);
+    }
+
+    public function setRoleAttribute(mixed $value): void
+    {
+        $this->attributes['role'] = match (true) {
+            $value instanceof Role => (string) $value->slug,
+            $value instanceof \BackedEnum => (string) $value->value,
+            default => (string) $value,
+        };
+    }
+
     public function admin(): bool
     {
         return $this->role->bisaMasukPanel();
@@ -93,7 +113,7 @@ class User extends Authenticatable
 
     public function superAdmin(): bool
     {
-        return $this->role === PeranPengguna::SuperAdmin;
+        return $this->role->adalah('super_admin');
     }
 
     public function punyaDuaFaktor(): bool

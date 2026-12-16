@@ -2,33 +2,31 @@
 
 namespace App\Livewire\Admin;
 
-use App\Enums\PeranPengguna;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\BlindIndex;
 use App\Support\CatatanAktivitas;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 
 /**
- * Pengguna & Peran — halaman khusus akun panel.
+ * Pengguna & Peran — akun panel dan peran dinamis.
  *
- * Berbeda dari halaman Pelanggan: di sana yang ditampilkan pembeli, di sini
- * yang ditampilkan orang yang boleh masuk panel. Keduanya sengaja dipisah
- * karena pertanyaannya berbeda — "siapa yang belanja" dan "siapa yang boleh
- * mengubah toko" tidak sebaiknya dijawab dari satu daftar panjang.
- *
- * Perubahan peran dan blokir memakai aturan yang SAMA dengan halaman
- * Pelanggan, bukan salinan yang bisa menyimpang: tidak boleh menaikkan
- * peran sendiri, admin biasa tidak boleh menyentuh super admin, dan super
- * admin terakhir tidak boleh diturunkan. Aturan itu ditegakkan di server
- * lewat KebijakanPanel, bukan disembunyikan dari antarmuka — permintaan
- * Livewire dapat dikirim langsung tanpa melewati tombol.
+ * Dua tab: "Pengguna" untuk akun yang boleh masuk panel, dan "Peran & Hak
+ * Akses" untuk mengatur peran. Empat peran bawaan (Customer, Sales, Admin,
+ * Super Admin) dibuat migrasi; Super Admin dapat menambah peran baru beserta
+ * izinnya, lalu memberikannya ke akun mana pun.
  */
 #[Layout('layouts.admin')]
 class PenggunaPeran extends KomponenAdmin
 {
+    #[Url(as: 'tab', history: true)]
+    public string $tab = 'pengguna';
+
     /** Akun yang sedang dibuka di panel rincian. */
     public ?int $dipilih = null;
 
@@ -44,80 +42,75 @@ class PenggunaPeran extends KomponenAdmin
 
     public string $peranBaru = 'sales';
 
+    // ── Form peran (tab Peran & Hak Akses) ──────────────────────────
+    public string $namaPeranBaru = '';
+
+    /** @var array<int, string> */
+    public array $izinBaru = [];
+
+    /** @var array<int, array<int, string>> izin per id peran kustom */
+    public array $izinRole = [];
+
+    public function mount(): void
+    {
+        foreach (Role::urut() as $peran) {
+            if (! $peran->is_system) {
+                $this->izinRole[$peran->id] = array_values((array) ($peran->permissions ?? []));
+            }
+        }
+
+        $panel = Role::panel();
+        if ($panel !== [] && ! in_array($this->peranBaru, array_map(fn (Role $r): string => $r->slug, $panel), true)) {
+            $this->peranBaru = $panel[0]->slug;
+        }
+    }
+
+    public function aturTab(string $tab): void
+    {
+        if (in_array($tab, ['pengguna', 'peran'], true)) {
+            $this->tab = $tab;
+            $this->pesan = null;
+            $this->resetErrorBag();
+        }
+    }
+
     /** Akun panel: peran selain Pelanggan. */
     public function akunPanel(): Paginator
     {
+        $slugPanel = array_map(fn (Role $r): string => $r->slug, Role::panel());
+
         return User::query()
-            ->whereIn('role', [
-                PeranPengguna::Sales->value,
-                PeranPengguna::Admin->value,
-                PeranPengguna::SuperAdmin->value,
-            ])
+            ->whereIn('role', $slugPanel)
             ->withCount('orders')
             ->orderBy('role')
             ->orderByDesc('id')
             ->paginate(20);
     }
 
-    /** Jumlah akun per peran, untuk ringkasan di kepala halaman. */
+    /** Jumlah akun per slug peran, untuk ringkasan. */
     public function hitungan(): array
     {
-        return [
-            PeranPengguna::Sales->value => User::query()->where('role', PeranPengguna::Sales->value)->count(),
-            PeranPengguna::Admin->value => User::query()->where('role', PeranPengguna::Admin->value)->count(),
-            PeranPengguna::SuperAdmin->value => User::query()->where('role', PeranPengguna::SuperAdmin->value)->count(),
-            PeranPengguna::Customer->value => User::query()->where('role', PeranPengguna::Customer->value)->count(),
-        ];
+        $hasil = [];
+        foreach (Role::urut() as $peran) {
+            $hasil[$peran->slug] = User::query()->where('role', $peran->slug)->count();
+        }
+
+        return $hasil;
     }
 
-    /**
-     * Matriks kewenangan: apa yang boleh dilakukan tiap peran.
-     *
-     * Diambil dari KebijakanPanel supaya tampilan tidak pernah berbeda dari
-     * yang benar-benar ditegakkan di server. Menulis daftar ini dua kali —
-     * sekali di kebijakan, sekali di tampilan — berarti keduanya akan
-     * menyimpang pada perubahan berikutnya.
-     *
-     * Peran dihitung lewat Gate dengan pengguna sungguhan dari basis data.
-     * Membuat User dari larik tidak cukup: kolom `role` ber-cast enum, dan
-     * cast hanya berjalan saat model dibaca dari basis data — bukan saat
-     * dibuat dengan `new User([...])`. Akhirnya setiap pemeriksaan mengembalikan
-     * false dan matriks tampil kosong tanpa gejala kesalahan.
-     *
-     * @return array<int, array{tindakan: string, sales: bool, admin: bool, super: bool}>
-     */
-    public function matriks(): array
-    {
-        $ambil = fn (string $peran): ?User => User::query()->where('role', $peran)->first();
-
-        $sales = $ambil(PeranPengguna::Sales->value);
-        $admin = $ambil(PeranPengguna::Admin->value);
-        $super = $ambil(PeranPengguna::SuperAdmin->value);
-
-        $izin = fn (?User $u, string $kemampuan): bool => $u !== null
-            && Gate::forUser($u)->allows($kemampuan, User::class);
-
-        return [
-            ['tindakan' => 'Process orders, customers, replies', 'sales' => $izin($sales, 'kelolaSales'), 'admin' => $izin($admin, 'kelolaSales'), 'super' => $izin($super, 'kelolaSales')],
-            ['tindakan' => 'Manage products, categories, coupons, couriers', 'sales' => $izin($sales, 'kelolaKatalog'), 'admin' => $izin($admin, 'kelolaKatalog'), 'super' => $izin($super, 'kelolaKatalog')],
-            ['tindakan' => 'Manage site content (hero, gallery, FAQ)', 'sales' => $izin($sales, 'kelolaKonten'), 'admin' => $izin($admin, 'kelolaKonten'), 'super' => $izin($super, 'kelolaKonten')],
-            ['tindakan' => 'Change site settings & payment credentials', 'sales' => $izin($sales, 'aturSitus'), 'admin' => $izin($admin, 'aturSitus'), 'super' => $izin($super, 'aturSitus')],
-            ['tindakan' => 'Unblock IP addresses', 'sales' => $izin($sales, 'bukaBlokir'), 'admin' => $izin($admin, 'bukaBlokir'), 'super' => $izin($super, 'bukaBlokir')],
-            ['tindakan' => 'Change roles & manage panel accounts', 'sales' => $izin($sales, 'kelolaAkun'), 'admin' => $izin($admin, 'kelolaAkun'), 'super' => $izin($super, 'kelolaAkun')],
-        ];
-    }
-
-    /** Tambah akun panel baru (Sales/Admin/Super Admin) oleh Super Admin. */
+    /** Tambah akun panel baru oleh pengelola akun. */
     public function tambahPengguna(): void
     {
         $this->authorize('kelolaAkun', User::class);
         $this->pesan = null;
         $this->resetErrorBag();
 
+        $slugPanel = array_map(fn (Role $r): string => $r->slug, Role::panel());
+
         $this->validate([
             'namaBaru' => ['required', 'string', 'min:2', 'max:80'],
             'emailBaru' => ['required', 'email', 'max:120'],
-            'peranBaru' => ['required', 'in:'.implode(',', [PeranPengguna::Sales->value, PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])],
+            'peranBaru' => ['required', Rule::in($slugPanel)],
             'passwordBaru' => ['required', 'string', 'min:8', 'max:72'],
             'passwordBaruKonfirmasi' => ['required', 'string', 'same:passwordBaru'],
         ], [
@@ -138,11 +131,19 @@ class PenggunaPeran extends KomponenAdmin
             return;
         }
 
+        $peran = Role::cari($this->peranBaru);
+
+        if ($peran === null) {
+            $this->addError('peranBaru', 'Role tidak ditemukan.');
+
+            return;
+        }
+
         $baru = User::query()->create([
             'name' => trim($this->namaBaru),
             'email' => $email,
             'password' => $this->passwordBaru,
-            'role' => PeranPengguna::from($this->peranBaru),
+            'role' => $peran->slug,
         ]);
 
         CatatanAktivitas::catat('pengguna.dibuat', [
@@ -150,8 +151,7 @@ class PenggunaPeran extends KomponenAdmin
         ], auth()->id(), $baru);
 
         $this->reset(['namaBaru', 'emailBaru', 'passwordBaru', 'passwordBaruKonfirmasi']);
-        $this->peranBaru = 'sales';
-        $this->pesan = 'Akun panel ditambahkan: '.$email.' ('.$baru->role->label().').';
+        $this->pesan = 'Akun panel ditambahkan: '.$email.' ('.$peran->label().').';
     }
 
     public function buka(int $id): void
@@ -164,29 +164,19 @@ class PenggunaPeran extends KomponenAdmin
         $this->dipilih = null;
     }
 
-    /**
-     * Mengubah peran akun panel.
-     *
-     * Aturan lengkap ada di halaman Pelanggan; di sini yang diperiksa adalah
-     * hal yang khusus untuk halaman ini: akun yang sedang dipakai tidak boleh
-     * diubah perannya. Bila aturan di Pelanggan berubah, ubah di sana — bukan
-     * di sini — supaya hanya ada satu tempat yang perlu diperiksa.
-     */
+    /** Mengubah peran akun panel. */
     public function ubahPeran(int $id, string $peranBaru): void
     {
         $this->authorize('kelolaAkun', User::class);
 
         $saya = auth()->user();
-        $tujuan = PeranPengguna::tryFrom($peranBaru);
+        $tujuan = Role::cari($peranBaru);
 
         if ($saya === null || $tujuan === null) {
             return;
         }
 
-        // Halaman ini hanya mengelola akun panel. Menjadikan seseorang
-        // Pelanggan dari sini berarti menurunkannya keluar dari panel — itu
-        // tindakan halaman Pelanggan, bukan halaman ini.
-        if ($tujuan === PeranPengguna::Customer) {
+        if (! $tujuan->bisaMasukPanel()) {
             $this->addError('umum', __('site.msg.pengguna.turunkan_lewat_pelanggan'));
 
             return;
@@ -200,31 +190,30 @@ class PenggunaPeran extends KomponenAdmin
 
         $pengguna = User::query()->findOrFail($id);
 
-        if ($pengguna->role === PeranPengguna::Customer) {
+        if ($pengguna->role->adalah('customer')) {
             $this->addError('umum', __('site.msg.pengguna.naikkan_lewat_pelanggan'));
 
             return;
         }
 
-        if (! $saya->role->bisaUbahKredensial()) {
+        if (! $saya->role->punya('akun')) {
             $this->addError('umum', __('site.msg.pelanggan.hanya_super_ubah'));
 
             return;
         }
 
-        if ($pengguna->role->bisaUbahKredensial() && ! $tujuan->bisaUbahKredensial()
-            && User::query()->where('role', PeranPengguna::SuperAdmin->value)->count() <= 1) {
+        if ($pengguna->role->punya('akun') && ! $tujuan->punya('akun') && $this->pengelolaAkunTersisa() <= 1) {
             $this->addError('umum', __('site.msg.pengguna.super_terakhir_turun'));
 
             return;
         }
 
         $lama = $pengguna->role;
-        $pengguna->update(['role' => $tujuan]);
+        $pengguna->update(['role' => $tujuan->slug]);
 
         CatatanAktivitas::catat('pengguna.peran', [
             'dari' => $lama->value,
-            'ke' => $tujuan->value,
+            'ke' => $tujuan->slug,
         ], $saya->id, $pengguna);
 
         $this->pesan = 'Role changed to '.$tujuan->label().'.';
@@ -248,14 +237,14 @@ class PenggunaPeran extends KomponenAdmin
             return;
         }
 
-        if (! $saya->role->bisaUbahKredensial() && $pengguna->role->bisaUbahKredensial()) {
+        if (! $saya->role->punya('akun') && $pengguna->role->punya('akun')) {
             $this->addError('umum', __('site.msg.pelanggan.super_blokir_super'));
 
             return;
         }
 
-        if (! $pengguna->is_blocked && $pengguna->role->bisaUbahKredensial()
-            && User::query()->where('role', PeranPengguna::SuperAdmin->value)->count() <= 1) {
+        if (! $pengguna->is_blocked && $pengguna->role->punya('akun')
+            && $this->pengelolaAkunTersisa() <= 1) {
             $this->addError('umum', __('site.msg.pelanggan.super_terakhir_blokir'));
 
             return;
@@ -273,6 +262,115 @@ class PenggunaPeran extends KomponenAdmin
         $this->pesan = $pengguna->is_blocked ? __('site.msg.pelanggan.diblokir') : 'Account unblocked.';
     }
 
+    private function pengelolaAkunTersisa(): int
+    {
+        $slug = array_map(
+            fn (Role $r): string => $r->slug,
+            array_filter(Role::urut(), fn (Role $r): bool => $r->punya('akun')),
+        );
+
+        return User::query()->whereIn('role', $slug)->count();
+    }
+
+    // ── Manajemen peran dinamis ─────────────────────────────────────
+
+    public function tambahPeran(): void
+    {
+        $this->authorize('kelolaAkun', User::class);
+        $this->pesan = null;
+        $this->resetErrorBag();
+
+        $this->validate([
+            'namaPeranBaru' => ['required', 'string', 'min:2', 'max:60'],
+            'izinBaru' => ['array', 'min:1'],
+            'izinBaru.*' => [Rule::in(array_keys(Role::IZIN))],
+        ], [
+            'namaPeranBaru.required' => 'Nama role wajib diisi.',
+            'izinBaru.min' => 'Pilih minimal satu izin untuk role ini.',
+        ]);
+
+        $dasar = Str::slug($this->namaPeranBaru) ?: 'role';
+        $slug = $dasar;
+        $nomor = 2;
+        while (Role::cari($slug) !== null) {
+            $slug = $dasar.'-'.$nomor;
+            $nomor++;
+        }
+
+        $izin = array_values(array_unique(array_intersect($this->izinBaru, array_keys(Role::IZIN))));
+        $peran = Role::query()->create([
+            'slug' => $slug,
+            'name' => trim($this->namaPeranBaru),
+            'permissions' => $izin,
+            'is_system' => false,
+        ]);
+
+        Role::lupakanCache();
+        $this->izinRole[$peran->id] = $izin;
+        $this->reset(['namaPeranBaru', 'izinBaru']);
+        $this->pesan = 'Role "'.$peran->label().'" dibuat.';
+    }
+
+    public function simpanPeran(int $id): void
+    {
+        $this->authorize('kelolaAkun', User::class);
+        $this->pesan = null;
+        $this->resetErrorBag();
+
+        $peran = Role::query()->findOrFail($id);
+
+        if ($peran->is_system) {
+            $this->addError('umum', 'Role bawaan tidak dapat diubah.');
+
+            return;
+        }
+
+        $izin = array_values(array_unique(array_intersect(
+            (array) ($this->izinRole[$id] ?? []),
+            array_keys(Role::IZIN),
+        )));
+
+        if ($izin === []) {
+            $this->addError('umum', 'Pilih minimal satu izin untuk role ini.');
+
+            return;
+        }
+
+        $peran->update(['permissions' => $izin]);
+        Role::lupakanCache();
+        $this->izinRole[$id] = $izin;
+        $this->pesan = 'Izin role "'.$peran->label().'" disimpan.';
+    }
+
+    public function hapusPeran(int $id): void
+    {
+        $this->authorize('kelolaAkun', User::class);
+        $this->pesan = null;
+        $this->resetErrorBag();
+
+        $peran = Role::query()->findOrFail($id);
+
+        if ($peran->is_system) {
+            $this->addError('umum', 'Role bawaan tidak dapat dihapus.');
+
+            return;
+        }
+
+        $dipakai = User::query()->where('role', $peran->slug)->count();
+
+        if ($dipakai > 0) {
+            $this->addError('umum', 'Role masih dipakai oleh '.$dipakai.' akun. Pindahkan akunnya dulu.');
+
+            return;
+        }
+
+        $nama = $peran->label();
+        $peran->delete();
+        Role::lupakanCache();
+        unset($this->izinRole[$id]);
+        $this->pesan = 'Role "'.$nama.'" dihapus.';
+    }
+
     public function render(): View
     {
         return view('livewire.admin.pengguna-peran', [
@@ -280,7 +378,9 @@ class PenggunaPeran extends KomponenAdmin
             'bagian' => __('site.admin.nav.sistem'),
             'akun' => $this->akunPanel(),
             'hitungan' => $this->hitungan(),
-            'matriks' => $this->matriks(),
+            'peran' => Role::urut(),
+            'panelPeran' => Role::panel(),
+            'kamusIzin' => Role::IZIN,
             'dipilihDetail' => $this->dipilih === null
                 ? null
                 : User::query()->withCount('orders')->find($this->dipilih),

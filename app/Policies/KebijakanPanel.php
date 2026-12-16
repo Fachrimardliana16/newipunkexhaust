@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\PeranPengguna;
 use App\Models\User;
 
 /**
@@ -57,31 +56,31 @@ class KebijakanPanel
     /** Mengelola produk, kategori, kupon, dan kurir: Admin & Super Admin. */
     public function kelolaKatalog(User $user): bool
     {
-        return $user->role->bisaKelolaKatalog();
+        return $user->role->punya('katalog');
     }
 
     /** Mengelola konten situs (hero, galeri, FAQ): Admin & Super Admin. */
     public function kelolaKonten(User $user): bool
     {
-        return $user->role->bisaKelolaKatalog();
+        return $user->role->punya('konten');
     }
 
     /** Mengubah pengaturan situs, termasuk kredensial pembayaran. */
     public function aturSitus(User $user): bool
     {
-        return $user->role->bisaUbahKredensial();
+        return $user->role->punya('situs');
     }
 
     /** Membuka blokir alamat yang dipasang otomatis. */
     public function bukaBlokir(User $user): bool
     {
-        return $user->role->bisaUbahKredensial();
+        return $user->role->punya('blokir');
     }
 
     /** Mengubah peran, memblokir, atau menghapus akun panel. */
     public function kelolaAkun(User $user): bool
     {
-        return $user->role->bisaUbahKredensial();
+        return $user->role->punya('akun');
     }
 
     /**
@@ -99,6 +98,6 @@ class KebijakanPanel
     /** Peran yang boleh melakukan tindakan terbatas, untuk dipakai di antarmuka. */
     public static function bolehAturSitus(?User $user): bool
     {
-        return $user !== null && $user->role === PeranPengguna::SuperAdmin;
+        return $user !== null && $user->role->punya('situs');
     }
 }

@@ -195,7 +195,7 @@
 
                             <x-file-upload model="berkas.{{ $b['kunci'] }}"
                                            accept="image/jpeg,image/png,image/webp,image/avif"
-                                           :compress="$b['kunci'] === 'site_favicon' ? 'favicon' : 'logo'"
+                                           :compress="$b['kunci'] === 'site_favicon' ? 'favicon' : ($b['kunci'] === 'about_gambar' ? 'product' : 'logo')"
                                            :id="'f-'.$b['kunci']"
                                            title="Choose a new image or drop it here"
                                            hint="JPG, PNG, WebP, or AVIF · up to 5 MB" />

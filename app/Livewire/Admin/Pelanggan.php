@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin;
 
-use App\Enums\PeranPengguna;
+use App\Models\Role;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\CatatanAktivitas;
@@ -54,7 +54,7 @@ class Pelanggan extends KomponenAdmin
 
     public function aturPeran(string $nilai): void
     {
-        $this->peran = in_array($nilai, ['semua', ...PeranPengguna::values()], true) ? $nilai : 'semua';
+        $this->peran = in_array($nilai, ['semua', ...Role::slugSemua()], true) ? $nilai : 'semua';
         $this->resetPage();
     }
 
@@ -93,8 +93,8 @@ class Pelanggan extends KomponenAdmin
             return;
         }
 
-        // Admin tidak boleh memblokir super admin.
-        if ($saya !== null && ! $saya->role->bisaUbahKredensial() && $pengguna->role->bisaUbahKredensial()) {
+        // Pengelola akun tidak boleh diblokir oleh yang tidak berwenang.
+        if ($saya !== null && ! $saya->role->punya('akun') && $pengguna->role->punya('akun')) {
             $this->addError('umum', __('site.msg.pelanggan.super_blokir_super'));
 
             return;
@@ -103,7 +103,7 @@ class Pelanggan extends KomponenAdmin
         // Super admin terakhir tidak dapat diblokir, sama seperti tidak dapat
         // diturunkan: tanpa satu pun super admin, tidak ada yang bisa mengelola
         // admin dan kredensial pembayaran.
-        if (! $pengguna->is_blocked && $pengguna->role->bisaUbahKredensial() && $this->superAdminTersisa() <= 1) {
+        if (! $pengguna->is_blocked && $pengguna->role->punya('akun') && $this->superAdminTersisa() <= 1) {
             $this->addError('umum', __('site.msg.pelanggan.super_terakhir_blokir'));
 
             return;
@@ -139,7 +139,7 @@ class Pelanggan extends KomponenAdmin
             return;
         }
 
-        $tujuan = PeranPengguna::tryFrom($peranBaru);
+        $tujuan = Role::cari($peranBaru);
 
         if ($tujuan === null) {
             $this->addError('umum', __('site.msg.pelanggan.peran_tidak_dikenal'));
@@ -155,19 +155,19 @@ class Pelanggan extends KomponenAdmin
             return;
         }
 
-        if (! $saya->role->bisaUbahKredensial()) {
+        if (! $saya->role->punya('akun')) {
             $this->addError('umum', __('site.msg.pelanggan.hanya_super_ubah'));
 
             return;
         }
 
-        if ($pengguna->role === $tujuan) {
+        if ($pengguna->role->adalah($tujuan->slug)) {
             return;
         }
 
         // Menurunkan super admin terakhir akan membuat panel kehilangan satu-
         // satunya akun yang boleh mengelola admin dan kredensial pembayaran.
-        if ($pengguna->role->bisaUbahKredensial() && ! $tujuan->bisaUbahKredensial() && $this->superAdminTersisa() <= 1) {
+        if ($pengguna->role->punya('akun') && ! $tujuan->punya('akun') && $this->superAdminTersisa() <= 1) {
             $this->addError('umum', __('site.msg.pengguna.super_terakhir_turun'));
 
             return;
@@ -175,11 +175,11 @@ class Pelanggan extends KomponenAdmin
 
         $lama = $pengguna->role;
 
-        $pengguna->update(['role' => $tujuan]);
+        $pengguna->update(['role' => $tujuan->slug]);
 
         CatatanAktivitas::catat('pengguna.peran', [
             'dari' => $lama->value,
-            'ke' => $tujuan->value,
+            'ke' => $tujuan->slug,
         ], auth()->id(), $pengguna);
 
         $this->pesan = 'Role changed to '.$tujuan->label().'.';
@@ -209,7 +209,7 @@ class Pelanggan extends KomponenAdmin
             return;
         }
 
-        if ($pengguna->role->bisaUbahKredensial() && $this->superAdminTersisa() <= 1) {
+        if ($pengguna->role->punya('akun') && $this->superAdminTersisa() <= 1) {
             $this->addError('umum', __('site.msg2.pelanggan.super_terakhir_hapus'));
 
             return;
@@ -227,7 +227,9 @@ class Pelanggan extends KomponenAdmin
 
     private function superAdminTersisa(): int
     {
-        return User::query()->where('role', PeranPengguna::SuperAdmin->value)->count();
+        $slug = array_map(fn (Role $r): string => $r->slug, array_filter(Role::urut(), fn (Role $r): bool => $r->punya('akun')));
+
+        return User::query()->whereIn('role', $slug)->count();
     }
 
     public function render(): View
@@ -275,10 +277,11 @@ class Pelanggan extends KomponenAdmin
                     ->get(),
             'jumlah' => [
                 'semua' => User::query()->count(),
-                'pelanggan' => User::query()->where('role', PeranPengguna::Customer->value)->count(),
-                'panel' => User::query()->whereIn('role', [PeranPengguna::Sales->value, PeranPengguna::Admin->value, PeranPengguna::SuperAdmin->value])->count(),
+                'pelanggan' => User::query()->where('role', 'customer')->count(),
+                'panel' => User::query()->where('role', '!=', 'customer')->count(),
                 'diblokir' => User::query()->where('is_blocked', true)->count(),
             ],
+            'daftarPeran' => Role::urut(),
             'superAdminTerakhir' => $this->superAdminTersisa(),
         ])->layout('layouts.admin', ['judul' => 'Customers', 'bagian' => __('site.admin.nav.penjualan')]);
     }

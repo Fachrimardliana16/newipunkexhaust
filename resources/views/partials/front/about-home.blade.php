@@ -5,6 +5,9 @@
     $mediaUtama = $produkUtama?->gambarUtama();
 
     $judul = $toko->teks('about_judul') ?: __('site.home.about_judul');
+    $urlAbout = filled($toko->teks('about_gambar'))
+        ? \App\Models\ProductMedia::urlMedia($toko->teks('about_gambar'))
+        : null;
     $proses = $toko->teks('about_proses');
     $deskripsi = $toko->teks('site_description');
 
@@ -24,7 +27,15 @@
             {{-- Kartu visual: foto produk asli, bukan ilustrasi karangan. --}}
             <div class="lg:col-span-5">
                 <div class="plate overflow-hidden p-2.5">
-                    @if ($mediaUtama && $produkUtama)
+                    @if ($urlAbout)
+                        <div class="overflow-hidden rounded-xl bg-slate-100">
+                            <img src="{{ $urlAbout }}"
+                                 alt="{{ $judul ?: $toko->teks('site_name') }}"
+                                 width="1600" height="1200"
+                                 loading="lazy" decoding="async"
+                                 class="aspect-[4/3] h-full w-full object-cover">
+                        </div>
+                    @elseif ($mediaUtama && $produkUtama)
                         <a href="{{ route('front.products.show', $produkUtama) }}" wire:navigate
                            class="block overflow-hidden rounded-xl bg-slate-100"
                            aria-label="{{ $produkUtama->judul() }}">

@@ -197,11 +197,7 @@ class NotifikasiPush
         // Kedua peran panel (Super Admin dan Admin) dapat memantau pesanan dan
         // stok, jadi keduanya menerima push bila perangkatnya terdaftar.
         User::query()
-            ->whereIn('role', [
-                \App\Enums\PeranPengguna::SuperAdmin->value,
-                \App\Enums\PeranPengguna::Admin->value,
-                \App\Enums\PeranPengguna::Sales->value,
-            ])
+            ->where('role', '!=', 'customer')
             ->get()
             ->each(function (User $admin) use ($judul, $isi, $url): void {
                 $hasil = self::ke($admin, $judul, $isi, $url);

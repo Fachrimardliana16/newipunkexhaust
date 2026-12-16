@@ -33,13 +33,13 @@ class UnduhCadangan
 
         // Membuat cadangan menulis berkas di server, jadi mengunduhnya pun
         // dibatasi pada peran yang sama.
-        abort_unless(auth()->user()->role->bisaUbahKredensial(), 403);
+        abort_unless(auth()->user()->role->punya('situs'), 403);
 
         // Nama berkas datang dari URL dan hanya boleh berupa nama, bukan jalur.
         // Tanpa pemeriksaan ini, "../.env" akan keluar dari folder cadangan.
         $nama = basename($berkas);
 
-        if ($nama !== $berkas || ! preg_match('/^iksan-[\w.-]+\.sqlite$/', $nama)) {
+        if ($nama !== $berkas || ! preg_match('/^iksan-(?:proyek-)?[\w.-]+\.(sqlite|sql|zip)$/', $nama)) {
             abort(404, 'Invalid backup file name.');
         }
 

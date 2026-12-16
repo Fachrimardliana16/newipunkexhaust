@@ -22,7 +22,7 @@
 
                 <div class="flex flex-wrap items-center gap-4">
                     <span class="tech text-xs text-slate-500">
-                        {{ __('site.home.gallery_photos', ['count' => $galeri->count()]) }}
+                        {{ __('site.home.gallery_photos', ['count' => $galeri->total()]) }}
                     </span>
                     <a href="{{ route('front.products.index') }}" wire:navigate
                        class="inline-flex min-h-[44px] items-center text-sm font-semibold text-tech underline-offset-4 hover:underline">
@@ -62,6 +62,12 @@
                         </a>
                     @endforeach
                 </div>
+
+                @if ($galeri->hasPages())
+                    <div class="mt-8">
+                        {{ $galeri->links() }}
+                    </div>
+                @endif
             @else
                 <p class="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-600">
                     No gallery photos yet.

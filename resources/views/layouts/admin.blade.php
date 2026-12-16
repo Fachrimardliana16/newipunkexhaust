@@ -55,8 +55,8 @@
     // baru muncul setelah rutenya terdaftar, jadi menu tidak pernah menautkan
     // halaman yang belum ada.
     $penggunaPanel = auth()->user();
-    $superAdmin = $penggunaPanel !== null && $penggunaPanel->role->bisaUbahKredensial();
-    $bolehKatalog = $penggunaPanel !== null && $penggunaPanel->role->bisaKelolaKatalog();
+    $peranPanel = $penggunaPanel?->role;
+    $bolehIzin = fn (string $izin): bool => $peranPanel !== null && $peranPanel->punya($izin);
 
     // Menu dibatasi per peran di sini, tapi itu TIDAK pengaman.
     //
@@ -88,12 +88,12 @@
                 ['rute' => 'admin.orders.index', 'pola' => 'admin.orders.*', 'ikon' => 'receipt', 'label' => 'Order', 'bawah' => true, 'super' => false],
                 ['rute' => 'admin.carts.index', 'pola' => 'admin.carts.*', 'ikon' => 'cart', 'label' => __('site.admin.nav.keranjang'), 'bawah' => false, 'super' => false],
                 ['rute' => 'admin.customers.index', 'pola' => 'admin.customers.*', 'ikon' => 'users', 'label' => __('site.admin.nav.pelanggan'), 'bawah' => false, 'super' => false],
-                ['rute' => 'admin.blast.index', 'pola' => 'admin.blast.*', 'ikon' => 'mail', 'label' => 'Email Blast', 'bawah' => false, 'super' => true],
+                ['rute' => 'admin.blast.index', 'pola' => 'admin.blast.*', 'ikon' => 'mail', 'label' => 'Email Blast', 'bawah' => false, 'izin' => 'situs'],
             ],
         ],
         [
             'kelompok' => __('site.admin.nav.katalog'),
-            'butuh' => 'operasional',
+            'butuh' => 'katalog',
             'butir' => [
                 ['rute' => 'admin.products.index', 'pola' => 'admin.products.*', 'ikon' => 'box', 'label' => __('site.admin.nav.produk'), 'bawah' => true, 'super' => false],
                 ['rute' => 'admin.categories.index', 'pola' => 'admin.categories.*', 'ikon' => 'tag', 'label' => 'Category', 'bawah' => true, 'super' => false],
@@ -103,7 +103,7 @@
         ],
         [
             'kelompok' => __('site.admin.nav.situs'),
-            'butuh' => 'operasional',
+            'butuh' => 'konten',
             'butir' => [
                 ['rute' => 'admin.hero.index', 'pola' => 'admin.hero.*', 'ikon' => 'image', 'label' => __('site.admin.nav.hero'), 'bawah' => false, 'super' => false],
                 ['rute' => 'admin.gallery.index', 'pola' => 'admin.gallery.*', 'ikon' => 'image', 'label' => 'Gallery', 'bawah' => false, 'super' => false],
@@ -120,29 +120,31 @@
                 // Pengguna & Peran mengelola siapa yang boleh masuk panel.
                 // Admin biasa boleh mengerjakan pesanan dan produk, bukan
                 // menaikkan peran orang lain.
-                ['rute' => 'admin.users.index', 'pola' => 'admin.users.*', 'ikon' => 'shield', 'label' => __('site.admin.nav.pengguna'), 'bawah' => false, 'super' => true],
-                ['rute' => 'admin.settings.index', 'pola' => 'admin.settings.*', 'ikon' => 'sliders', 'label' => 'Setting', 'bawah' => true, 'super' => true],
-                ['rute' => 'admin.security.index', 'pola' => 'admin.security.*', 'ikon' => 'shield', 'label' => __('site.admin.nav.keamanan'), 'bawah' => false, 'super' => true],
-                ['rute' => 'admin.backup.index', 'pola' => 'admin.backup.*', 'ikon' => 'download', 'label' => __('site.admin.nav.cadangan'), 'bawah' => false, 'super' => true],
+                ['rute' => 'admin.users.index', 'pola' => 'admin.users.*', 'ikon' => 'shield', 'label' => __('site.admin.nav.pengguna'), 'bawah' => false, 'izin' => 'akun'],
+                ['rute' => 'admin.settings.index', 'pola' => 'admin.settings.*', 'ikon' => 'sliders', 'label' => 'Setting', 'bawah' => true, 'izin' => 'situs'],
+                ['rute' => 'admin.security.index', 'pola' => 'admin.security.*', 'ikon' => 'shield', 'label' => __('site.admin.nav.keamanan'), 'bawah' => false, 'izin' => 'blokir'],
+                ['rute' => 'admin.backup.index', 'pola' => 'admin.backup.*', 'ikon' => 'download', 'label' => __('site.admin.nav.cadangan'), 'bawah' => false, 'izin' => 'situs'],
             ],
         ],
     ];
 
     // Butir yang rutenya belum terdaftar tidak dirender sama sekali.
-    $menu = collect($menu)->map(function (array $g) use ($superAdmin): array {
+    $menu = collect($menu)->map(function (array $g) use ($bolehIzin): array {
         $g['butir'] = array_values(array_filter(
             $g['butir'],
             fn (array $m): bool => \Illuminate\Support\Facades\Route::has($m['rute'])
-                && (! ($m['super'] ?? false) || $superAdmin),
+                && (! isset($m['izin']) || $bolehIzin($m['izin'])),
         ));
 
         return $g;
-    })->filter(function (array $g) use ($bolehKatalog): bool {
+    })->filter(function (array $g) use ($bolehIzin): bool {
         if ($g['butir'] === []) {
             return false;
         }
 
-        if (($g['butuh'] ?? null) === 'operasional' && ! $bolehKatalog) {
+        $butuh = $g['butuh'] ?? null;
+
+        if ($butuh !== null && ! $bolehIzin($butuh)) {
             return false;
         }
 

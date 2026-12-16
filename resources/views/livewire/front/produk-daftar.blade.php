@@ -32,14 +32,6 @@
                         <span class="badge badge-accent">{{ $jumlahFilterAktif }}</span>
                     @endif
                 </button>
-
-                <label class="visually-hidden" for="urut">{{ __('site.catalog.sort') }}</label>
-                <select id="urut" class="field !w-auto" wire:model.live="urut">
-                    <option value="newest">{{ __('site.catalog.sort_newest') }}</option>
-                    <option value="price_asc">{{ __('site.catalog.sort_price_asc') }}</option>
-                    <option value="price_desc">{{ __('site.catalog.sort_price_desc') }}</option>
-                    <option value="name">{{ __('site.catalog.sort_name') }}</option>
-                </select>
             </div>
         </div>
 
@@ -121,31 +113,30 @@
             </div>
         @endif
 
-        {{-- Panel harga. Selalu terbuka di desktop; di ponsel dibuka tombol
-             Filter dan jumlah saringan yang menyala tampil di tombol itu. --}}
-        <div id="panel-filter" class="{{ $filterTerbuka ? 'block' : 'hidden' }} mt-4 lg:block">
-            <div class="plate flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between">
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
-                    <div>
-                        <label class="label" for="harga-min">{{ __('site.catalog.price_range') }} (USD)</label>
-                        <div class="flex items-center gap-2">
-                            <label class="visually-hidden" for="harga-min">{{ __('site.catalog.min') }}</label>
-                            <input id="harga-min" type="number" inputmode="decimal" min="0" step="1"
-                                   class="field !min-h-[44px] !w-28" placeholder="{{ __('site.catalog.min') }}"
-                                   wire:model.live.debounce.600ms="hargaMin">
-                            <span class="text-slate-400" aria-hidden="true">-</span>
-                            <label class="visually-hidden" for="harga-maks">{{ __('site.catalog.max') }}</label>
-                            <input id="harga-maks" type="number" inputmode="decimal" min="0" step="1"
-                                   class="field !min-h-[44px] !w-28" placeholder="{{ __('site.catalog.max') }}"
-                                   wire:model.live.debounce.600ms="hargaMaks">
-                        </div>
-                    </div>
-                </div>
+        {{-- Toolbar ringkas: harga + urutan dalam satu baris. Di ponsel
+             dibuka lewat tombol Filter; di desktop selalu terlihat. --}}
+        <div id="panel-filter" class="{{ $filterTerbuka ? 'flex' : 'hidden' }} mt-4 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-3 py-2 lg:flex">
+            <div class="flex items-center gap-1.5">
+                <span class="part-no">{{ __('site.catalog.price_range') }} (USD)</span>
+                <label class="visually-hidden" for="harga-min">{{ __('site.catalog.min') }}</label>
+                <input id="harga-min" type="number" inputmode="decimal" min="0" step="1"
+                       class="field !min-h-[38px] !w-20 !px-2 text-sm" placeholder="{{ __('site.catalog.min') }}"
+                       wire:model.live.debounce.600ms="hargaMin">
+                <span class="text-slate-400" aria-hidden="true">–</span>
+                <label class="visually-hidden" for="harga-maks">{{ __('site.catalog.max') }}</label>
+                <input id="harga-maks" type="number" inputmode="decimal" min="0" step="1"
+                       class="field !min-h-[38px] !w-20 !px-2 text-sm" placeholder="{{ __('site.catalog.max') }}"
+                       wire:model.live.debounce.600ms="hargaMaks">
+            </div>
 
-                <button type="button" class="btn btn-ghost" wire:click="bersihkan">
-                    <x-ikon name="refresh" :size="16" />
-                    {{ __('site.catalog.reset') }}
-                </button>
+            <div class="ml-auto flex items-center gap-1.5">
+                <label class="part-no" for="urut">{{ __('site.catalog.sort') }}</label>
+                <select id="urut" class="field !min-h-[38px] !w-auto !py-1 text-sm" wire:model.live="urut">
+                    <option value="newest">{{ __('site.catalog.sort_newest') }}</option>
+                    <option value="price_asc">{{ __('site.catalog.sort_price_asc') }}</option>
+                    <option value="price_desc">{{ __('site.catalog.sort_price_desc') }}</option>
+                    <option value="name">{{ __('site.catalog.sort_name') }}</option>
+                </select>
             </div>
         </div>
 

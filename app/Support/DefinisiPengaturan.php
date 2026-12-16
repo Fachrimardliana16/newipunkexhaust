@@ -34,6 +34,7 @@ class DefinisiPengaturan
             ['site_description', 'Custom and racing exhaust systems for street and track. Every unit is test-fitted before shipping.', $G(GrupPengaturan::Identitas), 'textarea', 'Meta description', false, true],
 
             // ── Tab 2: Page Content ───────────────────────────────────
+            ['about_gambar', null, $G(GrupPengaturan::Konten), 'image', 'About the workshop image', false, true],
             ['about_judul', null, $G(GrupPengaturan::Konten), 'text', 'About page heading', false, true],
             ['about_proses', null, $G(GrupPengaturan::Konten), 'textarea', 'Process paragraph (About)', false, true],
             ['about_langkah_1_judul', null, $G(GrupPengaturan::Konten), 'text', 'Step 1 — heading', false, true],
@@ -137,8 +138,8 @@ class DefinisiPengaturan
             ['low_stock_threshold', '3', $G(GrupPengaturan::Lanjutan), 'number', 'Low stock threshold', false, true],
             ['date_format', 'd M Y', $G(GrupPengaturan::Lanjutan), 'text', 'Date format', false, true],
             ['order_processing_estimate', '1–2 business days', $G(GrupPengaturan::Lanjutan), 'text', 'Order processing estimate (email)', false, true],
-            ['recaptcha_site_key', null, $G(GrupPengaturan::Lanjutan), 'text', 'reCAPTCHA site key (checkout)', false, true],
-            ['recaptcha_secret_key', null, $G(GrupPengaturan::Lanjutan), 'text', 'reCAPTCHA secret key (checkout)', true, false],
+            ['recaptcha_site_key', null, $G(GrupPengaturan::Lanjutan), 'text', 'reCAPTCHA site key (checkout & track)', false, true],
+            ['recaptcha_secret_key', null, $G(GrupPengaturan::Lanjutan), 'text', 'reCAPTCHA secret key (checkout & track)', true, false],
         ];
     }
 

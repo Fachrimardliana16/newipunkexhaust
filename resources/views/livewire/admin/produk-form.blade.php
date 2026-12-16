@@ -56,7 +56,7 @@
                     </a>
                 @endif
 
-                @if (auth()->user()?->role?->bisaUbahKredensial())
+                @if (auth()->user()?->role?->punya('situs'))
                     <a href="{{ route('admin.blast.index', ['produk' => $produk->ulid]) }}"
                        class="btn-icon" title="Email blast this product" aria-label="Email blast this product">
                         <x-ikon name="mail" :size="18" />
