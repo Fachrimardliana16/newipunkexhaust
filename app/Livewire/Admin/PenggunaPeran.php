@@ -154,14 +154,159 @@ class PenggunaPeran extends KomponenAdmin
         $this->pesan = 'Akun panel ditambahkan: '.$email.' ('.$peran->label().').';
     }
 
+    // ── Form edit akun (panel rincian) ──────────────────────────────
+    public string $editNama = '';
+
+    public string $editEmail = '';
+
+    public string $editPassword = '';
+
     public function buka(int $id): void
     {
         $this->dipilih = $id;
+        $this->resetErrorBag();
+
+        $u = User::query()->find($id);
+
+        if ($u !== null) {
+            $this->editNama = (string) $u->name;
+            $this->editEmail = (string) $u->email;
+            $this->editPassword = '';
+        }
     }
 
     public function tutup(): void
     {
         $this->dipilih = null;
+        $this->resetErrorBag();
+    }
+
+    /** Simpan perubahan nama, email, dan (opsional) password akun panel. */
+    public function simpanPengguna(): void
+    {
+        $this->authorize('kelolaAkun', User::class);
+        $this->pesan = null;
+        $this->resetErrorBag();
+
+        if ($this->dipilih === null) {
+            return;
+        }
+
+        $pengguna = User::query()->findOrFail($this->dipilih);
+        $saya = auth()->user();
+
+        $aturan = [
+            'editNama' => ['required', 'string', 'min:2', 'max:80'],
+            'editEmail' => ['required', 'email', 'max:120'],
+        ];
+
+        if (trim($this->editPassword) !== '') {
+            $aturan['editPassword'] = ['string', 'min:8', 'max:72'];
+        }
+
+        $this->validate($aturan, [], [
+            'editNama' => 'Nama',
+            'editEmail' => 'Email',
+            'editPassword' => 'Password baru',
+        ]);
+
+        $email = mb_strtolower(trim($this->editEmail));
+
+        $bentrok = User::query()
+            ->where('email_bidx', BlindIndex::buat($email, 'email_bidx'))
+            ->whereKeyNot($pengguna->getKey())
+            ->exists();
+
+        if ($bentrok) {
+            $this->addError('editEmail', 'Email ini sudah dipakai akun lain.');
+
+            return;
+        }
+
+        if ($saya !== null && ! $saya->role->punya('akun')) {
+            $this->addError('umum', __('site.msg.pelanggan.hanya_super_ubah'));
+
+            return;
+        }
+
+        $namaLama = (string) $pengguna->name;
+        $emailLama = (string) $pengguna->email;
+
+        $data = [
+            'name' => trim($this->editNama),
+            'email' => $email,
+        ];
+
+        if (trim($this->editPassword) !== '') {
+            $data['password'] = trim($this->editPassword);
+        }
+
+        $pengguna->forceFill($data)->save();
+
+        CatatanAktivitas::catat('pengguna.diubah', [
+            'nama_berubah' => $namaLama !== trim($this->editNama),
+            'email_berubah' => $emailLama !== $email,
+            'sandi_diubah' => trim($this->editPassword) !== '',
+        ], $saya?->id, $pengguna);
+
+        $this->editPassword = '';
+        $this->pesan = 'Akun '.$pengguna->name.' disimpan.';
+
+        if ($saya !== null && $saya->id === $pengguna->id) {
+            auth()->setUser($pengguna->fresh());
+        }
+    }
+
+    /** Hapus akun panel. Akun dengan pesanan atau pengelola akun terakhir ditolak. */
+    public function hapusPengguna(int $id): void
+    {
+        $this->authorize('kelolaAkun', User::class);
+        $this->pesan = null;
+        $this->resetErrorBag();
+
+        $saya = auth()->user();
+        $pengguna = User::query()->withCount('orders')->findOrFail($id);
+
+        if ($saya === null || ! $saya->role->punya('akun')) {
+            $this->addError('umum', __('site.msg.pelanggan.hanya_super_ubah'));
+
+            return;
+        }
+
+        if ($saya->id === $pengguna->id) {
+            $this->addError('umum', __('site.msg2.pelanggan.tidak_dapat_dihapus'));
+
+            return;
+        }
+
+        if ($pengguna->role->adalah('customer')) {
+            $this->addError('umum', 'Akun pelanggan dihapus dari halaman Pelanggan.');
+
+            return;
+        }
+
+        if ($pengguna->orders_count > 0) {
+            $this->addError('umum', 'Akun ini punya '.$pengguna->orders_count.' pesanan. Blokir saja, jangan dihapus.');
+
+            return;
+        }
+
+        if ($pengguna->role->punya('akun') && $this->pengelolaAkunTersisa() <= 1) {
+            $this->addError('umum', __('site.msg2.pelanggan.super_terakhir_hapus'));
+
+            return;
+        }
+
+        CatatanAktivitas::catat('pengguna.dihapus', ['peran' => $pengguna->role->value], $saya->id, $pengguna);
+
+        $nama = (string) $pengguna->name;
+        $pengguna->delete();
+
+        if ($this->dipilih === $id) {
+            $this->dipilih = null;
+        }
+
+        $this->pesan = 'Akun '.$nama.' dihapus.';
     }
 
     /** Mengubah peran akun panel. */

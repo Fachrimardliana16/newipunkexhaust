@@ -145,12 +145,29 @@
                                 <td class="tech p-3 text-right">{{ $u->orders_count }}</td>
 
                                 <td class="p-3">
-                                    <div class="flex items-center justify-end gap-1">
-                                        <button type="button" wire:click="buka({{ $u->id }})"
-                                                class="btn-icon btn-icon-sm" title="{{ __('site.admin.pengguna_peran.rincian') }}">
-                                            <x-ikon name="eye" :size="15" />
-                                            <span class="visually-hidden">{{ __('site.admin.pengguna_peran.rincian') }} {{ $u->name }}</span>
+                                    <button type="button" wire:click="buka({{ $u->id }})"
+                                            class="btn-icon btn-icon-sm" title="Edit {{ $u->name }}">
+                                        <x-ikon name="sliders" :size="15" />
+                                        <span class="visually-hidden">Edit {{ $u->name }}</span>
+                                    </button>
+
+                                    <button type="button" wire:click="ubahBlokir({{ $u->id }})"
+                                            wire:confirm="{{ $u->is_blocked ? 'Unblock' : 'Block' }} {{ $u->name }}?"
+                                            class="btn-icon btn-icon-sm hover:text-danger"
+                                            title="{{ $u->is_blocked ? 'Unblock' : 'Block' }}">
+                                        <x-ikon :name="$u->is_blocked ? 'refresh' : 'lock'" :size="15" />
+                                        <span class="visually-hidden">{{ $u->is_blocked ? 'Unblock' : 'Block' }} {{ $u->name }}</span>
+                                    </button>
+
+                                    @if (auth()->id() !== $u->id)
+                                        <button type="button" wire:click="hapusPengguna({{ $u->id }})"
+                                                wire:confirm="Delete account {{ $u->name }}?"
+                                                class="btn-icon btn-icon-sm hover:text-danger"
+                                                title="Delete {{ $u->name }}">
+                                            <x-ikon name="trash" :size="15" />
+                                            <span class="visually-hidden">Delete {{ $u->name }}</span>
                                         </button>
+                                    @endif
 
                                         <button type="button" wire:click="ubahBlokir({{ $u->id }})"
                                                 wire:confirm="{{ $u->is_blocked ? 'Unblock' : 'Block' }} {{ $u->name }}?"
@@ -209,6 +226,34 @@
                 </dl>
 
                 @can('kelolaAkun', \App\Models\User::class)
+                    <form wire:submit="simpanPengguna" class="space-y-3 border-t border-line-soft pt-3">
+                        <p class="part-no">Edit akun</p>
+                        <div class="grid gap-3 sm:grid-cols-3">
+                            <div>
+                                <label class="text-sm" for="edit-nama-{{ $dipilihDetail->id }}">Nama</label>
+                                <input id="edit-nama-{{ $dipilihDetail->id }}" type="text" wire:model="editNama" class="field mt-1" maxlength="80" required autocomplete="off">
+                                @error('editNama') <p class="field-error">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="text-sm" for="edit-email-{{ $dipilihDetail->id }}">Email</label>
+                                <input id="edit-email-{{ $dipilihDetail->id }}" type="email" wire:model="editEmail" class="field mt-1" maxlength="120" required autocomplete="off">
+                                @error('editEmail') <p class="field-error">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="text-sm" for="edit-password-{{ $dipilihDetail->id }}">Password baru (opsional)</label>
+                                <input id="edit-password-{{ $dipilihDetail->id }}" type="password" wire:model="editPassword" class="field mt-1" minlength="8" placeholder="Kosongkan jika tidak diubah" autocomplete="new-password">
+                                @error('editPassword') <p class="field-error">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm" wire:loading.attr="disabled" wire:target="simpanPengguna">
+                                <span wire:loading.remove wire:target="simpanPengguna">Simpan perubahan</span>
+                                <span wire:loading wire:target="simpanPengguna">Menyimpan…</span>
+                            </button>
+                            <button type="button" wire:click="tutup" class="btn btn-outline btn-sm">Tutup</button>
+                        </div>
+                    </form>
+
                     <div class="border-t border-line-soft pt-3">
                         <p class="part-no">{{ __('site.admin.pengguna_peran.ubah_peran') }}</p>
 
