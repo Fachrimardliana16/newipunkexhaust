@@ -355,7 +355,7 @@ h3 {
 }
 
 a {
-    color: #0062ad;
+    color: #b91c1c;
 }
 
 .button {
@@ -365,8 +365,8 @@ a {
 
 .button-blue,
 .button-primary {
-    background-color: #0062ad;
-    border-color: #0062ad;
+    background-color: #dc2626;
+    border-color: #dc2626;
 }
 
 .panel {
@@ -400,5 +400,5 @@ a {
 }
 
 .footer a {
-    color: #0062ad;
+    color: #b91c1c;
 }

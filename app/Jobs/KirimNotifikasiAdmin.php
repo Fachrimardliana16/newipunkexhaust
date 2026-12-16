@@ -49,13 +49,15 @@ class KirimNotifikasiAdmin implements ShouldQueue
             return;
         }
 
-        $tujuan = $this->tujuan();
+        $pembeli = $pesanan->emailPenerima();
+        $tujuan = $this->tujuan($pembeli);
 
         if ($tujuan === []) {
-            // Tidak ada alamat tujuan: bukan kegagalan, hanya belum diatur.
+            // Tidak ada alamat tujuan: bukan kegagalan, hanya belum diatur
+            // atau seluruh alamat admin sama dengan email pembeli.
             // Dicatat sekali supaya tidak menjadi misteri "mengapa tidak ada
             // email padahal pesanan masuk".
-            Log::info('Notifikasi admin dilewati: alamat tujuan belum diisi', [
+            Log::info('Notifikasi admin dilewati: alamat tujuan admin belum diisi atau sama dengan email pembeli', [
                 'pesanan' => $pesanan->order_number,
             ]);
 
@@ -74,7 +76,7 @@ class KirimNotifikasiAdmin implements ShouldQueue
              *
              * Alamatnya disaring sama seperti tujuan: satu alamat salah ketik
              * tidak boleh menggagalkan seluruh pengiriman. */
-            $cc = $this->cc();
+            $cc = $this->cc($pembeli);
 
             if ($cc !== []) {
                 $pesan->cc($cc);
@@ -110,18 +112,25 @@ class KirimNotifikasiAdmin implements ShouldQueue
      *
      * @return array<int, string>
      */
-    private function cc(): array
+    private function cc(?string $pembeli = null): array
     {
         $toko = Pengaturan::instance();
+        $pembeliBawah = mb_strtolower(trim((string) $pembeli));
 
         $kandidat = collect(explode(',', (string) $toko->teks('contact_email_cc', '')))
             ->map(fn (string $s) => trim($s))
             ->filter(fn (string $s) => SurelAman::valid($s))
-            ->unique()
+            ->reject(fn (string $s) => $pembeliBawah !== '' && mb_strtolower($s) === $pembeliBawah)
+            ->unique(fn (string $s) => mb_strtolower($s))
             ->values()
             ->all();
 
-        return array_values(array_diff($kandidat, $this->tujuan()));
+        $tujuanBawah = array_map(fn (string $s) => mb_strtolower($s), $this->tujuan($pembeli));
+
+        return array_values(array_filter(
+            $kandidat,
+            fn (string $s) => ! in_array(mb_strtolower($s), $tujuanBawah, true),
+        ));
     }
 
     /**
@@ -135,41 +144,36 @@ class KirimNotifikasiAdmin implements ShouldQueue
      *
      * @return array<int, string>
      */
-    private function tujuan(): array
+    private function tujuan(?string $pembeli = null): array
     {
         $toko = Pengaturan::instance();
 
-        /* Cadangan dipakai bila alamat utama KOSONG **atau TIDAK SAH**.
+        /* admin_email adalah tujuan utama. contact_email (alamat publik toko)
+         * hanya dipakai sebagai cadangan bila admin_email kosong/tidak sah —
+         * bukan penerima tambahan. Tujuannya ganda: email internal tidak
+         * pernah dikirim ke alamat publik/pembeli tanpa disengaja.
          *
-         * Versi sebelumnya hanya memeriksa kosong:
-         *
-         *     $daftar = $mentah !== '' ? $mentah : $cadangan;
-         *
-         * Akibatnya alamat yang salah ketik — "pemilik@toko" tanpa .test,
-         * atau "bukan-email" — dianggap "sudah diisi", sehingga cadangan
-         * tidak pernah dipakai, dan toko TIDAK menerima email pesanan sama
-         * sekali. Kegagalannya senyap: tidak ada galat, hanya kotak masuk
-         * yang tetap kosong.
-         *
-         * Sekarang: kumpulkan dulu alamat sah dari kolom utama DAN cadangan,
-         * lalu pakai yang ada. Kalau kolom utama berisi satu alamat sah dan
-         * satu rusak, yang sah tetap dipakai.
-         *
-         * Hasilnya larik karena pemilik toko mungkin ingin pesanan masuk ke
-         * lebih dari satu alamat (mis. pemilik + staf gudang). Koma sebagai
-         * pemisah.
+         * Alamat yang sama dengan email pembeli juga dibuang: notifikasi
+         * internal tidak boleh sampai ke kotak masuk pembeli, termasuk saat
+         * pemilik toko menguji checkout memakai alamatnya sendiri.
          *
          * @return array<int, string>
          */
-        $kandidat = array_merge(
-            explode(',', (string) $toko->teks('admin_email', '')),
-            explode(',', (string) $toko->teks('contact_email', '')),
-        );
-
-        return collect($kandidat)
+        $dariAdmin = collect(explode(',', (string) $toko->teks('admin_email', '')))
             ->map(fn (string $s) => trim($s))
-            ->filter(fn (string $s) => SurelAman::valid($s))
-            ->unique()
+            ->filter(fn (string $s) => SurelAman::valid($s));
+
+        if ($dariAdmin->isEmpty()) {
+            $dariAdmin = collect(explode(',', (string) $toko->teks('contact_email', '')))
+                ->map(fn (string $s) => trim($s))
+                ->filter(fn (string $s) => SurelAman::valid($s));
+        }
+
+        $pembeliBawah = mb_strtolower(trim((string) $pembeli));
+
+        return $dariAdmin
+            ->reject(fn (string $s) => $pembeliBawah !== '' && mb_strtolower($s) === $pembeliBawah)
+            ->unique(fn (string $s) => mb_strtolower($s))
             ->values()
             ->all();
     }

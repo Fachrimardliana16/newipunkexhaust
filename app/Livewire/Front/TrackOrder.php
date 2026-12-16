@@ -19,6 +19,15 @@ class TrackOrder extends Component
 
     public ?string $galat = null;
 
+    public function mount(): void
+    {
+        $kode = request()->query('kode');
+
+        if (is_string($kode) && $kode !== '') {
+            $this->nomor = trim($kode);
+        }
+    }
+
     public function lacak(): void
     {
         $this->galat = null;

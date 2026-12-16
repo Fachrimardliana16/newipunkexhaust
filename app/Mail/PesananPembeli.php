@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Enums\MetodePembayaran;
+use App\Enums\StatusPesanan;
 use App\Models\Order;
 use App\Services\Pembayaran\PembayaranManual;
 use App\Support\Pengaturan;
@@ -63,7 +64,7 @@ class PesananPembeli extends Mailable
             self::DIBATALKAN => 'Order cancelled',
             self::ONGKIR => 'Shipping quote ready',
             self::BUKTI_DITOLAK => 'Payment proof needs attention',
-            default => 'Order received',
+            default => 'Order placed — awaiting payment',
         };
 
         return new Envelope(
@@ -75,6 +76,12 @@ class PesananPembeli extends Mailable
     {
         $toko = Pengaturan::instance();
         $snapshot = (array) $this->pesanan->shipping_address_snapshot;
+        $urlPesanan = route('front.order.success', $this->pesanan);
+        $bayarPaypal = $this->pesanan->payment_method === MetodePembayaran::Paypal
+            && $this->pesanan->status === StatusPesanan::Pending;
+
+        $emailToko = trim((string) $toko->teks('contact_email', ''));
+        $teleponToko = trim((string) ($toko->teks('phone_number') ?: $toko->teks('whatsapp_number')));
 
         return new Content(
             markdown: 'mail.pesanan-pembeli',
@@ -85,7 +92,17 @@ class PesananPembeli extends Mailable
                 'nama' => (string) ($snapshot['recipient_name'] ?? 'Customer'),
                 'toko' => $toko,
                 'urlLacak' => route('front.track', ['kode' => $this->pesanan->order_number]),
-                'urlPesanan' => route('front.order.success', $this->pesanan),
+                'urlPesanan' => $urlPesanan,
+                'urlBayar' => $bayarPaypal ? route('front.paypal.start', $this->pesanan) : $urlPesanan,
+                'urlKontak' => route('front.contact'),
+                'emailToko' => $emailToko,
+                'teleponToko' => $teleponToko,
+                'estimasiProses' => trim((string) $toko->teks('order_processing_estimate', '1–2 business days')) ?: '1–2 business days',
+                'pengiriman' => [
+                    'kurir' => trim((string) ($this->pesanan->shipping_courier ?? '')),
+                    'layanan' => trim((string) ($this->pesanan->shipping_service ?? '')),
+                    'resi' => trim((string) ($this->pesanan->tracking_number ?? '')),
+                ],
                 'rekening' => $this->rekening(),
                 'alamat' => $this->alamat($snapshot),
             ],

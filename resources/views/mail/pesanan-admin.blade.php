@@ -20,13 +20,13 @@
 @component('mail::panel')
 **Buyer**
 
-{{ $nama }}
-{{ $telepon }}
+{{ $nama }}<br>
+{{ $telepon }}<br>
 {{ $surel }}
 
 **Ship to**
 
-{{ $alamat }}
+{!! nl2br(e($alamat)) !!}
 @endcomponent
 
 @component('mail::button', ['url' => $urlPanel])

@@ -3,6 +3,7 @@
 use App\Enums\MetodePembayaran;
 use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
+use App\Http\Controllers\LogoEmail;
 use App\Http\Controllers\WebhookPaypal;
 use App\Http\Middleware\BlokirIp;
 use App\Http\Middleware\SetLocale;
@@ -40,6 +41,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware([SetLocale::class, BlokirIp::class])->group(function (): void {
     Route::get('/', Beranda::class)->name('front.home');
+
+    // Logo transparan PNG untuk email (panel menyimpan logo sebagai WebP).
+    Route::get('/email-logo.png', LogoEmail::class)->name('front.email-logo');
 
     Route::get('/products', ProdukDaftar::class)
         ->middleware('laju:search,q')

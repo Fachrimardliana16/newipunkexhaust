@@ -2,13 +2,6 @@
 @php
     $toko = $toko ?? \App\Support\Pengaturan::instance();
 @endphp
-{{-- Header --}}
-<x-slot:header>
-<x-mail::header :url="url('/')">
-{{ $toko->teks('site_name', 'Ipunk Exhaust') }}
-</x-mail::header>
-</x-slot:header>
-
 {{-- Body --}}
 {!! $slot !!}
 
