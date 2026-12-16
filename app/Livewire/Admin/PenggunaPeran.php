@@ -54,7 +54,7 @@ class PenggunaPeran extends KomponenAdmin
     public function mount(): void
     {
         foreach (Role::urut() as $peran) {
-            if (! $peran->is_system) {
+            if (! $peran->adalah('customer')) {
                 $this->izinRole[$peran->id] = array_values((array) ($peran->permissions ?? []));
             }
         }
@@ -319,8 +319,8 @@ class PenggunaPeran extends KomponenAdmin
 
         $peran = Role::query()->findOrFail($id);
 
-        if ($peran->is_system) {
-            $this->addError('umum', 'Role bawaan tidak dapat diubah.');
+        if ($peran->adalah('customer')) {
+            $this->addError('umum', 'Role Customer adalah peran pembeli dan tidak punya akses panel.');
 
             return;
         }
@@ -332,6 +332,12 @@ class PenggunaPeran extends KomponenAdmin
 
         if ($izin === []) {
             $this->addError('umum', 'Pilih minimal satu izin untuk role ini.');
+
+            return;
+        }
+
+        if ($peran->adalah('super_admin') && ! in_array('akun', $izin, true)) {
+            $this->addError('umum', 'Super Admin harus tetap punya izin "Manage users & roles" (akun) agar panel tidak terkunci.');
 
             return;
         }
@@ -350,8 +356,8 @@ class PenggunaPeran extends KomponenAdmin
 
         $peran = Role::query()->findOrFail($id);
 
-        if ($peran->is_system) {
-            $this->addError('umum', 'Role bawaan tidak dapat dihapus.');
+        if (in_array($peran->slug, ['customer', 'super_admin'], true)) {
+            $this->addError('umum', 'Role '.$peran->label().' dilindungi dan tidak dapat dihapus.');
 
             return;
         }

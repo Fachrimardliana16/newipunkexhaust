@@ -292,35 +292,26 @@
                             </p>
                         </div>
 
-                        @if (! $r->is_system)
+                        @if (! $r->adalah('customer'))
                             <div class="flex items-center gap-2">
                                 <button type="button" wire:click="simpanPeran({{ $r->id }})"
                                         class="btn btn-outline btn-sm" wire:loading.attr="disabled" wire:target="simpanPeran({{ $r->id }})">
                                     Simpan izin
                                 </button>
-                                <button type="button" wire:click="hapusPeran({{ $r->id }})"
-                                        wire:confirm="Delete role {{ $r->label() }}?"
-                                        class="btn btn-ghost btn-sm text-danger">
-                                    Hapus
-                                </button>
+                                @if (! $r->adalah('super_admin'))
+                                    <button type="button" wire:click="hapusPeran({{ $r->id }})"
+                                            wire:confirm="Delete role {{ $r->label() }}?"
+                                            class="btn btn-ghost btn-sm text-danger">
+                                        Hapus
+                                    </button>
+                                @endif
                             </div>
                         @endif
                     </div>
 
-                    @if ($r->is_system)
+                    @if ($r->adalah('customer'))
                         <div class="mt-3 flex flex-wrap gap-1.5">
-                            @if ($r->adalah('customer'))
-                                <span class="badge badge-neutral">Tidak punya akses panel (pembeli)</span>
-                            @else
-                                @foreach ($kamusIzin as $kunci => $label)
-                                    @if ($r->punya($kunci))
-                                        <span class="badge badge-neutral gap-1" title="{{ $label }}">
-                                            <x-ikon name="check" :size="11" class="text-ok" />
-                                            {{ $kunci }}
-                                        </span>
-                                    @endif
-                                @endforeach
-                            @endif
+                            <span class="badge badge-neutral">Tidak punya akses panel (pembeli)</span>
                         </div>
                     @else
                         <div class="mt-3 grid gap-2 sm:grid-cols-2">
@@ -334,6 +325,9 @@
                                 </label>
                             @endforeach
                         </div>
+                        @if ($r->adalah('super_admin'))
+                            <p class="mt-2 text-xs text-dim">Super Admin wajib punya izin <code class="tech">akun</code>; role ini tidak dapat dihapus.</p>
+                        @endif
                     @endif
                 </div>
             @endforeach
