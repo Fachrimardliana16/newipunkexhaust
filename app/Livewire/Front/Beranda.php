@@ -37,7 +37,12 @@ class Beranda extends Component
 
             'slides' => HeroSlide::query()->tayang()->get(),
 
-            'kategori' => Category::query()->aktif()->terurut()->take(6)->get(),
+            'kategori' => Category::query()
+                ->aktif()
+                ->terurut()
+                ->whereHas('products', fn ($q) => $q->terbit())
+                ->take(6)
+                ->get(),
 
             'faq' => Faq::query()->beranda()->get(),
 

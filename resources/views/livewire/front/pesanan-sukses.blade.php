@@ -40,6 +40,25 @@
                 </div>
             @endif
 
+            @if (filled($order->tracking_number) || filled($order->shipping_courier))
+                <div class="plate mt-6 p-5 lg:p-6">
+                    <p class="part-no">{{ __('site.order.track') }}</p>
+                    <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                        <div>
+                            <dt class="part-no">{{ __('site.checkout.courier') }}</dt>
+                            <dd class="mt-1 font-medium">{{ $order->shipping_courier ?: '—' }}@if (filled($order->shipping_service)) · {{ $order->shipping_service }}@endif</dd>
+                        </div>
+                        <div>
+                            <dt class="part-no">{{ __('site.order.tracking_number') }}</dt>
+                            <dd class="tech mt-1 break-all font-semibold">{{ $order->tracking_number ?: '—' }}</dd>
+                        </div>
+                    </dl>
+                    <a href="{{ route('front.track', ['kode' => $order->order_number]) }}" class="btn btn-outline mt-4">
+                        {{ __('site.order.track_submit') }}
+                    </a>
+                </div>
+            @endif
+
             {{-- ═══ PAYPAL: pesanan belum dibayar ═══════════════════════════
                  Muncul kalau pembeli memilih PayPal tetapi pesanan PayPal-nya
                  gagal dibuat (PayPal sedang tidak dapat dihubungi), atau ia
