@@ -50,6 +50,12 @@
 
     $berat = $order->beratTotal();
 
+    // Tanggal label memakai tanggal kirim bila sudah ada, bukan tanggal pesanan dibuat.
+    $tanggalLabel = $order->shipped_at ?? $order->created_at;
+
+    // Nomor telepon pengirim: pakai phone_number bila diisi, fallback ke WhatsApp toko.
+    $teleponPengirim = trim((string) $toko->teks('phone_number', '')) ?: trim((string) $toko->teks('whatsapp_number', ''));
+
     $nomorSeri = $nomorSeri ?? 1;
     $totalLabel = $totalLabel ?? 1;
 @endphp
@@ -105,7 +111,7 @@
                     <span class="meta-baris">Weight: {{ $berat > 0 ? number_format($berat) : '—' }} g</span>
                 </td>
                 <td>
-                    <span class="meta-baris">Date: {{ $order->created_at?->format('d M Y') }}</span>
+                    <span class="meta-baris">Date: {{ $tanggalLabel?->format('d M Y') }}</span>
                 </td>
             </tr>
         </table>
@@ -155,7 +161,7 @@
                     <p class="alamat-penerima">{{ $toko->teks('address_full') ?: '—' }}</p>
 
                     <p class="rapat telp-penerima">Phone:</p>
-                    <p class="rapat telp-penerima">{{ $toko->teks('phone_number') ?: '—' }}</p>
+                    <p class="rapat telp-penerima">{{ $teleponPengirim !== '' ? $teleponPengirim : '—' }}</p>
                 </td>
             </tr>
         </table>
