@@ -4,9 +4,12 @@ namespace App\Support;
 
 use App\Models\PushSubscription;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
+use Throwable;
 
 /**
  * Pengirim notifikasi ke admin: web push, dengan surel sebagai cadangan.
@@ -223,12 +226,28 @@ class NotifikasiPush
         // Antrean: mengirim surel di tengah permintaan membuat halaman menunggu
         // SMTP. Notifikasi yang datang terlambat jauh lebih baik daripada
         // halaman yang ikut tertahan.
-        Mail::raw(
-            $isi.PHP_EOL.PHP_EOL.'Buka panel: '.url($url !== '' ? $url : '/admin'),
-            function ($pesan) use ($admin, $judul): void {
-                $pesan->to($admin->email, $admin->name)
-                    ->subject('[Panel] '.$judul);
-            },
+        $subjek = '[Panel] '.$judul;
+        $log = LogSurel::mulai(
+            'push-cadangan:'.(string) Str::uuid(),
+            'push_cadangan',
+            $admin->email,
+            $subjek,
         );
+
+        try {
+            Mail::raw(
+                $isi.PHP_EOL.PHP_EOL.'Buka panel: '.url($url !== '' ? $url : '/admin'),
+                function ($pesan) use ($admin, $subjek): void {
+                    $pesan->to($admin->email, $admin->name)
+                        ->subject($subjek);
+                },
+            );
+            LogSurel::terkirim($log);
+        } catch (Throwable $e) {
+            LogSurel::gagal($log, $e);
+            Log::warning('Surel cadangan notifikasi push gagal', ['sebab' => $e->getMessage()]);
+
+            throw $e;
+        }
     }
 }

@@ -6,6 +6,7 @@ use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
 use App\Jobs\KirimNotifikasiPesanan;
 use App\Models\Courier;
+use App\Models\EmailLog;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Pembayaran\PembayaranManual;
@@ -349,6 +350,12 @@ class PesananDetail extends KomponenAdmin
             'tujuanSah' => $tujuanSah,
             'langkahBerikutnya' => $langkahBerikutnya,
             'daftarKurir' => Courier::aktifNama(),
+            'logEmail' => EmailLog::query()
+                ->where('order_id', $order->id)
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->limit(20)
+                ->get(),
         ])->layout('layouts.admin', ['judul' => 'Order '.$order->order_number, 'bagian' => __('site.admin.nav.penjualan')]);
     }
 }

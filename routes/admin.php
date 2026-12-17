@@ -20,6 +20,7 @@ use App\Livewire\Admin\KeranjangTerbuka;
 use App\Livewire\Admin\KolPerforma;
 use App\Livewire\Admin\Kupon;
 use App\Livewire\Admin\Kurir;
+use App\Livewire\Admin\LogEmail;
 use App\Livewire\Admin\Masuk;
 use App\Livewire\Admin\NotifikasiPerangkat;
 use App\Livewire\Admin\Pelanggan;
@@ -140,6 +141,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('pelanggan', Pelanggan::class)
             ->can('kelolaSales', User::class)
             ->name('customers.index');
+
+        Route::get('email-log', LogEmail::class)
+            ->can('kelolaSales', User::class)
+            ->name('emails.index');
 
         // Halaman ini mengelola siapa yang boleh masuk panel. Menyembunyikan
         // tautan di sidebar tidak menutup apa pun: URL-nya tetap terbuka bagi

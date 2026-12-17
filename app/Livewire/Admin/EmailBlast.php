@@ -7,9 +7,11 @@ use App\Mail\EmailBlast as EmailBlastMail;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\PenerimaBlast;
+use App\Support\LogSurel;
 use App\Support\Pengaturan;
 use App\Support\SurelAman;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Layout;
@@ -101,9 +103,17 @@ class EmailBlast extends KomponenAdmin
 
         $produkId = ctype_digit($this->produk) ? (int) $this->produk : null;
 
+        $batch = (string) Str::ulid();
+
         try {
             foreach ($penerima as $email) {
-                KirimEmailBlast::dispatch($email, trim($this->subjek), trim($this->isi), $produkId);
+                KirimEmailBlast::dispatch(
+                    $email,
+                    trim($this->subjek),
+                    trim($this->isi),
+                    $produkId,
+                    'email-blast:'.$batch.':'.LogSurel::sidik(mb_strtolower($email)),
+                );
             }
         } catch (Throwable $e) {
             Log::error('Gagal mengantrekan email blast', ['sebab' => $e->getMessage()]);
@@ -143,9 +153,18 @@ class EmailBlast extends KomponenAdmin
 
         $produkId = ctype_digit($this->produk) ? (int) $this->produk : null;
 
+        $log = LogSurel::mulai(
+            'email-uji:'.(string) Str::uuid(),
+            'email_uji',
+            $tujuan,
+            '[TEST] '.trim($this->subjek),
+        );
+
         try {
             Mail::to($tujuan)->send(new EmailBlastMail('[TEST] '.trim($this->subjek), trim($this->isi), $produkId));
+            LogSurel::terkirim($log);
         } catch (Throwable $e) {
+            LogSurel::gagal($log, $e);
             Log::error('Email uji blast gagal dikirim', ['sebab' => $e->getMessage()]);
             $this->galat = 'Email uji gagal dikirim. Periksa pengaturan SMTP dan log aplikasi.';
 

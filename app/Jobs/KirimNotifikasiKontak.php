@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\PesanKontakAdmin;
 use App\Models\ContactMessage;
+use App\Support\LogSurel;
 use App\Support\Pengaturan;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -48,14 +49,25 @@ class KirimNotifikasiKontak implements ShouldQueue
             return;
         }
 
+        $mailable = new PesanKontakAdmin($pesan);
+        $log = LogSurel::mulai(
+            'kontak-admin:'.$pesan->id.':'.LogSurel::sidik(implode(',', $tujuan)),
+            'kontak_admin',
+            $tujuan,
+            $mailable->envelope()->subject,
+        );
+
         try {
-            Mail::to($tujuan)->send(new PesanKontakAdmin($pesan));
+            Mail::to($tujuan)->send($mailable);
+            LogSurel::terkirim($log);
 
             Log::info('Notifikasi pesan kontak terkirim', [
                 'pesan_id' => $pesan->id,
                 'tujuan' => count($tujuan),
             ]);
         } catch (Throwable $e) {
+            LogSurel::gagal($log, $e);
+
             Log::warning('Notifikasi pesan kontak gagal', [
                 'pesan_id' => $pesan->id,
                 'sebab' => $e->getMessage(),

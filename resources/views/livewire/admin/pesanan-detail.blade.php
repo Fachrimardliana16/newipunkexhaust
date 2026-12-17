@@ -40,7 +40,7 @@
             {{-- {{ __('site.admin.pesanan_detail.kirim_ulang') }} notifikasi (checklist F8-10). Ditaruh di sebelah
                  cetak karena keduanya dipakai untuk hal yang sama: pembeli
                  mengaku belum menerima apa pun. --}}
-            <div class="flex items-center gap-2">
+            <div id="kirim-ulang" class="flex items-center gap-2">
                 <select wire:model="kejadianKirimUlang" class="field py-1.5 text-sm" aria-label="{{ __('site.admin.pesanan_detail.jenis_notifikasi') }}">
                     <option value="dibuat">Order received</option>
                     <option value="dibayar">Payment received</option>
@@ -328,6 +328,41 @@
                         <p class="badge badge-neutral mt-1">{{ __('site.admin.pesanan_detail.checkout_tamu') }}</p>
                     @endif
                 </div>
+            </div>
+
+            {{-- Pengiriman email untuk pesanan ini --}}
+            <div class="plate p-4">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="part-no">Email delivery</p>
+                    @if (\Illuminate\Support\Facades\Route::has('admin.emails.index'))
+                        <a href="{{ route('admin.emails.index', ['status' => 'gagal']) }}" wire:navigate
+                           class="text-xs text-accent hover:underline">All email logs</a>
+                    @endif
+                </div>
+
+                @forelse ($logEmail as $log)
+                    <div class="mt-2 border-t border-line-soft pt-2 text-xs first:border-0 first:pt-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-medium">{{ $log->labelJenis() }}</span>
+                            <span class="badge {{ $log->gagal() ? 'badge-danger' : ($log->status === 'terkirim' ? 'badge-ok' : 'badge-warn') }}">
+                                {{ $log->labelStatus() }}
+                            </span>
+                        </div>
+                        <p class="mt-0.5 break-words text-muted">{{ $log->penerima }} · attempt {{ $log->percobaan }}</p>
+                        <p class="mt-0.5 text-dim">{{ $log->updated_at?->format('d M Y H:i') }}</p>
+                        @if ($log->gagal())
+                            <p class="mt-1 font-medium text-danger">{{ $log->labelSebab() }}</p>
+                            <p class="mt-0.5 text-muted">{{ $log->saranSebab() }}</p>
+                            @if ($log->pesanUntukPelanggan())
+                                <p class="mt-1 rounded bg-surface p-2 leading-relaxed text-muted">{{ $log->pesanUntukPelanggan() }}</p>
+                            @endif
+                            <a href="{{ route('admin.emails.index', ['status' => 'gagal']) }}" wire:navigate
+                               class="mt-1 inline-flex text-accent hover:underline">Open email log for details</a>
+                        @endif
+                    </div>
+                @empty
+                    <p class="mt-2 text-xs text-muted">No email attempt has been recorded for this order yet.</p>
+                @endforelse
             </div>
 
             {{-- {{ __('site.admin.pesanan_detail.alamat_kirim') }} --}}

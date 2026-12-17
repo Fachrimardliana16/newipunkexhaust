@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Mail\EmailBlast as EmailBlastMail;
+use App\Support\LogSurel;
 use App\Support\SurelAman;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -24,6 +25,7 @@ class KirimEmailBlast implements ShouldQueue
         public readonly string $subjek,
         public readonly string $isi,
         public readonly ?int $produkId = null,
+        public readonly ?string $kunciLog = null,
     ) {}
 
     public function handle(): void
@@ -32,9 +34,19 @@ class KirimEmailBlast implements ShouldQueue
             return;
         }
 
+        $log = LogSurel::mulai(
+            $this->kunciLog ?? 'email-blast:'.LogSurel::sidik($this->email.'|'.$this->subjek.'|'.$this->isi),
+            'email_blast',
+            $this->email,
+            $this->subjek,
+        );
+
         try {
             Mail::to($this->email)->send(new EmailBlastMail($this->subjek, $this->isi, $this->produkId));
+            LogSurel::terkirim($log);
         } catch (Throwable $e) {
+            LogSurel::gagal($log, $e);
+
             Log::warning('Email blast gagal dikirim', [
                 'kejadian' => 'email_blast',
                 'sebab' => $e->getMessage(),

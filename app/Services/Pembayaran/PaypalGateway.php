@@ -795,15 +795,30 @@ class PaypalGateway
             return $payment;
         });
 
-        if ($pesanan->fresh()->status === StatusPesanan::Pending) {
-            app(StatusPesananService::class)->pindah(
-                $pesanan->fresh(),
-                StatusPesanan::Paid,
-                null,
-                'PayPal payment received.',
-            );
+        $terbaru = $pesanan->fresh();
 
-            KirimNotifikasiPesanan::dispatch($pesanan->id, KirimNotifikasiPesanan::KEJADIAN_DIBAYAR);
+        if ($terbaru->status === StatusPesanan::Pending) {
+            try {
+                app(StatusPesananService::class)->pindah(
+                    $terbaru,
+                    StatusPesanan::Paid,
+                    null,
+                    'PayPal payment received.',
+                );
+
+                KirimNotifikasiPesanan::dispatch($pesanan->id, KirimNotifikasiPesanan::KEJADIAN_DIBAYAR);
+            } catch (RuntimeException $e) {
+                // Capture dari halaman kembali dan webhook dapat berjalan
+                // hampir bersamaan. Bila proses lain sudah memindahkan
+                // pesanan ke lunas, ini bukan kegagalan dan notifikasi tidak
+                // boleh dikirim dua kali.
+                $terbaru->refresh();
+
+                if ($terbaru->status !== StatusPesanan::Paid
+                    || $terbaru->payment_status !== StatusPembayaran::Paid) {
+                    throw $e;
+                }
+            }
         }
 
         CatatanAktivitas::catat('paypal.pembayaran-diterima', [

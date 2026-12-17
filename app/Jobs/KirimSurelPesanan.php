@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Jobs\Concerns\MenghubungiPembeli;
 use App\Mail\PesananPembeli;
 use App\Models\Order;
+use App\Support\LogSurel;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -47,14 +48,27 @@ class KirimSurelPesanan implements ShouldQueue
             return;
         }
 
+        $mailable = new PesananPembeli($pesanan, $this->kejadian, $this->catatan);
+        $log = LogSurel::mulai(
+            'pesanan-pembeli:'.$pesanan->id.':'.$this->kejadian.':'.LogSurel::sidik($tujuan),
+            'pesanan_pembeli',
+            $tujuan,
+            $mailable->envelope()->subject,
+            $this->kejadian,
+            $pesanan->id,
+        );
+
         try {
-            Mail::to($tujuan)->send(new PesananPembeli($pesanan, $this->kejadian, $this->catatan));
+            Mail::to($tujuan)->send($mailable);
+            LogSurel::terkirim($log);
 
             Log::info('Notifikasi pesanan terkirim lewat surel', [
                 'pesanan' => $pesanan->order_number,
                 'kejadian' => $this->kejadian,
             ]);
         } catch (Throwable $e) {
+            LogSurel::gagal($log, $e);
+
             Log::warning('Notifikasi surel gagal', [
                 'pesanan' => $pesanan->order_number,
                 'sebab' => $e->getMessage(),

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\PesananAdmin;
 use App\Models\Order;
+use App\Support\LogSurel;
 use App\Support\Pengaturan;
 use App\Support\SurelAman;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -64,25 +65,35 @@ class KirimNotifikasiAdmin implements ShouldQueue
             return;
         }
 
+        /* CC dari pengaturan `contact_email_cc`.
+         *
+         * Berguna saat pesanan perlu diketahui orang kedua — staf gudang
+         * atau pemilik kedua — tanpa menjadikannya penerima utama.
+         * Sebelumnya kolom ini ada di panel tetapi tidak dibaca kode mana
+         * pun, jadi mengisinya tidak berpengaruh apa-apa.
+         *
+         * Alamatnya disaring sama seperti tujuan: satu alamat salah ketik
+         * tidak boleh menggagalkan seluruh pengiriman. */
+        $cc = $this->cc($pembeli);
+        $mailable = new PesananAdmin($pesanan, $this->kejadian);
+        $log = LogSurel::mulai(
+            'pesanan-admin:'.$pesanan->id.':'.$this->kejadian.':'.LogSurel::sidik(implode(',', $tujuan)),
+            'pesanan_admin',
+            array_merge($tujuan, $cc),
+            $mailable->envelope()->subject,
+            $this->kejadian,
+            $pesanan->id,
+        );
+
         try {
             $pesan = Mail::to($tujuan);
-
-            /* CC dari pengaturan `contact_email_cc`.
-             *
-             * Berguna saat pesanan perlu diketahui orang kedua — staf gudang
-             * atau pemilik kedua — tanpa menjadikannya penerima utama.
-             * Sebelumnya kolom ini ada di panel tetapi tidak dibaca kode mana
-             * pun, jadi mengisinya tidak berpengaruh apa-apa.
-             *
-             * Alamatnya disaring sama seperti tujuan: satu alamat salah ketik
-             * tidak boleh menggagalkan seluruh pengiriman. */
-            $cc = $this->cc($pembeli);
 
             if ($cc !== []) {
                 $pesan->cc($cc);
             }
 
-            $pesan->send(new PesananAdmin($pesanan, $this->kejadian));
+            $pesan->send($mailable);
+            LogSurel::terkirim($log);
 
             Log::info('Notifikasi admin terkirim', [
                 'pesanan' => $pesanan->order_number,
@@ -90,6 +101,8 @@ class KirimNotifikasiAdmin implements ShouldQueue
                 'tujuan' => count($tujuan),
             ]);
         } catch (Throwable $e) {
+            LogSurel::gagal($log, $e);
+
             // Dicatat LALU diteruskan. Menelannya membuat antrean menganggap
             // job berhasil dan melewati seluruh percobaan ulang; pesanan tetap
             // tersimpan, dan kegagalan email tidak pernah mengubah statusnya.

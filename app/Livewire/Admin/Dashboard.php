@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Enums\StatusPesanan;
 use App\Models\ContactMessage;
+use App\Models\EmailLog;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -134,6 +135,19 @@ class Dashboard extends KomponenAdmin
                     'nada' => 'steel',
                     'teks' => __('site.msg.dashboard.pesan_belum_dibaca', ['jumlah' => $pesanBaru]),
                     'rute' => $rute('admin.messages.index'),
+                ];
+            }
+
+            $emailGagal = EmailLog::query()
+                ->where('status', EmailLog::STATUS_GAGAL)
+                ->where('created_at', '>=', now()->subDays(7))
+                ->count();
+
+            if ($emailGagal > 0) {
+                $peringatan[] = [
+                    'nada' => 'danger',
+                    'teks' => $emailGagal.' email(s) failed to send in the last 7 days. Open the Email Log to see why and what to tell the customer.',
+                    'rute' => $rute('admin.emails.index'),
                 ];
             }
         }

@@ -13,10 +13,12 @@ use App\Services\Pembayaran\KlienPaypal;
 use App\Services\Pengaturan\PenulisPengaturan;
 use App\Support\Keamanan;
 use App\Support\KomponenPengaturan;
+use App\Support\LogSurel;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
@@ -233,11 +235,21 @@ class PengaturanSitus extends KomponenAdmin
         // yang diuji adalah isian di layar, bukan nilai lama di basis data.
         $this->terapkanKonfigurasiSementara();
 
+        $mailable = new EmailUji($tujuan);
+        $log = LogSurel::mulai(
+            'smtp-uji:'.(string) Str::uuid(),
+            'email_uji',
+            $tujuan,
+            $mailable->envelope()->subject,
+        );
+
         try {
-            Mail::to($tujuan)->send(new EmailUji($tujuan));
+            Mail::to($tujuan)->send($mailable);
+            LogSurel::terkirim($log);
 
             $this->pesanSukses = 'Test email sent to '.$tujuan.'. Check the inbox (and spam folder) in a few minutes.';
         } catch (Throwable $e) {
+            LogSurel::gagal($log, $e);
             Log::error('Test email failed', ['sebab' => $e->getMessage()]);
             $rinci = trim((string) preg_replace('/\s+/', ' ', $e->getMessage()));
             $rinci = mb_substr($rinci, 0, 300);

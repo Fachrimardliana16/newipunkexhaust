@@ -89,6 +89,7 @@
                 ['rute' => 'admin.carts.index', 'pola' => 'admin.carts.*', 'ikon' => 'cart', 'label' => __('site.admin.nav.keranjang'), 'bawah' => false, 'super' => false, 'izin' => 'sales'],
                 ['rute' => 'admin.customers.index', 'pola' => 'admin.customers.*', 'ikon' => 'users', 'label' => __('site.admin.nav.pelanggan'), 'bawah' => false, 'super' => false, 'izin' => 'sales'],
                 ['rute' => 'admin.blast.index', 'pola' => 'admin.blast.*', 'ikon' => 'mail', 'label' => 'Email Blast', 'bawah' => false, 'izin' => 'situs'],
+                ['rute' => 'admin.emails.index', 'pola' => 'admin.emails.*', 'ikon' => 'alert', 'label' => 'Email Log', 'bawah' => false, 'izin' => 'sales'],
             ],
         ],
         [
