@@ -200,26 +200,69 @@ class NotifikasiPush
         // Hanya peran yang memang memantau pesanan atau stok. Peran kustom
         // dengan izin konten saja tidak boleh menerima nomor pesanan/total
         // lewat push atau email hanya karena perangkatnya terdaftar.
+        $gagalPush = [];
+
         User::query()
             ->where('role', '!=', 'customer')
             ->get()
             ->filter(fn (User $admin): bool => $admin->role->punya('sales') || $admin->role->punya('katalog'))
-            ->each(function (User $admin) use ($judul, $isi, $url): void {
+            ->each(function (User $admin) use ($judul, $isi, $url, &$gagalPush): void {
                 $hasil = self::ke($admin, $judul, $isi, $url);
 
-                // Push tidak sampai? Surel sebagai cadangan — kecuali admin
-                // mematikannya. Kekecewaan penting, tetapi tidak boleh
-                // mengganggu halaman yang memicunya, sehingga jalur surel
-                // diletakkan di belakang.
-                if ($hasil['push'] === 0 && SakelarNotifikasi::kirimAktif('push_surel_cadangan')) {
-                    self::kirimSurel($admin, $judul, $isi, $url);
+                if ($hasil['push'] === 0) {
+                    $gagalPush[] = $admin;
                 }
             });
+
+        if ($gagalPush === [] || ! SakelarNotifikasi::kirimAktif('push_surel_cadangan')) {
+            return;
+        }
+
+        // Bila Admin email diisi di Setting → Email (SMTP), semua surel
+        // cadangan diarahkan ke alamat itu — bukan ke akun panel masing-masing
+        // yang jarang dibuka. Bila kosong, perilaku lama dipertahankan:
+        // kirim ke email akun panel yang push-nya gagal.
+        $tujuan = self::tujuanCadangan();
+
+        if ($tujuan !== []) {
+            self::kirimSurel($tujuan, $judul, $isi, $url);
+
+            return;
+        }
+
+        foreach ($gagalPush as $admin) {
+            self::kirimSurel($admin->email, $judul, $isi, $url, $admin->name);
+        }
     }
 
-    private static function kirimSurel(User $admin, string $judul, string $isi, string $url = ''): void
+    /**
+     * Alamat surel cadangan dari pengaturan `admin_email`.
+     *
+     * @return array<int, string>
+     */
+    private static function tujuanCadangan(): array
     {
-        if (! SurelAman::valid($admin->email)) {
+        return collect(explode(',', (string) Pengaturan::instance()->teks('admin_email', '')))
+            ->map(fn (string $s) => trim($s))
+            ->filter(fn (string $s) => SurelAman::valid($s))
+            ->unique(fn (string $s) => mb_strtolower($s))
+            ->values()
+            ->all();
+    }
+
+    /** @param  string|array<int, string>  $tujuan */
+    private static function kirimSurel(
+        string|array $tujuan,
+        string $judul,
+        string $isi,
+        string $url = '',
+        ?string $nama = null,
+    ): void {
+        $daftar = is_array($tujuan)
+            ? array_values(array_filter($tujuan, fn (string $e) => SurelAman::valid($e)))
+            : (SurelAman::valid($tujuan) ? [$tujuan] : []);
+
+        if ($daftar === []) {
             return;
         }
 
@@ -230,15 +273,15 @@ class NotifikasiPush
         $log = LogSurel::mulai(
             'push-cadangan:'.(string) Str::uuid(),
             'push_cadangan',
-            $admin->email,
+            $daftar,
             $subjek,
         );
 
         try {
             Mail::raw(
                 $isi.PHP_EOL.PHP_EOL.'Buka panel: '.url($url !== '' ? $url : '/admin'),
-                function ($pesan) use ($admin, $subjek): void {
-                    $pesan->to($admin->email, $admin->name)
+                function ($pesan) use ($daftar, $subjek, $nama): void {
+                    $pesan->to($daftar, $nama)
                         ->subject($subjek);
                 },
             );
