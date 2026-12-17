@@ -63,185 +63,35 @@
         @endif
 
         {{-- ── Kolom pengaturan ────────────────────────────────────── --}}
-        <div class="plate divide-y divide-line-soft">
-            @foreach ($baris as $b)
-                @php
-                    // Tab notifikasi dipisah dua kelompok: butir yang tampil di
-                    // lonceng panel, dan notifikasi yang keluar ke luar.
-                    $kelompokNotif = $tab !== 'notification'
-                        ? null
-                        : (\Illuminate\Support\Str::startsWith($b['kunci'], 'notif_item_')
-                            ? 'Panel bell items'
-                             : 'Sent notifications');
-
-                    $kelompokTerakhir ??= null;
-                @endphp
-
-                @if ($kelompokNotif !== null && $kelompokNotif !== $kelompokTerakhir)
-                    <div class="bg-sunken px-4 py-2 lg:px-5">
-                        <p class="part-no">{{ $kelompokNotif }}</p>
-                    </div>
-                @endif
-
-                @php($kelompokTerakhir = $kelompokNotif)
-
-                <div class="p-4 lg:p-5" wire:key="kolom-{{ $b['kunci'] }}">
-
-                    <div class="flex items-baseline justify-between gap-3">
-                        <label for="f-{{ $b['kunci'] }}" class="text-sm font-medium">
-                            {{ $b['label'] }}
-                            @if ($b['rahasia'])
-                                <span class="ml-1 align-middle text-dim"><x-ikon name="lock" :size="13" /></span>
-                            @endif
-                        </label>
-
-                        <code class="part-no flex-none">{{ $b['kunci'] }}</code>
-                    </div>
-
-                    @if ($b['kunci'] === 'manual_bank_accounts')
-                        <div class="mt-3 space-y-2">
-                            @foreach ($bankRows as $i => $rek)
-                                <div class="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]" wire:key="rekening-{{ $i }}">
-                                    <input type="text" wire:model="bankRows.{{ $i }}.bank"
-                                           class="field" placeholder="Bank (e.g. BCA)" aria-label="Bank"
-                                           maxlength="80" />
-                                    <input type="text" wire:model="bankRows.{{ $i }}.number"
-                                           class="field tech" placeholder="Account number" aria-label="Account number"
-                                           maxlength="60" />
-                                    <input type="text" wire:model="bankRows.{{ $i }}.holder"
-                                           class="field" placeholder="Account holder" aria-label="Account holder"
-                                           maxlength="120" />
-                                    <button type="button" wire:click="hapusRekening({{ $i }})"
-                                            class="btn-icon text-danger" title="Remove account">
-                                        <x-ikon name="trash" :size="17" />
-                                        <span class="visually-hidden">Remove bank account {{ $i + 1 }}</span>
-                                    </button>
-                                </div>
-                            @endforeach
-
-                            @error('bankRows')
-                                <p class="field-error">{{ $message }}</p>
-                            @enderror
-
-                            <button type="button" wire:click="tambahRekening" class="btn btn-outline btn-sm">
-                                <x-ikon name="plus" :size="15" />
-                                Add bank account
-                            </button>
-                        </div>
-
-                    @elseif ($b['rahasia'])
-                        {{-- Kredensial: {{ __('site.admin.pengaturan.kosong') }} berarti "jangan ubah". Nilai
-                             {{ __('site.admin.pengaturan.tersimpan') }} tidak pernah dikirim ke peramban. --}}
-                        <div class="mt-2 flex flex-wrap items-center gap-2">
-                            <input id="f-{{ $b['kunci'] }}"
-                                   type="password"
-                                   autocomplete="new-password"
-                                   wire:model="nilai.{{ $b['kunci'] }}"
-                                   placeholder="{{ $b['terisi'] ? '•••••••• '.__('site.admin.pengaturan.tersimpan').' — type to replace' : 'not set' }}"
-                                   class="field tech min-w-0 flex-1" />
-
-                            @if ($b['terisi'])
-                                <span class="badge badge-ok flex-none">{{ __('site.admin.pengaturan.tersimpan') }}</span>
-
-                                <button type="button"
-                                        wire:click="hapusKredensial('{{ $b['kunci'] }}')"
-                                        wire:confirm="Delete the stored credentials? This cannot be undone."
-                                        class="btn-icon flex-none text-danger"
-                                        title="Delete stored credentials for {{ $b['label'] }}">
-                                    <x-ikon name="trash" :size="17" />
-                                    <span class="visually-hidden">Delete {{ $b['label'] }}</span>
-                                </button>
-                            @else
-                                <span class="badge badge-neutral flex-none">{{ __('site.admin.pengaturan.kosong') }}</span>
-                            @endif
-                        </div>
-
-                    @elseif ($b['tipe'] === 'boolean')
-                        <label class="mt-3 flex min-h-[44px] cursor-pointer items-center gap-2">
-                            <span class="switch">
-                                <input type="checkbox" wire:model="nilai.{{ $b['kunci'] }}" />
-                                <span></span>
+        @if ($tab === 'notification' && count($kelompokNotif) > 0)
+            <div class="space-y-4">
+                @foreach ($kelompokNotif as $kel)
+                    <section class="plate overflow-hidden">
+                        <div class="flex items-start gap-3 border-b border-line-soft bg-sunken px-4 py-3 lg:px-5">
+                            <span class="mt-0.5 flex-none text-accent">
+                                <x-ikon :name="$kel['ikon']" :size="18" />
                             </span>
-                            <span class="text-sm text-muted">{{ __('site.admin.pengaturan.aktifkan') }}</span>
-                        </label>
-
-                    @elseif ($b['tipe'] === 'select')
-                        <select id="f-{{ $b['kunci'] }}"
-                                wire:model="nilai.{{ $b['kunci'] }}"
-                                class="field mt-2">
-                            <option value="">{{ __('site.admin.pengaturan.belum_dipilih') }}</option>
-                            @foreach ($b['opsi'] as $opsi)
-                                <option value="{{ $opsi }}">{{ $opsi }}</option>
-                            @endforeach
-                        </select>
-
-                    @elseif ($b['tipe'] === 'textarea')
-                        <textarea id="f-{{ $b['kunci'] }}"
-                                  wire:model="nilai.{{ $b['kunci'] }}"
-                                  rows="3"
-                                  class="field mt-2"></textarea>
-
-                    @elseif ($b['tipe'] === 'image')
-                        {{-- Berkas diunggah saat simpan, bukan saat dipilih,
-                             supaya tidak ada berkas tayang sebelum disetujui. --}}
-                        <div class="mt-2 space-y-2">
-                            @if (filled($nilai[$b['kunci']] ?? null))
-                                <img src="{{ \App\Models\ProductMedia::urlMedia($nilai[$b['kunci']]) }}"
-                                     alt="{{ $b['label'] }}"
-                                     class="h-12 w-auto rounded border border-line-soft bg-sunken object-contain p-1" />
-                            @else
-                                <span class="badge badge-neutral">{{ __('site.admin.pengaturan.belum_ada_berkas') }}</span>
-                            @endif
-
-                            <x-file-upload model="berkas.{{ $b['kunci'] }}"
-                                           accept="image/jpeg,image/png,image/webp,image/avif"
-                                           :compress="$b['kunci'] === 'site_favicon' ? 'favicon' : ($b['kunci'] === 'about_gambar' ? 'product' : 'logo')"
-                                           :id="'f-'.$b['kunci']"
-                                           title="Choose a new image or drop it here"
-                                           hint="JPG, PNG, WebP, or AVIF · up to 5 MB" />
-
-                            @if (in_array($b['kunci'], ['site_logo_light', 'site_logo_dark'], true))
-                                <p class="text-xs leading-relaxed text-muted">
-                                    Use a wide image with a transparent background. The logo keeps its
-                                    original ratio and is never cropped.
-                                </p>
-                            @endif
+                            <div class="min-w-0 flex-1">
+                                <p class="part-no">{{ $kel['judul'] }}</p>
+                                <p class="mt-0.5 text-xs text-muted">{{ $kel['deskripsi'] }}</p>
+                            </div>
                         </div>
 
-                        @if ($berkas[$b['kunci']] ?? null)
-                            <p class="tech mt-2 text-xs text-muted" wire:loading.remove
-                               wire:target="berkas.{{ $b['kunci'] }}">
-                                Ready to upload: {{ ukuran_berkas($berkas[$b['kunci']]->getSize()) }}
-                            </p>
-                            <p class="tech mt-2 text-xs text-dim" wire:loading wire:target="berkas.{{ $b['kunci'] }}">
-                                {{ __('site.admin.pengaturan.mengunggah') }}
-                            </p>
-                        @endif
-
-                    @elseif ($b['tipe'] === 'json')
-                        <textarea id="f-{{ $b['kunci'] }}"
-                                  wire:model="nilai.{{ $b['kunci'] }}"
-                                  rows="3"
-                                  spellcheck="false"
-                                  class="field tech mt-2 text-xs"></textarea>
-
-                    @else
-                        <input id="f-{{ $b['kunci'] }}"
-                               type="{{ $b['tipe'] === 'email' ? 'email' : ($b['tipe'] === 'number' ? 'number' : ($b['tipe'] === 'url' ? 'url' : 'text')) }}"
-                               wire:model="nilai.{{ $b['kunci'] }}"
-                               class="field mt-2 {{ $b['tipe'] === 'url' ? 'tech text-xs' : '' }}" />
-                    @endif
-
-                    @error('nilai.'.$b['kunci'])
-                        <p class="field-error">{{ $message }}</p>
-                    @enderror
-
-                    @if ($b['bantuan'])
-                        <p class="mt-2 text-xs text-dim">{{ $b['bantuan'] }}</p>
-                    @endif
-                </div>
-            @endforeach
-        </div>
+                        <div class="divide-y divide-line-soft">
+                            @foreach ($kel['baris'] as $b)
+                                @include('livewire.admin.partials.baris-pengaturan', ['b' => $b, 'sembunyikanKunci' => true])
+                            @endforeach
+                        </div>
+                    </section>
+                @endforeach
+            </div>
+        @else
+            <div class="plate divide-y divide-line-soft">
+                @foreach ($baris as $b)
+                    @include('livewire.admin.partials.baris-pengaturan', ['b' => $b, 'sembunyikanKunci' => false])
+                @endforeach
+            </div>
+        @endif
 
         {{-- ── Tindakan ────────────────────────────────────────────── --}}
         <div class="plate-up sticky bottom-[72px] z-10 flex flex-wrap items-center gap-3 p-3 lg:bottom-4">

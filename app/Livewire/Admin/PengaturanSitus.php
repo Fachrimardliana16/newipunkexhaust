@@ -505,6 +505,7 @@ class PengaturanSitus extends KomponenAdmin
     public function render(): View
     {
         $grup = GrupPengaturan::from($this->tab);
+        $baris = $this->barisTampil($grup);
 
         return view('livewire.admin.pengaturan', [
             'judul' => 'Site Settings',
@@ -514,8 +515,103 @@ class PengaturanSitus extends KomponenAdmin
                 'ikon' => $g->ikon(),
             ]),
             'grup' => $grup,
-            'baris' => $this->barisTampil($grup),
+            'baris' => $baris,
+            'kelompokNotif' => $grup === GrupPengaturan::Notifikasi
+                ? $this->kelompokNotifikasi($baris)
+                : [],
         ])->layout('layouts.admin', ['judul' => 'Site Settings', 'bagian' => __('site.admin.nav.situs')]);
+    }
+
+    /**
+     * Kelompokkan sakelar tab Notifications menjadi kartu terpisah dan urut
+     * sesuai alur kerja: lonceng panel, email pembeli, email admin, lalu push.
+     *
+     * @param  Collection<int, array<string, mixed>>  $baris
+     * @return array<int, array{judul: string, deskripsi: string, ikon: string, baris: Collection<int, array<string, mixed>>}>
+     */
+    private function kelompokNotifikasi(Collection $baris): array
+    {
+        $definisi = [
+            'panel' => [
+                'judul' => 'Panel notifications',
+                'deskripsi' => 'Items shown in the admin panel bell and notification list.',
+                'ikon' => 'bell',
+                'urutan' => [
+                    'notif_item_pesanan_siap_kirim',
+                    'notif_item_hampir_batal',
+                    'notif_item_stok_habis',
+                    'notif_item_stok_menipis',
+                    'notif_item_masuk_keranjang',
+                ],
+            ],
+            'pembeli' => [
+                'judul' => 'Email & WhatsApp to customer',
+                'deskripsi' => 'Order updates sent to the buyer, in order of the order lifecycle.',
+                'ikon' => 'mail',
+                'urutan' => [
+                    'notif_kirim_dibuat',
+                    'notif_kirim_dibayar',
+                    'notif_kirim_dikirim',
+                    'notif_kirim_selesai',
+                    'notif_kirim_batal',
+                    'notif_kirim_ongkir',
+                    'notif_kirim_bukti_ditolak',
+                ],
+            ],
+            'admin' => [
+                'judul' => 'Email to admin',
+                'deskripsi' => 'Internal order alerts sent to Admin email (Settings → Email (SMTP)).',
+                'ikon' => 'shield',
+                'urutan' => [
+                    'notif_kirim_admin_baru',
+                    'notif_kirim_admin_selesai',
+                ],
+            ],
+            'push' => [
+                'judul' => 'Admin device push',
+                'deskripsi' => 'Browser push to subscribed admin devices, with optional email fallback.',
+                'ikon' => 'phone',
+                'urutan' => [
+                    'notif_push_perangkat',
+                    'notif_push_surel_cadangan',
+                ],
+            ],
+        ];
+
+        $tersedia = $baris->keyBy('kunci');
+        $terpakai = [];
+        $hasil = [];
+
+        foreach ($definisi as $kunciKelompok => $kel) {
+            $isi = collect($kel['urutan'])
+                ->map(fn (string $kunci) => $tersedia->get($kunci))
+                ->filter()
+                ->values();
+
+            $terpakai = array_merge($terpakai, $isi->pluck('kunci')->all());
+
+            if ($isi->isNotEmpty()) {
+                $hasil[] = [
+                    'judul' => $kel['judul'],
+                    'deskripsi' => $kel['deskripsi'],
+                    'ikon' => $kel['ikon'],
+                    'baris' => $isi,
+                ];
+            }
+        }
+
+        $sisa = $baris->reject(fn (array $b) => in_array($b['kunci'], $terpakai, true))->values();
+
+        if ($sisa->isNotEmpty()) {
+            $hasil[] = [
+                'judul' => 'Other',
+                'deskripsi' => 'Additional notification settings.',
+                'ikon' => 'info',
+                'baris' => $sisa,
+            ];
+        }
+
+        return $hasil;
     }
 
     /**
@@ -572,6 +668,9 @@ class PengaturanSitus extends KomponenAdmin
             'notif_kirim_dibayar' => 'Sent to the buyer after payment is verified.',
             'notif_kirim_dikirim' => 'Sent to the buyer when an order becomes shipped.',
             'notif_kirim_selesai' => 'Sent to the buyer when the order is completed.',
+            'notif_kirim_batal' => 'Sent to the buyer when the order is cancelled, including the cancellation reason.',
+            'notif_kirim_ongkir' => 'Sent to the buyer when an international shipping quote is ready.',
+            'notif_kirim_bukti_ditolak' => 'Sent to the buyer when a payment proof is rejected so they can upload again.',
             'notif_kirim_admin_baru' => 'Sent to Admin email (Settings → Email) when a new order arrives.',
             'notif_kirim_admin_selesai' => 'Summary email to the admin when an order is completed.',
             'notif_push_perangkat' => __('site.msg2.pengaturan.bantuan_push'),
