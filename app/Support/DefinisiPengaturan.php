@@ -126,6 +126,9 @@ class DefinisiPengaturan
             ['notif_kirim_batal', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Email/WhatsApp when an order is cancelled', false, false],
             ['notif_kirim_ongkir', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Email/WhatsApp when a shipping quote is ready', false, false],
             ['notif_kirim_bukti_ditolak', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Email/WhatsApp when payment proof is rejected', false, false],
+            ['notif_kirim_selesai', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Email/WhatsApp when an order is completed', false, false],
+            ['notif_kirim_admin_baru', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Email to admin when a new order enters', false, false],
+            ['notif_kirim_admin_selesai', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Email to admin when order completed', false, false],
             ['notif_push_perangkat', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Push to admin devices', false, false],
             ['notif_push_surel_cadangan', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Backup email when push fails', false, false],
 

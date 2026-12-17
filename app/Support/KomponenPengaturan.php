@@ -57,10 +57,27 @@ class KomponenPengaturan
             ->flip();
 
         foreach (DefinisiPengaturan::untukGrup($grup) as $b) {
-            [$key, , , $type, $label, $encrypted, $public] = $b;
+            [$key, $default, , $type, $label, $encrypted, $public] = $b;
             $options = $b[7] ?? null;
 
             if ($ada->has($key)) {
+                // Baris boolean yang masih null (ditambahkan setelah baris
+                // lama ada) ditampilkan sebagai mati di formulir padahal
+                // SakelarNotifikasi membacanya sebagai bawaan aktif. Samakan
+                // dengan default definisinya supaya tampilan dan perilaku
+                // tidak saling bertentangan.
+                if ($type === self::TIPE_BOOLEAN && $default !== null) {
+                    $lama = Setting::query()
+                        ->where('group_name', $grup)
+                        ->where('key', $key)
+                        ->first();
+
+                    if ($lama !== null && $lama->getRawOriginal('value') === null) {
+                        $lama->value = (string) $default;
+                        $lama->save();
+                    }
+                }
+
                 continue;
             }
 
@@ -77,7 +94,9 @@ class KomponenPengaturan
 
             // Enkripsi dibaca dari atribut, jadi is_encrypted sudah terisi
             // sebelum value ditetapkan (lihat catatan di SettingSeeder).
-            $setting->value = null;
+            $setting->value = ($type === self::TIPE_BOOLEAN && $default !== null)
+                ? (string) $default
+                : null;
             $setting->save();
         }
     }
