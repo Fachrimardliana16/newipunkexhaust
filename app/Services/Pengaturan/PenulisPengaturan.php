@@ -122,8 +122,11 @@ class PenulisPengaturan
                 $berkas->getRealPath() ?: $berkas->getPathname(),
                 $folder,
                 $namaDasar,
-                lebarMaks: 1600,
-                tinggiMaks: 800,
+                // Logo hanya tampil maksimal ~200 px lebar (navbar, email,
+                // struk). 480 px cukup untuk layar 2x tanpa membawa berkas
+                // 900+ px yang membuang lebar pita di setiap halaman.
+                lebarMaks: 480,
+                tinggiMaks: 240,
             );
 
         $lama = $setting->value;

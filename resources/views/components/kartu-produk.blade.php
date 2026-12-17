@@ -43,7 +43,7 @@
         @if ($media)
             <img src="{{ $media->url('card') }}"
                  srcset="{{ $media->url('thumb') }} 320w, {{ $media->url('card') }} 640w, {{ $media->url('full') }} 1600w"
-                 sizes="(min-width: 1024px) 25vw, 50vw"
+                 sizes="(min-width: 1280px) 294px, (min-width: 1024px) calc(25vw - 27px), calc(50vw - 24px)"
                  width="{{ $media->width ?: 640 }}" height="{{ $media->height ?: 480 }}"
                  alt="{{ $media->alt() }}"
                  loading="lazy" decoding="async"
