@@ -40,8 +40,9 @@ class CacheAset
 
         $jalur = $request->path();
 
-        if (str_starts_with($jalur, 'build/assets/')) {
-            // Ber-hash: aman disimpan lama, dan tidak perlu divalidasi ulang.
+        if (str_starts_with($jalur, 'build/assets/') || str_starts_with($jalur, 'vendor/livewire/')) {
+            // Ber-hash (nama berkas atau parameter ?id= dari manifest): aman
+            // disimpan lama dan tidak perlu divalidasi ulang.
             $response->headers->set('Cache-Control', 'public, max-age=31536000, immutable');
 
             // Catatan terukur di mesin ini: server PHP bawaan (`artisan serve`)

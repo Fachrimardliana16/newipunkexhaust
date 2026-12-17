@@ -113,6 +113,8 @@
      * yang tidak akan terpakai. --}}
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="{{ asset('fonts/plus-jakarta-sans-var-latin.woff2') }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+          href="{{ asset('fonts/sora-var-latin.woff2') }}">
 
     {{-- Toko depan bukan PWA lagi; hanya panel /admin yang dapat dipasang.
          Service worker lama di peramban pengunjung dilepas oleh app.js. --}}
