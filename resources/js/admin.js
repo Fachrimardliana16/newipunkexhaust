@@ -791,3 +791,19 @@ window.addEventListener('favicon-berubah', function (event) {
         link.href = url;
     });
 });
+
+/* ── Kunci scroll halaman selama modal konfirmasi hapus terbuka ──────
+ *
+ * Modal hapus dirender di body lewat teleport dan tidak punya lifecycle
+ * sendiri di komponen halaman. Server mengirim event saat modal dibuka,
+ * ditutup, atau setelah penghapusan berhasil; listener ini hanya menambah
+ * dan melepas kelas overflow-hidden pada body.
+ */
+function aturKunciScrollModal(aktif) {
+    document.body.classList.toggle('overflow-hidden', aktif);
+}
+
+window.addEventListener('kunci-scroll-modal', function () { aturKunciScrollModal(true); });
+window.addEventListener('lepas-scroll-modal', function () { aturKunciScrollModal(false); });
+window.addEventListener('livewire:navigating', function () { aturKunciScrollModal(false); });
+window.addEventListener('livewire:navigated', function () { aturKunciScrollModal(false); });

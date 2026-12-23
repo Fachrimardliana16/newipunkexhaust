@@ -103,6 +103,9 @@ abstract class KomponenAdmin extends Component
             'argumen' => array_values($argumen),
             'pesan' => $pesan !== '' ? $pesan : 'Delete this data? This cannot be undone.',
         ];
+
+        // Kunci scroll halaman belakang selama dialog terbuka (lihat admin.js).
+        $this->dispatch('kunci-scroll-modal');
     }
 
     public function batalKonfirmasiHapus(): void
@@ -110,6 +113,8 @@ abstract class KomponenAdmin extends Component
         $this->hapusTertunda = null;
         $this->passwordKonfirmasi = '';
         $this->resetErrorBag('passwordKonfirmasi');
+
+        $this->dispatch('lepas-scroll-modal');
     }
 
     public function konfirmasiHapus(): void
@@ -136,6 +141,8 @@ abstract class KomponenAdmin extends Component
         $this->hapusTertunda = null;
         $this->passwordKonfirmasi = '';
         $this->resetErrorBag('passwordKonfirmasi');
+
+        $this->dispatch('lepas-scroll-modal');
 
         if (! preg_match('/^(hapus|bersihkan)/', $metode) || ! method_exists($this, $metode)) {
             abort(404);

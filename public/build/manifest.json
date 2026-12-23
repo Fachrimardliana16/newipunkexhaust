@@ -1,6 +1,6 @@
 {
   "resources/css/admin.css": {
-    "file": "assets/admin-BLP5il0H.css",
+    "file": "assets/admin-DCFEmdnS.css",
     "src": "resources/css/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -9,7 +9,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-DFh-4mFj.css",
+    "file": "assets/app-BgMYGHQc.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -18,7 +18,7 @@
     ]
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-Cnkv7GxW.js",
+    "file": "assets/admin-Cme2snWc.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true
