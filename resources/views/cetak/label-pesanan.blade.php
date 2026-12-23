@@ -56,6 +56,28 @@
     // Nomor telepon pengirim: pakai phone_number bila diisi, fallback ke WhatsApp toko.
     $teleponPengirim = trim((string) $toko->teks('phone_number', '')) ?: trim((string) $toko->teks('whatsapp_number', ''));
 
+    // Identitas toko untuk kepala dan kaki label. Situs diambil dari host
+    // aplikasi (bukan teks tetap) supaya label produksi dan demo tidak
+    // menunjuk alamat yang salah.
+    $namaToko = $toko->teks('site_name', 'Ipunk Exhaust');
+    $situsToko = preg_replace('#^https?://#', '', rtrim(url('/'), '/')) ?: '';
+    $emailToko = trim((string) $toko->teks('contact_email', ''));
+
+    $instagramToko = '';
+    $instagramMentah = trim((string) $toko->teks('social_instagram', ''));
+
+    if ($instagramMentah !== '' && $toko->boolean('social_instagram_visible', false)) {
+        $jalurInstagram = trim((string) parse_url($instagramMentah, PHP_URL_PATH), '/');
+        $instagramToko = $jalurInstagram !== '' ? '@'.explode('/', $jalurInstagram)[0] : $instagramMentah;
+    }
+
+    $kontakToko = collect([
+        $situsToko,
+        $emailToko,
+        $teleponPengirim,
+        $instagramToko !== '' ? 'Instagram '.$instagramToko : '',
+    ])->filter()->implode('  ·  ');
+
     $nomorSeri = $nomorSeri ?? 1;
     $totalLabel = $totalLabel ?? 1;
 @endphp
@@ -72,11 +94,15 @@
 
         <table class="kepala-label">
             <tr>
-                <td>
+                <td class="kepala-merek">
                     {{-- Logo toko, sumbernya satu dengan invoice dan surat jalan. --}}
                     @include('cetak._logo-toko')
+                    @if ($situsToko !== '')
+                        <p class="rapat situs-toko">{{ $situsToko }}</p>
+                    @endif
                 </td>
                 <td class="kanan">
+                    <p class="rapat label-atas">Shipping label</p>
                     <span class="kurir">{{ $order->shipping_courier ?: 'KURIR' }}</span>
                 </td>
             </tr>
@@ -87,7 +113,7 @@
                 <img src="{{ $barcode }}" alt="Barcode {{ $sumberBarcode }}">
             @endif
             <p class="rapat resi-baris">
-                TRACKING : {{ $sumberBarcode }}@if ($totalLabel > 1) <span class="kecil">({{ $nomorSeri }}/{{ $totalLabel }})</span>@endif
+                <span class="tracking-label">TRACKING</span> {{ $sumberBarcode }}@if ($totalLabel > 1) <span class="kecil">({{ $nomorSeri }}/{{ $totalLabel }})</span>@endif
             </p>
             @if ($nomorResi === '')
                 <p class="rapat kecil">Tracking number not set — using order number.</p>
@@ -105,13 +131,19 @@
             </p>
         </div>
 
-        <table class="dua-kolom" style="border-top:1.5px solid #000">
+        <table class="meta-kolom" style="border-top:1.5px solid #000">
             <tr>
                 <td class="sisi-kiri">
-                    <span class="meta-baris">Weight: {{ $berat > 0 ? number_format($berat) : '—' }} g</span>
+                    <span class="meta-label">Weight</span>
+                    <span class="meta-baris">{{ $berat > 0 ? number_format($berat) : '—' }} g</span>
+                </td>
+                <td class="sisi-kiri">
+                    <span class="meta-label">Items</span>
+                    <span class="meta-baris">{{ $order->jumlahItem() }} pcs</span>
                 </td>
                 <td>
-                    <span class="meta-baris">Date: {{ $tanggalLabel?->format('d M Y') }}</span>
+                    <span class="meta-label">Date</span>
+                    <span class="meta-baris">{{ $tanggalLabel?->format('d M Y') }}</span>
                 </td>
             </tr>
         </table>
@@ -128,14 +160,14 @@
             @endforeach
 
             @if ($order->items->count() > 2)
-                <p class="rapat isi-baris">&bull; +{{ $order->items->count() - 2 }} more items</p>
+                <p class="rapat isi-baris">&bull; +{{ $order->items->count() - 2 }} more items ({{ $order->jumlahItem() }} pcs total)</p>
             @endif
         </div>
 
         <table class="dua-kolom" style="border-top:1.5px solid #000">
             <tr>
                 <td class="sisi-kiri">
-                    <p class="rapat nama-penerima">Recipient:</p>
+                    <p class="rapat label-blok">Ship to</p>
                     <p class="rapat nama-penerima">{{ $alamat['recipient_name'] ?? $order->namaPenerima() }}</p>
 
                     <p class="alamat-penerima">
@@ -151,17 +183,18 @@
                         @endif
                     </p>
 
-                    <p class="rapat telp-penerima">Phone:</p>
-                    <p class="rapat telp-penerima">{{ $telepon ?: '—' }}</p>
+                    <p class="rapat telp-penerima"><span class="telp-label">Phone</span> {{ $telepon ?: '—' }}</p>
                 </td>
                 <td>
-                    <p class="rapat nama-penerima">Sender:</p>
-                    <p class="rapat nama-penerima">{{ $toko->teks('site_name', 'Ipunk Exhaust') }}</p>
+                    <p class="rapat label-blok">From</p>
+                    <p class="rapat nama-penerima">{{ $namaToko }}</p>
 
                     <p class="alamat-penerima">{{ $toko->teks('address_full') ?: '—' }}</p>
 
-                    <p class="rapat telp-penerima">Phone:</p>
-                    <p class="rapat telp-penerima">{{ $teleponPengirim !== '' ? $teleponPengirim : '—' }}</p>
+                    <p class="rapat telp-penerima"><span class="telp-label">Phone</span> {{ $teleponPengirim !== '' ? $teleponPengirim : '—' }}</p>
+                    @if ($emailToko !== '')
+                        <p class="rapat kontak-kecil">{{ $emailToko }}</p>
+                    @endif
                 </td>
             </tr>
         </table>
@@ -175,7 +208,20 @@
             </div>
         @endif
 
-        <div class="bagian">
+        <div class="bagian kaki-label-area">
+            <table class="kaki-grid">
+                <tr>
+                    <td class="kaki-kiri">
+                        <p class="rapat kaki-merek">{{ $namaToko }}</p>
+                    </td>
+                    <td class="kanan kaki-kanan">
+                        <p class="rapat kaki-tegas">Thank you for your order</p>
+                    </td>
+                </tr>
+            </table>
+            @if ($kontakToko !== '')
+                <p class="rapat kontak-kecil kontak-tegas kaki-kontak">{{ $kontakToko }}</p>
+            @endif
             <p class="rapat kaki-label">*Sender must obtain proof of handover from the courier.</p>
         </div>
 

@@ -99,7 +99,7 @@
     .kotak-label { border: 1.5px solid #000; }
 
     .kepala-label { width: 100%; border-collapse: collapse; }
-    .kepala-label td { padding: 3.2mm 4mm; vertical-align: middle; }
+    .kepala-label td { padding: 2.2mm 4mm; vertical-align: middle; }
     .kepala-label .kanan { text-align: right; }
 
     .logo-toko { max-width: 34mm; max-height: 6mm; }
@@ -113,7 +113,7 @@
         text-transform: uppercase;
     }
 
-    .bagian { border-top: 1.5px solid #000; padding: 3.2mm 4mm; }
+    .bagian { border-top: 1.5px solid #000; padding: 2mm 4mm; }
 
     .barcode { text-align: center; }
     .barcode img { width: 124mm; height: 20mm; display: block; margin: 0 auto; }
@@ -125,7 +125,7 @@
     .layanan-baris { font-size: 12.5px; font-weight: 700; margin-top: 1mm; }
 
     .dua-kolom { width: 100%; border-collapse: collapse; }
-    .dua-kolom td { width: 50%; padding: 3.2mm 4mm; vertical-align: top; }
+    .dua-kolom td { width: 50%; padding: 2.2mm 4mm; vertical-align: top; }
     .dua-kolom td.sisi-kiri { border-right: 1.5px solid #000; }
 
     .meta-baris { font-size: 12px; font-weight: 700; }
@@ -178,4 +178,64 @@
     .catatan-baris { font-size: 12px; line-height: 1.4; }
 
     .kaki-label { font-size: 9.5px; font-style: italic; line-height: 1.3; }
+
+    /* ── Identitas toko pada label pengiriman ──────────────────────────
+       Menambahkan website, surel, telepon, dan tagline supaya label terbaca
+       sebagai dokumen resmi toko, bukan sekadar kertas tempel. Ukuran huruf
+       kecil dipilih agar penambahan ini tidak mendorong label A5 ke halaman
+       kedua meski isinya dua barang, catatan, dan tanda air SALINAN. */
+    .kepala-merek { line-height: 1.15; }
+    .situs-toko {
+        font-size: 8.5px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin-top: 1mm;
+    }
+    .label-atas {
+        font-size: 7.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #333;
+        margin-bottom: 1.2mm;
+    }
+    .tracking-label { font-size: 10px; letter-spacing: 0.08em; }
+
+    .meta-kolom { width: 100%; border-collapse: collapse; }
+    .meta-kolom td { width: 33.33%; padding: 1.6mm 4mm; vertical-align: top; }
+    .meta-kolom td.sisi-kiri { border-right: 1px solid #000; }
+    .meta-label {
+        font-size: 7.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #333;
+        margin-right: 1mm;
+    }
+
+    .label-blok {
+        font-size: 7.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #333;
+        margin-bottom: 0.8mm;
+    }
+    .telp-label {
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #333;
+    }
+        .kontak-kecil { font-size: 8px; line-height: 1.35; }
+    .kontak-tegas { font-weight: 700; }
+
+    .kaki-label-area { background-color: #f5f5f4; padding: 1.8mm 4mm; }
+    .kaki-grid { width: 100%; border-collapse: collapse; }
+    .kaki-grid td { padding: 0; vertical-align: top; }
+    .kaki-merek { font-size: 11px; font-weight: 700; line-height: 1.2; }
+    .kaki-tegas { font-size: 9.5px; font-weight: 700; line-height: 1.2; }
+    .kaki-kontak { margin-top: 0.8mm; }
+    .kaki-label-area .kaki-label { margin-top: 0.8mm; font-size: 9px; }
 </style>
