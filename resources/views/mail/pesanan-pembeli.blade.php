@@ -51,6 +51,12 @@ Thank you for your order **{{ $pesanan->order_number }}**.
 
 @endif
 
+@if (filled($pesanKustom ?? null))
+@component('mail::panel')
+{!! nl2br(e($pesanKustom)) !!}
+@endcomponent
+@endif
+
 @if (filled($catatan))
 @component('mail::panel')
 {{ $catatan }}
@@ -113,6 +119,10 @@ View order
 
 Need help? Contact us at @if ($emailToko !== '')<a href="mailto:{{ $emailToko }}" style="color: #b91c1c; text-decoration: underline;">{{ $emailToko }}</a>@if ($teleponToko !== '') or {{ $teleponToko }}@endif @elseif ($teleponToko !== ''){{ $teleponToko }} @else <a href="{{ $urlKontak }}" style="color: #b91c1c; text-decoration: underline;">our contact page</a> @endif.
 
+@if (filled($footerKustom ?? null))
+{!! nl2br(e($footerKustom)) !!}
+
+@endif
 Regards,
 {{ $toko->teks('site_name', 'Ipunk Exhaust') }}
 @endcomponent

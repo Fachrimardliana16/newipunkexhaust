@@ -675,6 +675,17 @@ class PengaturanSitus extends KomponenAdmin
             'notif_kirim_admin_selesai' => 'Summary email to the admin when an order is completed.',
             'notif_push_perangkat' => __('site.msg2.pengaturan.bantuan_push'),
             'notif_push_surel_cadangan' => 'If push cannot be delivered — no subscribed device or the push service is down — send an email to the admin instead.',
+            'email_pembeli_dibuat',
+            'email_pembeli_dibayar',
+            'email_pembeli_dikirim',
+            'email_pembeli_selesai',
+            'email_pembeli_dibatalkan',
+            'email_pembeli_ongkir',
+            'email_pembeli_bukti_ditolak' => 'Optional. Shown as a highlighted box in the customer email for this stage. Leave empty to keep the default message. Placeholders are replaced when the email is sent.',
+            'email_pembeli_footer' => 'Optional. Appears near the bottom of every customer order email, before the signature.',
+            'email_admin_baru',
+            'email_admin_selesai' => 'Optional. Shown as a highlighted box in the admin order email. Leave empty to keep the default message. Placeholders are replaced when the email is sent.',
+            'email_admin_footer' => 'Optional. Appears near the bottom of every admin order email.',
             default => null,
         };
     }

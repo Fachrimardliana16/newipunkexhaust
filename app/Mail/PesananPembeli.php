@@ -7,6 +7,7 @@ use App\Enums\StatusPesanan;
 use App\Models\Order;
 use App\Services\Pembayaran\PembayaranManual;
 use App\Support\Pengaturan;
+use App\Support\TemplateEmail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -82,6 +83,7 @@ class PesananPembeli extends Mailable
 
         $emailToko = trim((string) $toko->teks('contact_email', ''));
         $teleponToko = trim((string) ($toko->teks('phone_number') ?: $toko->teks('whatsapp_number')));
+        $nama = (string) ($snapshot['recipient_name'] ?? 'Customer');
 
         return new Content(
             markdown: 'mail.pesanan-pembeli',
@@ -89,7 +91,9 @@ class PesananPembeli extends Mailable
                 'kejadian' => $this->kejadian,
                 'pesanan' => $this->pesanan,
                 'catatan' => $this->catatan,
-                'nama' => (string) ($snapshot['recipient_name'] ?? 'Customer'),
+                'nama' => $nama,
+                'pesanKustom' => TemplateEmail::pelanggan($this->kejadian, $this->pesanan, $nama),
+                'footerKustom' => TemplateEmail::footerPelanggan($this->pesanan, $nama),
                 'toko' => $toko,
                 'urlLacak' => route('front.track', ['kode' => $this->pesanan->order_number]),
                 'urlPesanan' => $urlPesanan,

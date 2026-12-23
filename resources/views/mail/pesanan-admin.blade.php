@@ -17,6 +17,12 @@
 @endforeach
 @endcomponent
 
+@if (filled($pesanKustom ?? null))
+@component('mail::panel')
+{!! nl2br(e($pesanKustom)) !!}
+@endcomponent
+@endif
+
 @component('mail::panel')
 **Buyer**
 
@@ -37,5 +43,9 @@ Open in panel
 Verify payment for this order in the panel before processing it.
 @endif
 
+@if (filled($footerKustom ?? null))
+{!! nl2br(e($footerKustom)) !!}
+
+@endif
 {{ $toko->teks('site_name', 'Ipunk Exhaust') }}
 @endcomponent

@@ -62,6 +62,25 @@
             </div>
         @endif
 
+        {{-- ── Email templates: penjelasan sebelum kolom ───────────── --}}
+        @if ($tab === 'email_template')
+            <div class="plate p-4 text-sm">
+                <p class="part-no">Email Templates</p>
+                <p class="mt-2 leading-relaxed text-muted">
+                    Add your own message for each order stage and a footer note for customer and admin emails.
+                    Order details, item lists, addresses, totals, and action buttons are generated automatically.
+                    Leave a field empty to send the default email without an extra message.
+                </p>
+                <p class="mt-3 text-xs leading-relaxed text-dim">
+                    Available placeholders:
+                    <code>{order_number}</code>, <code>{customer_name}</code>, <code>{total}</code>,
+                    <code>{site_name}</code>, <code>{status}</code>, <code>{payment_method}</code>,
+                    <code>{payment_deadline}</code>, <code>{processing_time}</code>,
+                    <code>{courier}</code>, <code>{tracking_number}</code>.
+                </p>
+            </div>
+        @endif
+
         {{-- ── Kolom pengaturan ────────────────────────────────────── --}}
         @if ($tab === 'notification' && count($kelompokNotif) > 0)
             <div class="space-y-4">

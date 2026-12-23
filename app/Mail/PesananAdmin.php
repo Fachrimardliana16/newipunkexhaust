@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Order;
 use App\Support\Pengaturan;
+use App\Support\TemplateEmail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -65,6 +66,7 @@ class PesananAdmin extends Mailable
     {
         $toko = Pengaturan::instance();
         $snapshot = (array) $this->pesanan->shipping_address_snapshot;
+        $nama = (string) ($snapshot['recipient_name'] ?? '-');
 
         return new Content(
             markdown: 'mail.pesanan-admin',
@@ -72,7 +74,9 @@ class PesananAdmin extends Mailable
                 'kejadian' => $this->kejadian,
                 'pesanan' => $this->pesanan,
                 'toko' => $toko,
-                'nama' => (string) ($snapshot['recipient_name'] ?? '-'),
+                'nama' => $nama,
+                'pesanKustom' => TemplateEmail::admin($this->kejadian, $this->pesanan, $nama),
+                'footerKustom' => TemplateEmail::footerAdmin($this->pesanan, $nama),
                 'telepon' => (string) ($snapshot['phone_number'] ?? '-'),
                 'surel' => (string) ($this->pesanan->guest_email ?: $this->pesanan->user?->email ?: '-'),
                 'alamat' => $this->alamat($snapshot),

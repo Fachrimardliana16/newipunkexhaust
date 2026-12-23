@@ -10,6 +10,7 @@ enum GrupPengaturan: string
     case Sosial = 'social';
     case Pembayaran = 'payment';
     case Email = 'email';
+    case TemplateEmail = 'email_template';
     case Notifikasi = 'notification';
     case Lanjutan = 'advanced';
 
@@ -22,6 +23,7 @@ enum GrupPengaturan: string
             self::Sosial => 'Social Media',
             self::Pembayaran => 'Payment',
             self::Email => 'Email (SMTP)',
+            self::TemplateEmail => 'Email Templates',
             self::Notifikasi => 'Notifications',
             self::Lanjutan => 'Advanced',
         };
@@ -36,6 +38,7 @@ enum GrupPengaturan: string
             self::Sosial => 'share',
             self::Pembayaran => 'card',
             self::Email => 'mail',
+            self::TemplateEmail => 'mail',
             self::Notifikasi => 'bell',
             self::Lanjutan => 'gear',
         };
