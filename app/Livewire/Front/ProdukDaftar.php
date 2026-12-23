@@ -142,6 +142,9 @@ class ProdukDaftar extends Component
                     .' and product_variants.is_active = 1) desc',
                 ))
                 ->when($this->urut === 'name', fn ($q) => $q->orderBy('title_id'))
+                // Saat mencari dengan urutan bawaan, hasil paling relevan
+                // ditaruh di atas; tanggal terbit menjadi pemutus seri.
+                ->when($this->urut === 'newest' && filled(trim($this->kata)), fn ($q) => $q->relevan($this->kata))
                 ->when($this->urut === 'newest', fn ($q) => $q->orderByDesc('published_at'))
                 ->paginate($this->perHalaman),
         );

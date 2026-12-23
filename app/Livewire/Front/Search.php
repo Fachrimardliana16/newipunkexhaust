@@ -45,6 +45,7 @@ class Search extends Component
                 $produk = Product::query()
                     ->terbit()
                     ->cari($this->kata)
+                    ->relevan($this->kata)
                     ->with(['media'])
                     ->take(5)
                     ->get();

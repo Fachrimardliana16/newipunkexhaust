@@ -104,58 +104,106 @@ class Product extends Model
 
         $kata = trim((string) $kata);
 
-        // Pembeli berbahasa Inggris mencari "exhaust"; katalog lama memakai
-        // judul "Knalpot". Tanpa padanan ini, kata paling penting di toko ini
-        // menghasilkan nol hasil. Padanan berlaku dua arah.
-        //
-        // Bukan str_ireplace berpasangan: fungsi itu mengganti berurutan,
-        // sehingga "exhaust" -> "knalpot" lalu "knalpot" -> "exhaust" lagi,
-        // dan hasil akhirnya sama dengan kata asli. Callback memilih arah
-        // sekali untuk setiap kata.
-        $sinonim = preg_replace_callback(
-            '/\b(exhaust|knalpot)\b/i',
-            fn (array $cocok): string => mb_strtolower($cocok[0]) === 'exhaust' ? 'knalpot' : 'exhaust',
-            $kata,
-        ) ?? $kata;
-
-        $istilah = collect([$kata, $sinonim])
-            ->flatMap(fn (string $t): array => array_merge(
-                [$t],
-                preg_split('/\s+/', $t) ?: [],
-            ))
-            ->map(fn (string $t): string => trim($t))
+        // Setiap kata kunci wajib cocok (AND), bukan salah satu (OR).
+        // Sebelumnya "manifold yaris" dikembalikan sebagai seluruh manifold
+        // karena setiap kata dipisah menjadi syarat OR — hasilnya penuh barang
+        // yang tidak diminta. Frasa utuh juga tidak lagi dijadikan syarat
+        // terpisah: kata-katanya sudah diwajibkan satu per satu, dan urutan
+        // kata yang berbeda ("yaris manifold") tetap menemukan produk yang sama.
+        $istilah = collect(preg_split('/\s+/u', $kata) ?: [])
+            ->map(fn (string $t): string => trim(preg_replace('/[%_\\\\]+/', ' ', $t) ?? ''))
             ->filter(fn (string $t): bool => mb_strlen($t) >= 2)
             ->unique()
             ->take(6)
             ->values();
 
+        if ($istilah->isEmpty()) {
+            return $query;
+        }
+
         return $query->where(function (Builder $q) use ($istilah): void {
             foreach ($istilah as $satu) {
-                // Judul, SKU, dan ringkasan tidak terenkripsi, jadi LIKE aman.
-                // excerpt_en ikut dicari: kolom itulah yang dibaca pembeli
-                // berbahasa Inggris, dan sebelumnya terlewat.
-                //
-                // Karakter wildcard dibuang dari istilah, bukan di-escape
-                // dengan backslash: SQLite tidak menganggap backslash sebagai
-                // escape tanpa klausa ESCAPE, sehingga "%" yang diketik
-                // pembeli berubah menjadi pencarian seluruh katalog.
-                $bersih = trim(preg_replace('/[%_\\\\]+/', ' ', $satu) ?? '');
+                // Pembeli berbahasa Inggris mencari "exhaust"; katalog lama
+                // memakai judul "Knalpot". Padanan berlaku dua arah. Bentuk
+                // jamak sederhana ("headers", "manifolds") juga menemukan
+                // bentuk tunggalnya.
+                $varian = collect([$satu, mb_strtolower($satu)])
+                    ->flatMap(function (string $t): array {
+                        $hasil = [$t];
 
-                if ($bersih === '') {
-                    continue;
-                }
+                        if ($t === 'exhaust') {
+                            $hasil[] = 'knalpot';
+                        } elseif ($t === 'knalpot') {
+                            $hasil[] = 'exhaust';
+                        }
 
-                $pola = '%'.$bersih.'%';
+                        if (mb_strlen($t) > 3 && str_ends_with($t, 's')) {
+                            $hasil[] = mb_substr($t, 0, -1);
+                        }
 
-                $q->orWhere(function (Builder $sub) use ($pola): void {
-                    $sub->where('title_id', 'like', $pola)
-                        ->orWhere('title_en', 'like', $pola)
-                        ->orWhere('sku', 'like', $pola)
-                        ->orWhere('excerpt_id', 'like', $pola)
-                        ->orWhere('excerpt_en', 'like', $pola);
+                        return $hasil;
+                    })
+                    ->unique()
+                    ->values();
+
+                $q->where(function (Builder $grup) use ($varian): void {
+                    foreach ($varian as $index => $satuVarian) {
+                        // Judul, SKU, dan ringkasan tidak terenkripsi, jadi
+                        // LIKE aman. excerpt_en ikut dicari: kolom itulah yang
+                        // dibaca pembeli berbahasa Inggris.
+                        //
+                        // Karakter wildcard dibuang, bukan di-escape dengan
+                        // backslash: SQLite tidak menganggap backslash sebagai
+                        // escape tanpa klausa ESCAPE, sehingga "%" yang diketik
+                        // pembeli berubah menjadi pencarian seluruh katalog.
+                        $pola = '%'.$satuVarian.'%';
+
+                        $cocok = function (Builder $sub) use ($pola): void {
+                            $sub->where('title_id', 'like', $pola)
+                                ->orWhere('title_en', 'like', $pola)
+                                ->orWhere('sku', 'like', $pola)
+                                ->orWhere('excerpt_id', 'like', $pola)
+                                ->orWhere('excerpt_en', 'like', $pola);
+                        };
+
+                        $index === 0 ? $grup->where($cocok) : $grup->orWhere($cocok);
+                    }
                 });
             }
         });
+    }
+
+    /**
+     * Urutkan hasil pencarian dari yang paling relevan.
+     *
+     * Kecocokan judul/SKU persis di atas, lalu judul berawalan frasa, judul
+     * yang memuat frasa, SKU, dan terakhir kecocokan di ringkasan/kolom lain.
+     * Dipakai hanya saat pengurutan bawaan (terbaru) sedang aktif; pilihan
+     * urutan pembeli (harga, nama) tetap dihormati.
+     */
+    public function scopeRelevan(Builder $query, ?string $kata): Builder
+    {
+        $frasa = mb_strtolower(trim(preg_replace(
+            '/\s+/u',
+            ' ',
+            preg_replace('/[%_\\\\]+/', ' ', trim((string) $kata)) ?? '',
+        ) ?? ''));
+
+        if (mb_strlen($frasa) < 2) {
+            return $query;
+        }
+
+        $pola = '%'.$frasa.'%';
+
+        return $query->orderByRaw(
+            'CASE'
+            .' WHEN LOWER(title_id) = ? OR LOWER(title_en) = ? OR LOWER(sku) = ? THEN 0'
+            .' WHEN LOWER(title_id) LIKE ? OR LOWER(title_en) LIKE ? THEN 1'
+            .' WHEN LOWER(title_id) LIKE ? OR LOWER(title_en) LIKE ? THEN 2'
+            .' WHEN LOWER(sku) LIKE ? THEN 3'
+            .' ELSE 4 END',
+            [$frasa, $frasa, $frasa, $frasa.'%', $frasa.'%', $pola, $pola, $pola],
+        );
     }
 
     /** Stok dapat dijual = stok fisik dikurangi yang ditahan pesanan berjalan. */
