@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\Cart;
 use App\Models\ProductLike;
 use App\Models\ProductVariant;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -77,13 +78,68 @@ class KeranjangTerbuka extends KomponenAdmin
      */
     public function bersihkanKedaluwarsa(): void
     {
-        $jumlah = Cart::query()
+        $this->authorize('hapusData', User::class);
+
+        $id = Cart::query()
             ->where('updated_at', '<=', now()->subDays(7))
-            ->delete();
+            ->pluck('id');
+
+        $jumlah = $this->hapusKeranjang($id->all());
 
         $this->dispatch('notifikasi-diperbarui');
 
         session()->flash('pesan-admin', $jumlah.' old carts removed.');
+    }
+
+    /** Hapus satu keranjang beserta itemnya. Khusus Super Admin. */
+    public function hapus(int $id): void
+    {
+        $this->authorize('hapusData', User::class);
+
+        $jumlah = $this->hapusKeranjang([$id]);
+
+        if ($jumlah > 0) {
+            $this->dispatch('notifikasi-diperbarui');
+        }
+
+        session()->flash('pesan-admin', $jumlah > 0 ? 'Cart deleted.' : 'Cart not found.');
+    }
+
+    /** Hapus seluruh keranjang yang ditinggalkan. Khusus Super Admin. */
+    public function hapusSemua(): void
+    {
+        $this->authorize('hapusData', User::class);
+
+        $id = Cart::query()->pluck('id')->all();
+        $jumlah = $this->hapusKeranjang($id);
+
+        $this->resetPage();
+        $this->dispatch('notifikasi-diperbarui');
+
+        session()->flash('pesan-admin', $jumlah.' carts deleted.');
+    }
+
+    /**
+     * Hapus baris carts beserta cart_items-nya.
+     *
+     * Baris item dihapus lebih dulu, bukan mengandalkan ON DELETE CASCADE:
+     * cadangan SQLite dan sebagian konfigurasi MySQL dapat berjalan dengan
+     * foreign key dimatikan, dan item yatim akan muncul di ringkasan nilai
+     * keranjang sebagai angka yang tidak bisa dijelaskan.
+     *
+     * @param  array<int, int>  $id
+     */
+    private function hapusKeranjang(array $id): int
+    {
+        if ($id === []) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($id): int {
+            DB::table('cart_items')->whereIn('cart_id', $id)->delete();
+
+            return Cart::query()->whereIn('id', $id)->delete();
+        });
     }
 
     public function render(): View

@@ -7,6 +7,8 @@ use App\Enums\StatusPembayaran;
 use App\Enums\StatusPesanan;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
+use App\Services\HapusPesanan;
 use App\Services\StatusPesananService;
 use App\Support\BlindIndex;
 use App\Support\Galat;
@@ -155,6 +157,29 @@ class PesananDaftar extends KomponenAdmin
         } catch (\Throwable $e) {
             session()->flash('galat-admin', Galat::denganKode($e, 'Could not mark this order as paid.'));
         }
+    }
+
+    /**
+     * Hapus pesanan beserta item, pembayaran, riwayat, dan log emailnya.
+     *
+     * Khusus Super Admin. Pemeriksaan dilakukan di server, bukan hanya dengan
+     * menyembunyikan tombol: /livewire/update dapat dipanggil langsung oleh
+     * siapa pun yang memegang sesi panel.
+     */
+    public function hapus(int $id, HapusPesanan $layanan): void
+    {
+        $this->authorize('hapusData', User::class);
+
+        $order = Order::query()->find($id);
+
+        if ($order === null) {
+            return;
+        }
+
+        $nomor = $order->order_number;
+        $layanan->hapus($order);
+
+        session()->flash('pesan-admin', 'Order '.$nomor.' deleted.');
     }
 
     public function render(): View

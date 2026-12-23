@@ -308,6 +308,18 @@
                         <span class="hidden sm:inline">{{ __('site.admin.pesanan_daftar.cetak_resi') }}</span>
                         <span class="sr-only sm:hidden">{{ __('site.admin.pesanan_daftar.cetak_resi') }}</span>
                     </a>
+
+                    @can('hapusData', \App\Models\User::class)
+                        <button type="button" class="btn btn-outline text-danger sm:!px-4"
+                                wire:click="hapus({{ $o->id }})"
+                                wire:confirm="Delete order {{ $o->order_number }} permanently? Stock will be released and related items, payments, history, and email logs will be removed."
+                                wire:loading.attr="disabled" wire:target="hapus({{ $o->id }})"
+                                title="Delete order">
+                            <x-ikon name="trash" :size="16" />
+                            <span class="hidden sm:inline">Delete</span>
+                            <span class="sr-only sm:hidden">Delete order {{ $o->order_number }}</span>
+                        </button>
+                    @endcan
                 </div>
             </article>
         @empty

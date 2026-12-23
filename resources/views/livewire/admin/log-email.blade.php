@@ -14,7 +14,22 @@
                 appear below the entry.
             </p>
         </div>
+
+        @can('hapusData', \App\Models\User::class)
+            <button type="button" class="btn btn-outline text-danger"
+                    wire:click="bersihkan"
+                    wire:confirm="Delete all email log entries? This cannot be undone."
+                    wire:loading.attr="disabled" wire:target="bersihkan">
+                <x-ikon name="trash" :size="16" />
+                <span wire:loading.remove wire:target="bersihkan">Clear log</span>
+                <span wire:loading wire:target="bersihkan">Clearing…</span>
+            </button>
+        @endcan
     </div>
+
+    @if (session('pesan-admin'))
+        <div class="plate border-l-2 border-ok p-3 text-sm" role="status">{{ session('pesan-admin') }}</div>
+    @endif
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div class="plate p-4">

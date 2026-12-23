@@ -142,8 +142,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             ->can('kelolaSales', User::class)
             ->name('customers.index');
 
+        // Email Log ada di kelompok menu Sistem: berisi jejak pengiriman dan
+        // penghapusannya khusus Super Admin, bukan pekerjaan harian sales.
         Route::get('email-log', LogEmail::class)
-            ->can('kelolaSales', User::class)
+            ->can('aturSitus', User::class)
             ->name('emails.index');
 
         // Halaman ini mengelola siapa yang boleh masuk panel. Menyembunyikan

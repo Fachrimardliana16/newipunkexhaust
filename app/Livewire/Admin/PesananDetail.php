@@ -9,6 +9,8 @@ use App\Models\Courier;
 use App\Models\EmailLog;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
+use App\Services\HapusPesanan;
 use App\Services\Pembayaran\PembayaranManual;
 use App\Services\StatusPesananService;
 use App\Support\Galat;
@@ -331,6 +333,25 @@ class PesananDetail extends KomponenAdmin
         KirimNotifikasiPesanan::dispatch($order->id, $this->kejadianKirimUlang);
 
         session()->flash('pesan-admin', 'Notification "'.$this->kejadianKirimUlang.'" for '.$order->order_number.' queued for delivery.');
+    }
+
+    /**
+     * Hapus pesanan ini permanen. Khusus Super Admin.
+     *
+     * Setelah terhapus halaman detail tidak punya subjek lagi, jadi pembeli
+     * dikembalikan ke daftar pesanan dengan pesan konfirmasi.
+     */
+    public function hapus(HapusPesanan $layanan): void
+    {
+        $this->authorize('hapusData', User::class);
+
+        $order = $this->cari($this->ulid);
+        $nomor = $order->order_number;
+
+        $layanan->hapus($order);
+
+        session()->flash('pesan-admin', 'Order '.$nomor.' deleted.');
+        $this->redirectRoute('admin.orders.index', navigate: true);
     }
 
     public function render(): View

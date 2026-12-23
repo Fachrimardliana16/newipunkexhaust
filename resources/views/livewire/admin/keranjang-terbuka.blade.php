@@ -35,13 +35,23 @@
                 <span wire:loading wire:target="perbarui">{{ __('site.admin.keranjang_terbuka.memuat') }}</span>
             </button>
 
-            <button type="button" class="btn btn-outline text-danger"
-                    wire:click="bersihkanKedaluwarsa"
-                    wire:confirm="{{ __('site.admin.keranjang_terbuka.buang_tua') }}?"
-                    title="{{ __('site.admin.keranjang_terbuka.buang_tua') }}">
-                <x-ikon name="trash" :size="16" />
-                {{ __('site.admin.keranjang_terbuka.bersihkan') }}
-            </button>
+            @can('hapusData', \App\Models\User::class)
+                <button type="button" class="btn btn-outline text-danger"
+                        wire:click="bersihkanKedaluwarsa"
+                        wire:confirm="{{ __('site.admin.keranjang_terbuka.buang_tua') }}?"
+                        title="{{ __('site.admin.keranjang_terbuka.buang_tua') }}">
+                    <x-ikon name="trash" :size="16" />
+                    {{ __('site.admin.keranjang_terbuka.bersihkan') }}
+                </button>
+
+                <button type="button" class="btn btn-outline text-danger"
+                        wire:click="hapusSemua"
+                        wire:confirm="Delete all abandoned carts and their items? This cannot be undone."
+                        title="Delete all abandoned carts">
+                    <x-ikon name="trash" :size="16" />
+                    Delete all
+                </button>
+            @endcan
         </div>
     </div>
 
@@ -151,9 +161,21 @@
                         </p>
                     </div>
 
-                    <div class="text-right">
-                        <p class="part-no">{{ $k->jumlahItem() }} items</p>
-                        <p class="tech text-lg font-medium">{{ dolar(\App\Support\HargaDolar::dariRupiah($k->subtotal())) }}</p>
+                    <div class="flex items-start gap-2">
+                        <div class="text-right">
+                            <p class="part-no">{{ $k->jumlahItem() }} items</p>
+                            <p class="tech text-lg font-medium">{{ dolar(\App\Support\HargaDolar::dariRupiah($k->subtotal())) }}</p>
+                        </div>
+
+                        @can('hapusData', \App\Models\User::class)
+                            <button type="button" class="btn-icon btn-icon-sm text-danger"
+                                    wire:click="hapus({{ $k->id }})"
+                                    wire:confirm="Delete this abandoned cart and its items?"
+                                    title="Delete cart">
+                                <x-ikon name="trash" :size="16" />
+                                <span class="visually-hidden">Delete abandoned cart {{ $k->ulid }}</span>
+                            </button>
+                        @endcan
                     </div>
                 </div>
 

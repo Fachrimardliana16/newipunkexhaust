@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\EmailLog;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -45,6 +46,24 @@ class LogEmail extends KomponenAdmin
         $this->resetPage();
     }
 
+    /**
+     * Kosongkan seluruh catatan pengiriman email. Khusus Super Admin.
+     *
+     * Hanya metadata pengiriman yang dihapus — pesan, pesanan, dan status
+     * transaksi tidak tersentuh. Riwayat email yang sudah terkirim tidak
+     * dapat dipulihkan setelah ini.
+     */
+    public function bersihkan(): void
+    {
+        $this->authorize('hapusData', User::class);
+
+        $jumlah = EmailLog::query()->delete();
+
+        $this->resetPage();
+
+        session()->flash('pesan-admin', $jumlah.' email log entries cleared.');
+    }
+
     public function render(): View
     {
         $daftar = EmailLog::query()
@@ -75,6 +94,6 @@ class LogEmail extends KomponenAdmin
             'daftar' => $daftar,
             'jenisList' => $jenisList,
             'ringkas' => $ringkas,
-        ])->layout('layouts.admin', ['judul' => 'Email Log', 'bagian' => __('site.admin.nav.penjualan')]);
+        ])->layout('layouts.admin', ['judul' => 'Email Log', 'bagian' => __('site.admin.nav.sistem')]);
     }
 }

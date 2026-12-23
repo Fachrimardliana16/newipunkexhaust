@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Support\CatatanAktivitas;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
@@ -211,9 +212,18 @@ class Pelanggan extends KomponenAdmin
         $this->pesan = 'Role changed to '.$tujuan->label().'.';
     }
 
+    /**
+     * Hapus akun pelanggan permanen. Khusus Super Admin.
+     *
+     * Riwayat pesanan TIDAK ikut dihapus: baris pesanan adalah catatan uang
+     * dan laporan penjualan. Sebelum akun dihapus, alamat surel dan telepon
+     * akun disalin ke kolom tamu pada pesanannya (yang masih kosong) dan
+     * `user_id` dikosongkan, sehingga pesanan lama tetap menyimpan kontak
+     * pembeli meski akunnya sudah tidak ada.
+     */
     public function hapus(int $id): void
     {
-        $this->authorize('kelolaAkun', User::class);
+        $this->authorize('hapusData', User::class);
 
         $saya = auth()->user();
         $pengguna = User::query()->withCount('orders')->findOrFail($id);
@@ -230,31 +240,44 @@ class Pelanggan extends KomponenAdmin
             return;
         }
 
-        // Akun yang pernah memesan tidak dihapus: riwayat pesanan menunjuk ke
-        // sana, dan menghapusnya membuat laporan penjualan kehilangan pemilik.
-        if ($pengguna->orders_count > 0) {
-            $this->addError(
-                'umum',
-                'This customer has '.$pengguna->orders_count.' orders. Block them instead of deleting.',
-            );
-
-            return;
-        }
-
         if ($pengguna->role->punya('akun') && $this->superAdminTersisa() <= 1) {
             $this->addError('umum', __('site.msg2.pelanggan.super_terakhir_hapus'));
 
             return;
         }
 
-        CatatanAktivitas::catat('pengguna.dihapus', [
-            'peran' => $pengguna->role->value,
-        ], $saya?->id, $pengguna);
+        $jumlahPesanan = (int) $pengguna->orders_count;
 
-        $pengguna->delete();
+        DB::transaction(function () use ($pengguna, $saya): void {
+            Order::query()
+                ->where('user_id', $pengguna->id)
+                ->orderBy('id')
+                ->get()
+                ->each(function (Order $order) use ($pengguna): void {
+                    if (blank($order->guest_email)) {
+                        $order->guest_email = $pengguna->email;
+                    }
+
+                    if (blank($order->guest_phone)) {
+                        $order->guest_phone = $pengguna->phone_number;
+                    }
+
+                    $order->user_id = null;
+                    $order->save();
+                });
+
+            CatatanAktivitas::catat('pengguna.dihapus', [
+                'peran' => $pengguna->role->value,
+                'pesanan_tetap' => $pengguna->orders_count,
+            ], $saya?->id, $pengguna);
+
+            $pengguna->delete();
+        });
 
         $this->dipilih = null;
-        $this->pesan = __('site.msg.pelanggan.dihapus');
+        $this->pesan = $jumlahPesanan > 0
+            ? __('site.msg.pelanggan.dihapus').' '.$jumlahPesanan.' order(s) were kept with the buyer details preserved.'
+            : __('site.msg.pelanggan.dihapus');
     }
 
     private function superAdminTersisa(): int

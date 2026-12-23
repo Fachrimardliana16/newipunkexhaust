@@ -62,7 +62,7 @@ abstract class KomponenAdmin extends Component
         KeranjangTerbuka::class => 'sales',
         Pelanggan::class => 'sales',
         PesanKontak::class => 'sales',
-        LogEmail::class => 'sales',
+        LogEmail::class => 'situs',
         KolPerforma::class => 'sales',
     ];
 

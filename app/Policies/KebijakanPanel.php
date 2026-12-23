@@ -95,6 +95,17 @@ class KebijakanPanel
         return $user->role->bisaMasukPanel();
     }
 
+    /**
+     * Menghapus data permanen dari panel (pesanan, keranjang, pelanggan, log
+     * email). Hanya Super Admin, bukan peran kustom yang kebetulan memegang
+     * izin serupa: penghapusan tidak dapat dibatalkan dan ikut memengaruhi
+     * stok, riwayat penjualan, dan akun pembeli.
+     */
+    public function hapusData(User $user): bool
+    {
+        return $user->superAdmin();
+    }
+
     /** Peran yang boleh melakukan tindakan terbatas, untuk dipakai di antarmuka. */
     public static function bolehAturSitus(?User $user): bool
     {

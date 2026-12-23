@@ -54,6 +54,18 @@
                     <span wire:loading wire:target="kirimUlangNotifikasi">{{ __('site.admin.pesanan_detail.mengirim') }}</span>
                 </button>
             </div>
+
+            @can('hapusData', \App\Models\User::class)
+                <button type="button" class="btn btn-outline text-danger"
+                        wire:click="hapus"
+                        wire:confirm="Delete order {{ $order->order_number }} permanently? Stock will be released and related items, payments, history, and email logs will be removed."
+                        wire:loading.attr="disabled" wire:target="hapus"
+                        title="Delete order">
+                    <x-ikon name="trash" :size="17" />
+                    <span wire:loading.remove wire:target="hapus">Delete</span>
+                    <span wire:loading wire:target="hapus">Deleting…</span>
+                </button>
+            @endcan
         </div>
     </div>
 

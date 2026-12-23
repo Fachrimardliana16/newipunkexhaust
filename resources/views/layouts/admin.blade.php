@@ -89,7 +89,6 @@
                 ['rute' => 'admin.carts.index', 'pola' => 'admin.carts.*', 'ikon' => 'cart', 'label' => __('site.admin.nav.keranjang'), 'bawah' => false, 'super' => false, 'izin' => 'sales'],
                 ['rute' => 'admin.customers.index', 'pola' => 'admin.customers.*', 'ikon' => 'users', 'label' => __('site.admin.nav.pelanggan'), 'bawah' => false, 'super' => false, 'izin' => 'sales'],
                 ['rute' => 'admin.blast.index', 'pola' => 'admin.blast.*', 'ikon' => 'mail', 'label' => 'Email Blast', 'bawah' => false, 'izin' => 'situs'],
-                ['rute' => 'admin.emails.index', 'pola' => 'admin.emails.*', 'ikon' => 'alert', 'label' => 'Email Log', 'bawah' => false, 'izin' => 'sales'],
             ],
         ],
         [
@@ -123,6 +122,7 @@
                 // menaikkan peran orang lain.
                 ['rute' => 'admin.users.index', 'pola' => 'admin.users.*', 'ikon' => 'shield', 'label' => __('site.admin.nav.pengguna'), 'bawah' => false, 'izin' => 'akun'],
                 ['rute' => 'admin.settings.index', 'pola' => 'admin.settings.*', 'ikon' => 'sliders', 'label' => 'Setting', 'bawah' => true, 'izin' => 'situs'],
+                ['rute' => 'admin.emails.index', 'pola' => 'admin.emails.*', 'ikon' => 'alert', 'label' => 'Email Log', 'bawah' => false, 'izin' => 'situs'],
                 ['rute' => 'admin.security.index', 'pola' => 'admin.security.*', 'ikon' => 'shield', 'label' => __('site.admin.nav.keamanan'), 'bawah' => false, 'izin' => 'blokir'],
                 ['rute' => 'admin.backup.index', 'pola' => 'admin.backup.*', 'ikon' => 'download', 'label' => __('site.admin.nav.cadangan'), 'bawah' => false, 'izin' => 'situs'],
             ],
