@@ -309,6 +309,7 @@ class Kupon extends KomponenAdmin
 
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $kupon = Coupon::query()->withCount('orders')->findOrFail($id);
 
         // Kupon yang pernah dipakai menempel pada pesanan lama. Menghapusnya

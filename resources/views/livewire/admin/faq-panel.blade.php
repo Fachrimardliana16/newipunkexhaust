@@ -124,8 +124,7 @@
                                                 <x-ikon name="sliders" :size="15" />
                                                 <span class="visually-hidden">{{ __('site.admin.faq_panel.sunting') }}</span>
                                             </button>
-                                            <button type="button" wire:click="hapus({{ $faq->id }})"
-                                                    wire:confirm="{{ __('site.admin.faq_panel.hapus') }} FAQ &quot;{{ \Illuminate\Support\Str::limit($faq->question_en ?: $faq->question_id, 60) }}&quot;?"
+                                            <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $faq->id }}], 'Delete this FAQ?')"
                                                     class="btn-icon btn-icon-sm hover:text-danger" title="{{ __('site.admin.faq_panel.hapus') }}">
                                                 <x-ikon name="trash" :size="15" />
                                                 <span class="visually-hidden">{{ __('site.admin.faq_panel.hapus') }}</span>
@@ -212,4 +211,5 @@
             </div>
         @endif
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

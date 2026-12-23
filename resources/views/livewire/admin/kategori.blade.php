@@ -129,10 +129,7 @@
                                                 <x-ikon name="sliders" :size="15" />
                                                 <span class="visually-hidden">{{ __('site.admin.kategori.sunting') }}</span>
                                             </button>
-                                            <button type="button" wire:click="hapus({{ $kategori->id }})"
-                                                    wire:confirm="{{ $kategori->products_count > 0
-                                                        ? __('site.admin.kategori.hapus_dengan_produk', ['nama' => $kategori->name_en ?: $kategori->name_id, 'jumlah' => $kategori->products_count])
-                                                        : __('site.admin.kategori.hapus').' category &quot;'.($kategori->name_en ?: $kategori->name_id).'&quot;?' }}"
+                                            <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $kategori->id }}], 'Delete this category? Products in it will be left without a category.')"
                                                     class="btn-icon btn-icon-sm hover:text-danger" title="{{ __('site.admin.kategori.hapus') }}">
                                                 <x-ikon name="trash" :size="15" />
                                                 <span class="visually-hidden">{{ __('site.admin.kategori.hapus') }}</span>
@@ -209,4 +206,5 @@
             </div>
         @endif
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

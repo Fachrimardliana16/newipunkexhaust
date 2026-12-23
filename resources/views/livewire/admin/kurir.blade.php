@@ -142,8 +142,7 @@
                                                 <x-ikon name="sliders" :size="15" />
                                                 <span class="visually-hidden">Edit</span>
                                             </button>
-                                            <button type="button" wire:click="hapus({{ $kurir->id }})"
-                                                    wire:confirm="Delete courier &quot;{{ $kurir->name }}&quot;?"
+                                            <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $kurir->id }}], 'Delete this courier?')"
                                                     class="btn-icon btn-icon-sm hover:text-danger" title="Delete">
                                                 <x-ikon name="trash" :size="15" />
                                                 <span class="visually-hidden">Delete</span>
@@ -237,4 +236,5 @@
             </div>
         @endif
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

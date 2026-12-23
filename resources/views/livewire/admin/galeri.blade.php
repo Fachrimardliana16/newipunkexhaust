@@ -49,8 +49,7 @@
                                     <button type="button" wire:click="sunting({{ $item->id }})" class="btn btn-outline !min-h-8 !px-2 !text-xs">
                                         Edit
                                     </button>
-                                    <button type="button" wire:click="hapus({{ $item->id }})"
-                                            wire:confirm="Delete this gallery photo? The file will be removed."
+                                    <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $item->id }}], 'Delete this gallery photo? The file will be removed.')"
                                             class="btn btn-ghost !min-h-8 !px-2 !text-xs text-danger">
                                         Delete
                                     </button>
@@ -133,4 +132,5 @@
             </div>
         </form>
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

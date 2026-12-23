@@ -55,6 +55,7 @@ class LogEmail extends KomponenAdmin
      */
     public function bersihkan(): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('hapusData', User::class);
 
         $jumlah = EmailLog::query()->delete();

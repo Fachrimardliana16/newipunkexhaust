@@ -160,8 +160,7 @@
                                     </button>
 
                                     @if (auth()->id() !== $u->id)
-                                        <button type="button" wire:click="hapusPengguna({{ $u->id }})"
-                                                wire:confirm="Delete account {{ $u->name }}?"
+                                        <button type="button" wire:click="mintaKonfirmasiHapus('hapusPengguna', [{{ $u->id }}], 'Delete this account?')"
                                                 class="btn-icon btn-icon-sm hover:text-danger"
                                                 title="Delete {{ $u->name }}">
                                             <x-ikon name="trash" :size="15" />
@@ -344,8 +343,7 @@
                                     Simpan izin
                                 </button>
                                 @if (! $r->adalah('super_admin'))
-                                    <button type="button" wire:click="hapusPeran({{ $r->id }})"
-                                            wire:confirm="Delete role {{ $r->label() }}?"
+                                    <button type="button" wire:click="mintaKonfirmasiHapus('hapusPeran', [{{ $r->id }}], 'Delete this role?')"
                                             class="btn btn-ghost btn-sm text-danger">
                                         Hapus
                                     </button>
@@ -380,4 +378,5 @@
 
     @endif
 
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

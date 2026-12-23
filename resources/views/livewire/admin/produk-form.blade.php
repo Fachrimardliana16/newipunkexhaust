@@ -652,8 +652,7 @@
                                             </button>
                                         @endunless
 
-                                        <button type="button" wire:click="hapusMedia({{ $g->id }})"
-                                                wire:confirm="Delete this image?"
+                                        <button type="button" wire:click="mintaKonfirmasiHapus('hapusMedia', [{{ $g->id }}], 'Delete this image?')"
                                                 class="btn-icon ml-auto h-7 w-7 hover:text-danger" title="{{ __('site.admin.produk_form.hapus_gambar') }}">
                                             <x-ikon name="trash" :size="14" />
                                             <span class="visually-hidden">{{ __('site.admin.produk_form.hapus_gambar') }}</span>
@@ -672,4 +671,5 @@
             </div>
         </div>
     @endif
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

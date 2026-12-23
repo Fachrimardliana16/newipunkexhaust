@@ -223,6 +223,7 @@ class Pelanggan extends KomponenAdmin
      */
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('hapusData', User::class);
 
         $saya = auth()->user();

@@ -148,8 +148,7 @@
                                                     <span class="visually-hidden">{{ $u->is_blocked ? 'Unblock' : 'Block' }}</span>
                                                 </button>
                                                 @if (auth()->user()?->superAdmin())
-                                                    <button type="button" wire:click="hapus({{ $u->id }})"
-                                                            wire:confirm="{{ __('site.admin.pelanggan.hapus') }} account {{ $u->name }}? Orders stay in the order history with the buyer details preserved."
+                                                    <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $u->id }}], 'Delete account {{ $u->name }}? Orders stay in the order history with the buyer details preserved.')"
                                                             class="btn-icon btn-icon-sm hover:text-danger" title="{{ __('site.admin.pelanggan.hapus') }}">
                                                         <x-ikon name="trash" :size="15" />
                                                         <span class="visually-hidden">{{ __('site.admin.pelanggan.hapus') }}</span>
@@ -244,4 +243,5 @@
         </div>
         @endif
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

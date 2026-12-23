@@ -274,6 +274,7 @@ class Kategori extends KomponenAdmin
      */
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $kategori = Category::query()->findOrFail($id);
 
         $dilepas = DB::transaction(function () use ($kategori): int {

@@ -280,6 +280,7 @@ class PenggunaPeran extends KomponenAdmin
     /** Hapus akun panel. Akun dengan pesanan atau pengelola akun terakhir ditolak. */
     public function hapusPengguna(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('kelolaAkun', User::class);
         $this->pesan = null;
         $this->resetErrorBag();
@@ -559,6 +560,7 @@ class PenggunaPeran extends KomponenAdmin
 
     public function hapusPeran(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('kelolaAkun', User::class);
         $this->pesan = null;
         $this->resetErrorBag();

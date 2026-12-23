@@ -78,6 +78,7 @@ class KeranjangTerbuka extends KomponenAdmin
      */
     public function bersihkanKedaluwarsa(): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('hapusData', User::class);
 
         $id = Cart::query()
@@ -94,6 +95,7 @@ class KeranjangTerbuka extends KomponenAdmin
     /** Hapus satu keranjang beserta itemnya. Khusus Super Admin. */
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('hapusData', User::class);
 
         $jumlah = $this->hapusKeranjang([$id]);
@@ -108,6 +110,7 @@ class KeranjangTerbuka extends KomponenAdmin
     /** Hapus seluruh keranjang yang ditinggalkan. Khusus Super Admin. */
     public function hapusSemua(): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('hapusData', User::class);
 
         $id = Cart::query()->pluck('id')->all();

@@ -222,8 +222,7 @@
                             </a>
 
                             <button type="button" class="btn-icon !h-9 !w-9 text-danger"
-                                    wire:click="hapus({{ $s->id }})"
-                                    wire:confirm="{{ __('site.admin.hero.hapus_slide') }} &quot;{{ $s->title_en ?: $s->title_id }}&quot; and its file?"
+                                    wire:click="mintaKonfirmasiHapus('hapus', [{{ $s->id }}], 'Delete this slide and its file?')"
                                     title="{{ __('site.admin.hero.hapus_slide') }}" aria-label="{{ __('site.admin.hero.hapus_slide') }}">
                                 <x-ikon name="trash" :size="15" />
                                 <span class="visually-hidden">{{ __('site.admin.hero.hapus') }}</span>
@@ -253,4 +252,5 @@
             drag a card or use the arrow buttons to move it.
         </p>
     @endif
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

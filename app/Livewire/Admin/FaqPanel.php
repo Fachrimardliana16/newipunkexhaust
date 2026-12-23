@@ -214,6 +214,7 @@ class FaqPanel extends KomponenAdmin
 
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $faq = Faq::query()->findOrFail($id);
 
         CatatanAktivitas::catat('faq.dihapus', ['pertanyaan' => $faq->question_id], subjek: $faq);

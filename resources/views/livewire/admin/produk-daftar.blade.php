@@ -290,8 +290,7 @@
                                     <x-ikon name="copy" :size="15" />
                                     <span class="visually-hidden">{{ __('site.admin.produk_daftar.duplikat') }}</span>
                                 </button>
-                                <button type="button" wire:click="hapus({{ $produk->id }})"
-                                        wire:confirm="Delete product &quot;{{ $produk->judul() }}&quot; with its variants and images?"
+                                <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $produk->id }}], 'Delete this product with its variants and images?')"
                                         class="btn-icon btn-icon-sm hover:text-danger" title="{{ __('site.admin.produk_daftar.hapus') }}">
                                     <x-ikon name="trash" :size="15" />
                                     <span class="visually-hidden">{{ __('site.admin.produk_daftar.hapus') }}</span>
@@ -333,8 +332,7 @@
                 </select>
 
                 <button type="button"
-                        wire:click="hapusMassal"
-                        wire:confirm="Delete {{ count($terpilih) }} selected products with their images? Order history will be kept."
+                        wire:click="mintaKonfirmasiHapus('hapusMassal', [], 'Delete selected products with their images? Order history will be kept.')"
                         class="btn btn-danger btn-sm">
                     <x-ikon name="trash" :size="14" />
                     {{ __('site.admin.produk_daftar.hapus') }}
@@ -344,4 +342,5 @@
             </div>
         </div>
     @endif
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

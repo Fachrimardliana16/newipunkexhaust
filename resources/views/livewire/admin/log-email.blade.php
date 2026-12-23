@@ -17,12 +17,9 @@
 
         @can('hapusData', \App\Models\User::class)
             <button type="button" class="btn btn-outline text-danger"
-                    wire:click="bersihkan"
-                    wire:confirm="Delete all email log entries? This cannot be undone."
-                    wire:loading.attr="disabled" wire:target="bersihkan">
+                    wire:click="mintaKonfirmasiHapus('bersihkan', [], 'Delete all email log entries? This cannot be undone.')">
                 <x-ikon name="trash" :size="16" />
-                <span wire:loading.remove wire:target="bersihkan">Clear log</span>
-                <span wire:loading wire:target="bersihkan">Clearing…</span>
+                Clear log
             </button>
         @endcan
     </div>
@@ -188,4 +185,5 @@
         Recipient addresses, subjects, and SMTP error details are stored encrypted. Email content is never stored
         here; only delivery metadata is kept so failed messages can be explained and resent.
     </p>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

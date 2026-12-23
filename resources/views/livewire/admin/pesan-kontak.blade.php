@@ -52,8 +52,7 @@
         @if (count($terpilih) > 0)
             <span class="tech text-xs text-accent">{{ count($terpilih) }} selected</span>
             <button type="button" wire:click="tandaiDibacaMassal" class="btn btn-outline btn-sm">{{ __('site.admin.pesan_kontak.tandai_dibaca') }}</button>
-            <button type="button" wire:click="hapusMassal"
-                    wire:confirm="{{ __('site.admin.pesan_kontak.hapus') }} {{ count($terpilih) }} selected messages?"
+            <button type="button" wire:click="mintaKonfirmasiHapus('hapusMassal', [], 'Delete selected messages?')"
                     class="btn btn-danger btn-sm">{{ __('site.admin.pesan_kontak.hapus') }}</button>
         @endif
     </div>
@@ -190,8 +189,7 @@
                         {{ $rinci->is_read ? __('site.admin.pesan_kontak.tandai_belum') : __('site.admin.pesan_kontak.tandai_dibaca') }}
                     </button>
 
-                    <button type="button" wire:click="hapus({{ $rinci->id }})"
-                            wire:confirm="{{ __('site.admin.pesan_kontak.hapus') }} message from {{ $rinci->name }}?"
+                    <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $rinci->id }}], 'Delete this message?')"
                             class="btn btn-ghost btn-sm ml-auto hover:text-danger">
                         <x-ikon name="trash" :size="14" />
                         {{ __('site.admin.pesan_kontak.hapus') }}
@@ -200,4 +198,5 @@
         </div>
         @endif
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

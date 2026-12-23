@@ -82,7 +82,7 @@
                 </p>
             </div>
 
-            <button type="button" wire:click="bersihkanPercobaanGagal" class="btn btn-ghost btn-sm">
+            <button type="button" wire:click="mintaKonfirmasiHapus('bersihkanPercobaanGagal', [], 'Clear failed sign-in records?')" class="btn btn-ghost btn-sm">
                 <x-ikon name="refresh" :size="14" />
                 {{ __('site.admin.keamanan.bersihkan_percobaan') }}
             </button>
@@ -279,4 +279,5 @@
         only their HMAC is kept, so they cannot be reversed into an address. Unblocking still
         works because it uses the same fingerprint.
     </p>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

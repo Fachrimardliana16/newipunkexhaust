@@ -343,6 +343,7 @@ class PesananDetail extends KomponenAdmin
      */
     public function hapus(HapusPesanan $layanan): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('hapusData', User::class);
 
         $order = $this->cari($this->ulid);

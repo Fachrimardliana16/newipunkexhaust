@@ -151,6 +151,7 @@ class GaleriPanel extends KomponenAdmin
 
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $item = GalleryItem::query()->find($id);
 
         if ($item === null) {

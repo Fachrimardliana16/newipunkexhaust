@@ -9,6 +9,10 @@
 
 **{{ $pesanan->order_number }}** · {{ $metode }} · **{{ dolar($pesanan->grand_total) }}**
 
+@if (filled($pesanKustomHtml ?? null))
+{!! $pesanKustomHtml !!}
+@endif
+
 @component('mail::table')
 | Item | Qty | Subtotal |
 |:-----|----:|---------:|
@@ -16,12 +20,6 @@
 | {{ $item->product_name }}@if ($item->variant_name) · {{ $item->variant_name }}@endif | {{ $item->quantity }} | {{ dolar($item->subtotal) }} |
 @endforeach
 @endcomponent
-
-@if (filled($pesanKustom ?? null))
-@component('mail::panel')
-{!! nl2br(e($pesanKustom)) !!}
-@endcomponent
-@endif
 
 @component('mail::panel')
 **Buyer**
@@ -39,13 +37,5 @@
 Open in panel
 @endcomponent
 
-@if ($kejadian === 'baru')
-Verify payment for this order in the panel before processing it.
-@endif
-
-@if (filled($footerKustom ?? null))
-{!! nl2br(e($footerKustom)) !!}
-
-@endif
-{{ $toko->teks('site_name', 'Ipunk Exhaust') }}
+{!! $footerKustomHtml ?? '' !!}
 @endcomponent

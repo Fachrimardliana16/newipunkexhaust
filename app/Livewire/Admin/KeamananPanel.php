@@ -156,6 +156,7 @@ class KeamananPanel extends KomponenAdmin
 
     public function bersihkanPercobaanGagal(): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('bukaBlokir', User::class);
 
         // Hanya percobaan yang sudah tidak terkunci. Menghapus yang masih

@@ -126,6 +126,7 @@ class PesanKontak extends KomponenAdmin
 
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $pesan = ContactMessage::query()->findOrFail($id);
 
         CatatanAktivitas::catat('pesan.dihapus', [
@@ -144,6 +145,7 @@ class PesanKontak extends KomponenAdmin
 
     public function hapusMassal(): void
     {
+        $this->wajibKonfirmasiHapus();
         if ($this->terpilih === []) {
             return;
         }

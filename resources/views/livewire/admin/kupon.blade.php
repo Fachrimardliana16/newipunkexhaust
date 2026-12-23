@@ -154,8 +154,7 @@
                                                 <x-ikon name="sliders" :size="15" />
                                                 <span class="visually-hidden">{{ __('site.admin.kupon.sunting') }}</span>
                                             </button>
-                                            <button type="button" wire:click="hapus({{ $k->id }})"
-                                                    wire:confirm="{{ __('site.admin.kupon.hapus') }} coupon {{ $k->code }}?"
+                                            <button type="button" wire:click="mintaKonfirmasiHapus('hapus', [{{ $k->id }}], 'Delete this coupon?')"
                                                     class="btn-icon btn-icon-sm hover:text-danger" title="{{ __('site.admin.kupon.hapus') }}">
                                                 <x-ikon name="trash" :size="15" />
                                                 <span class="visually-hidden">{{ __('site.admin.kupon.hapus') }}</span>
@@ -335,4 +334,5 @@
             </div>
         @endif
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

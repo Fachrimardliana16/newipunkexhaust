@@ -14,6 +14,7 @@ use App\Services\Pengaturan\PenulisPengaturan;
 use App\Support\Keamanan;
 use App\Support\KomponenPengaturan;
 use App\Support\LogSurel;
+use App\Support\TemplateEmail;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -308,6 +309,7 @@ class PengaturanSitus extends KomponenAdmin
     /** Hapus kredensial tersimpan. Nilainya tidak pernah ditampilkan lagi. */
     public function hapusKredensial(string $kunci): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('aturSitus', User::class);
 
         $this->bersihkanPesan();
@@ -376,6 +378,17 @@ class PengaturanSitus extends KomponenAdmin
 
         $this->nilai = KomponenPengaturan::formulir($this->tab);
         $this->berkas = [];
+
+        // Template email kosong berarti memakai teks bawaan. Tampilkan teks
+        // bawaan itu di formulir supaya admin melihat isi yang benar-benar
+        // dikirim dan cukup menyuntingnya, bukan menulis dari nol.
+        if ($this->tab === GrupPengaturan::TemplateEmail->value) {
+            foreach (TemplateEmail::semuaBawaan() as $kunci => $bawaan) {
+                if (! filled($this->nilai[$kunci] ?? null)) {
+                    $this->nilai[$kunci] = $bawaan;
+                }
+            }
+        }
 
         if ($this->tab === GrupPengaturan::Pembayaran->value) {
             $this->muatRekening();
@@ -681,11 +694,11 @@ class PengaturanSitus extends KomponenAdmin
             'email_pembeli_selesai',
             'email_pembeli_dibatalkan',
             'email_pembeli_ongkir',
-            'email_pembeli_bukti_ditolak' => 'Optional. Shown as a highlighted box in the customer email for this stage. Leave empty to keep the default message. Placeholders are replaced when the email is sent.',
-            'email_pembeli_footer' => 'Optional. Appears near the bottom of every customer order email, before the signature.',
+            'email_pembeli_bukti_ditolak' => 'Main message of the customer email for this stage, pre-filled with the default text. Edit as needed; if this field is empty, the default text is used automatically. Placeholders are replaced when the email is sent.',
+            'email_pembeli_footer' => 'Closing note at the bottom of every customer order email, pre-filled with the default (help line and signature). Empty = default.',
             'email_admin_baru',
-            'email_admin_selesai' => 'Optional. Shown as a highlighted box in the admin order email. Leave empty to keep the default message. Placeholders are replaced when the email is sent.',
-            'email_admin_footer' => 'Optional. Appears near the bottom of every admin order email.',
+            'email_admin_selesai' => 'Main message of the admin order email, pre-filled with the default text. Edit as needed; if this field is empty, the default text is used automatically. Placeholders are replaced when the email is sent.',
+            'email_admin_footer' => 'Closing line at the bottom of every admin order email, pre-filled with the default. Empty = default.',
             default => null,
         };
     }

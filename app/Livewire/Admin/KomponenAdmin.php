@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Keamanan;
 use App\Support\SesiAdmin;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
 
 /**
@@ -65,6 +66,114 @@ abstract class KomponenAdmin extends Component
         LogEmail::class => 'situs',
         KolPerforma::class => 'sales',
     ];
+
+    /*
+    | Konfirmasi password untuk tindakan hapus.
+    |
+    | Setiap penghapusan data dari panel harus melewati dialog password lebih
+    | dulu. Metode hapus tetap memanggil wajibKonfirmasiHapus() di baris
+    | pertama, sehingga permintaan /livewire/update langsung ke metode hapus
+    | (tanpa dialog) ditolak 403 — bukan hanya dialognya disembunyikan.
+    */
+
+    /** Aksi hapus yang sedang menunggu password: ['metode', 'argumen', 'pesan']. */
+    public ?array $hapusTertunda = null;
+
+    public string $passwordKonfirmasi = '';
+
+    /** Hanya benar di dalam permintaan yang sama dengan konfirmasiHapus(). */
+    protected bool $hapusTerverifikasi = false;
+
+    public function mintaKonfirmasiHapus(string $metode, array $argumen = [], string $pesan = ''): void
+    {
+        $this->resetErrorBag('passwordKonfirmasi');
+
+        $this->passwordKonfirmasi = '';
+
+        if (! preg_match('/^(hapus|bersihkan)/', $metode) || ! method_exists($this, $metode)) {
+            abort(404);
+        }
+
+        if (! (new \ReflectionMethod($this, $metode))->isPublic()) {
+            abort(404);
+        }
+
+        $this->hapusTertunda = [
+            'metode' => $metode,
+            'argumen' => array_values($argumen),
+            'pesan' => $pesan !== '' ? $pesan : 'Delete this data? This cannot be undone.',
+        ];
+    }
+
+    public function batalKonfirmasiHapus(): void
+    {
+        $this->hapusTertunda = null;
+        $this->passwordKonfirmasi = '';
+        $this->resetErrorBag('passwordKonfirmasi');
+    }
+
+    public function konfirmasiHapus(): void
+    {
+        if ($this->hapusTertunda === null) {
+            return;
+        }
+
+        $pengguna = auth()->user();
+        $password = $this->passwordKonfirmasi;
+
+        if (! $pengguna instanceof User
+            || $password === ''
+            || ! Hash::check($password, (string) $pengguna->getAuthPassword())) {
+            $this->passwordKonfirmasi = '';
+            $this->addError('passwordKonfirmasi', 'Incorrect password. Nothing was deleted.');
+
+            return;
+        }
+
+        $metode = (string) ($this->hapusTertunda['metode'] ?? '');
+        $argumen = (array) ($this->hapusTertunda['argumen'] ?? []);
+
+        $this->hapusTertunda = null;
+        $this->passwordKonfirmasi = '';
+        $this->resetErrorBag('passwordKonfirmasi');
+
+        if (! preg_match('/^(hapus|bersihkan)/', $metode) || ! method_exists($this, $metode)) {
+            abort(404);
+        }
+
+        // Petakan argumen posisional ke nama parameter metode supaya container
+        // dapat menyuntikkan dependensi sisanya (mis. layanan HapusPesanan).
+        $terikat = [];
+        $parameter = (new \ReflectionMethod($this, $metode))->getParameters();
+
+        foreach ($argumen as $i => $nilai) {
+            if (isset($parameter[$i])) {
+                $terikat[$parameter[$i]->getName()] = $nilai;
+            }
+        }
+
+        $this->hapusTerverifikasi = true;
+
+        try {
+            app()->call([$this, $metode], $terikat);
+        } finally {
+            $this->hapusTerverifikasi = false;
+        }
+    }
+
+    /**
+     * Tolak metode hapus yang dipanggil tanpa konfirmasi password.
+     *
+     * Dipanggil di baris pertama setiap metode hapus/bersihkan yang menghapus
+     * data tersimpan. Status hanya hidup di memori satu permintaan, jadi tidak
+     * dapat dibawa ke permintaan berikutnya.
+     */
+    protected function wajibKonfirmasiHapus(): void
+    {
+        if (! $this->hapusTerverifikasi) {
+            abort(403, 'Password confirmation is required to delete data.');
+        }
+    }
 
     public function boot(): void
     {

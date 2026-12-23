@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\GrupPengaturan;
 use App\Models\Setting;
 use App\Support\Pengaturan as Pembaca;
 use Illuminate\Support\Collection;
@@ -66,13 +67,21 @@ class KomponenPengaturan
                 // SakelarNotifikasi membacanya sebagai bawaan aktif. Samakan
                 // dengan default definisinya supaya tampilan dan perilaku
                 // tidak saling bertentangan.
-                if ($type === self::TIPE_BOOLEAN && $default !== null) {
+                //
+                // Template email: baris dari versi sebelumnya tersimpan
+                // kosong. Isi otomatis dengan teks bawaan supaya kolom di
+                // panel menampilkan isi yang selama ini dikirim — bukan
+                // kotak kosong yang membingungkan.
+                if (($type === self::TIPE_BOOLEAN || $grup === GrupPengaturan::TemplateEmail->value) && $default !== null) {
                     $lama = Setting::query()
                         ->where('group_name', $grup)
                         ->where('key', $key)
                         ->first();
 
-                    if ($lama !== null && $lama->getRawOriginal('value') === null) {
+                    if ($lama !== null
+                        && ($type === self::TIPE_BOOLEAN
+                            ? $lama->getRawOriginal('value') === null
+                            : blank($lama->getRawOriginal('value')))) {
                         $lama->value = (string) $default;
                         $lama->save();
                     }
@@ -94,7 +103,8 @@ class KomponenPengaturan
 
             // Enkripsi dibaca dari atribut, jadi is_encrypted sudah terisi
             // sebelum value ditetapkan (lihat catatan di SettingSeeder).
-            $setting->value = ($type === self::TIPE_BOOLEAN && $default !== null)
+            $setting->value = ($default !== null
+                && ($type === self::TIPE_BOOLEAN || $grup === GrupPengaturan::TemplateEmail->value))
                 ? (string) $default
                 : null;
             $setting->save();

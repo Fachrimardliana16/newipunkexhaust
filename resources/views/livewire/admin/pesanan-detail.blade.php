@@ -57,9 +57,7 @@
 
             @can('hapusData', \App\Models\User::class)
                 <button type="button" class="btn btn-outline text-danger"
-                        wire:click="hapus"
-                        wire:confirm="Delete order {{ $order->order_number }} permanently? Stock will be released and related items, payments, history, and email logs will be removed."
-                        wire:loading.attr="disabled" wire:target="hapus"
+                        wire:click="mintaKonfirmasiHapus('hapus', [], 'Delete order {{ $order->order_number }} permanently? Stock will be released and related items, payments, history, and email logs will be removed.')"
                         title="Delete order">
                     <x-ikon name="trash" :size="17" />
                     <span wire:loading.remove wire:target="hapus">Delete</span>
@@ -503,4 +501,5 @@
             @endif
         </div>
     </div>
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

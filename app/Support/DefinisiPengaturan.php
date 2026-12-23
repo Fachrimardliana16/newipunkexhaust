@@ -118,17 +118,17 @@ class DefinisiPengaturan
             // Pesan tambahan per kejadian. Kosong berarti memakai teks bawaan
             // template; berisi berarti tampil sebagai kotak pesan di email.
             // Placeholder diganti saat email disusun (lihat TemplateEmail).
-            ['email_pembeli_dibuat', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order received (awaiting payment)', false, false],
-            ['email_pembeli_dibayar', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Payment received', false, false],
-            ['email_pembeli_dikirim', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order shipped', false, false],
-            ['email_pembeli_selesai', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order completed', false, false],
-            ['email_pembeli_dibatalkan', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order cancelled', false, false],
-            ['email_pembeli_ongkir', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Shipping quote ready', false, false],
-            ['email_pembeli_bukti_ditolak', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Payment proof needs attention', false, false],
-            ['email_pembeli_footer', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Footer note (all customer emails)', false, false],
-            ['email_admin_baru', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Admin — New order alert', false, false],
-            ['email_admin_selesai', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Admin — Order completed summary', false, false],
-            ['email_admin_footer', '', $G(GrupPengaturan::TemplateEmail), 'textarea', 'Admin — Footer note (all admin emails)', false, false],
+            ['email_pembeli_dibuat', TemplateEmail::bawaan('email_pembeli_dibuat'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order received (awaiting payment)', false, false],
+            ['email_pembeli_dibayar', TemplateEmail::bawaan('email_pembeli_dibayar'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Payment received', false, false],
+            ['email_pembeli_dikirim', TemplateEmail::bawaan('email_pembeli_dikirim'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order shipped', false, false],
+            ['email_pembeli_selesai', TemplateEmail::bawaan('email_pembeli_selesai'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order completed', false, false],
+            ['email_pembeli_dibatalkan', TemplateEmail::bawaan('email_pembeli_dibatalkan'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Order cancelled', false, false],
+            ['email_pembeli_ongkir', TemplateEmail::bawaan('email_pembeli_ongkir'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Shipping quote ready', false, false],
+            ['email_pembeli_bukti_ditolak', TemplateEmail::bawaan('email_pembeli_bukti_ditolak'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Payment proof needs attention', false, false],
+            ['email_pembeli_footer', TemplateEmail::bawaan('email_pembeli_footer'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Customer — Footer note (all customer emails)', false, false],
+            ['email_admin_baru', TemplateEmail::bawaan('email_admin_baru'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Admin — New order alert', false, false],
+            ['email_admin_selesai', TemplateEmail::bawaan('email_admin_selesai'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Admin — Order completed summary', false, false],
+            ['email_admin_footer', TemplateEmail::bawaan('email_admin_footer'), $G(GrupPengaturan::TemplateEmail), 'textarea', 'Admin — Footer note (all admin emails)', false, false],
 
             // ── Tab 7: Notifications ──────────────────────────────────
             ['notif_item_stok_habis', '1', $G(GrupPengaturan::Notifikasi), 'boolean', 'Out of stock', false, false],

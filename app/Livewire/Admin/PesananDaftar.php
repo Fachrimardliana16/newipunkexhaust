@@ -168,6 +168,7 @@ class PesananDaftar extends KomponenAdmin
      */
     public function hapus(int $id, HapusPesanan $layanan): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->authorize('hapusData', User::class);
 
         $order = Order::query()->find($id);

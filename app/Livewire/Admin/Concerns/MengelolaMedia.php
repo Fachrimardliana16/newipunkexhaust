@@ -88,6 +88,7 @@ trait MengelolaMedia
 
     public function hapusMedia(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $pengunggah = app(PengunggahMediaProduk::class);
 
         $media = ProductMedia::query()->where('product_id', $this->produkId)->findOrFail($id);

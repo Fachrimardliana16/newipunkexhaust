@@ -37,16 +37,14 @@
 
             @can('hapusData', \App\Models\User::class)
                 <button type="button" class="btn btn-outline text-danger"
-                        wire:click="bersihkanKedaluwarsa"
-                        wire:confirm="{{ __('site.admin.keranjang_terbuka.buang_tua') }}?"
+                        wire:click="mintaKonfirmasiHapus('bersihkanKedaluwarsa', [], '{{ __('site.admin.keranjang_terbuka.buang_tua') }}?')"
                         title="{{ __('site.admin.keranjang_terbuka.buang_tua') }}">
                     <x-ikon name="trash" :size="16" />
                     {{ __('site.admin.keranjang_terbuka.bersihkan') }}
                 </button>
 
                 <button type="button" class="btn btn-outline text-danger"
-                        wire:click="hapusSemua"
-                        wire:confirm="Delete all abandoned carts and their items? This cannot be undone."
+                        wire:click="mintaKonfirmasiHapus('hapusSemua', [], 'Delete all abandoned carts and their items? This cannot be undone.')"
                         title="Delete all abandoned carts">
                     <x-ikon name="trash" :size="16" />
                     Delete all
@@ -169,8 +167,7 @@
 
                         @can('hapusData', \App\Models\User::class)
                             <button type="button" class="btn-icon btn-icon-sm text-danger"
-                                    wire:click="hapus({{ $k->id }})"
-                                    wire:confirm="Delete this abandoned cart and its items?"
+                                    wire:click="mintaKonfirmasiHapus('hapus', [{{ $k->id }}], 'Delete this abandoned cart and its items?')"
                                     title="Delete cart">
                                 <x-ikon name="trash" :size="16" />
                                 <span class="visually-hidden">Delete abandoned cart {{ $k->ulid }}</span>
@@ -235,4 +232,5 @@
     @if ($keranjang->hasPages())
         <div>{{ $keranjang->links() }}</div>
     @endif
+@include('livewire.admin.partials.modal-konfirmasi-hapus')
 </div>

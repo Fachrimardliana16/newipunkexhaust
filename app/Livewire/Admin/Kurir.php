@@ -284,6 +284,7 @@ class Kurir extends KomponenAdmin
 
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $kurir = Courier::query()->findOrFail($id);
 
         if ($kurir->is_default) {

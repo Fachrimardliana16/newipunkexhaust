@@ -281,6 +281,7 @@ class ProdukDaftar extends KomponenAdmin
 
     public function hapusMassal(): void
     {
+        $this->wajibKonfirmasiHapus();
         $pengunggah = app(PengunggahMediaProduk::class);
 
         $this->catatan = [];
@@ -322,6 +323,7 @@ class ProdukDaftar extends KomponenAdmin
 
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $pengunggah = app(PengunggahMediaProduk::class);
 
         $produk = Product::query()->with('media')->findOrFail($id);

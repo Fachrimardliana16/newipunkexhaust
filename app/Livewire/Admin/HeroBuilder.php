@@ -200,6 +200,7 @@ class HeroBuilder extends KomponenAdmin
 
     public function hapus(int $id): void
     {
+        $this->wajibKonfirmasiHapus();
         $this->bersihkanPesan();
 
         $slide = HeroSlide::query()->find($id);

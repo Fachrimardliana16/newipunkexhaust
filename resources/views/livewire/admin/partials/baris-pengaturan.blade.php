@@ -60,8 +60,7 @@
                         <span class="badge badge-ok flex-none">{{ __('site.admin.pengaturan.tersimpan') }}</span>
 
                         <button type="button"
-                                wire:click="hapusKredensial('{{ $b['kunci'] }}')"
-                                wire:confirm="Delete the stored credentials? This cannot be undone."
+                                wire:click="mintaKonfirmasiHapus('hapusKredensial', ['{{ $b['kunci'] }}'], 'Delete the stored credentials? This cannot be undone.')"
                                 class="btn-icon flex-none text-danger"
                                 title="Delete stored credentials for {{ $b['label'] }}">
                             <x-ikon name="trash" :size="17" />
